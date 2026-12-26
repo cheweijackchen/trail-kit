@@ -6,7 +6,7 @@ import type { ShareRenderData } from '@/lib/shareImage/types'
 import { FLYOVER_SEGMENT_MIN_SECONDS } from '@/lib/shareVideo/flyover/constants'
 import { getFlyoverDefaultDurationMs } from '@/lib/shareVideo/flyover/flyoverTimeline'
 import { limitStatKeys } from '@/lib/shareVideo/statSelection'
-import { repaceCameraViews } from '@/lib/trailStory/cameraTimeline'
+import { repaceSegmentViews } from '@/lib/trailStory/cameraTimeline'
 import {
   addSegments,
   getMaxTravelSeconds,
@@ -39,8 +39,6 @@ export interface TrailStorySlice extends TrailStorySettings {
   manualOrder: boolean;
   /** The user picked the video length. */
   durationPicked: boolean;
-  /** The segment the camera views were made on. */
-  cameraViewOwnerId: string | null;
   /** Grows when the segments are replaced as a whole: files still being read for the old ones are dropped. */
   generation: number;
   /** Null = the settings panel is collapsed. */
@@ -90,7 +88,6 @@ const INITIAL_STATE: TrailStoryData = {
   data: null,
   manualOrder: false,
   durationPicked: false,
-  cameraViewOwnerId: null,
   generation: 0,
   activeStep: 'route',
   infoOpen: false,
@@ -150,8 +147,31 @@ const REMOVED: Partial<TrailStoryData> = {
   durationPicked: false,
   title: DEFAULT_TRAIL_STORY_SETTINGS.title,
   cameraViews: [],
-  cameraViewOwnerId: null,
   selectedCameraViewId: null,
+}
+
+/** The views that stay with a new list of segments. Those made while there was only one stay with that one. */
+function keptViews(state: TrailStorySlice, segments: readonly TrailSegment[]): Partial<TrailStoryData> {
+  if (state.segments.length === 0) {
+    return {
+      cameraViews: [],
+      selectedCameraViewId: null,
+    }
+  }
+  const only = state.segments.length === 1 ? state.segments[0].id : undefined
+  const ids = new Set(segments.map(segment => segment.id))
+  const cameraViews = state.cameraViews
+    .map(view => (view.segmentId === undefined && only
+      ? {
+        ...view,
+        segmentId: only,
+      }
+      : view))
+    .filter(view => view.segmentId === undefined || ids.has(view.segmentId))
+  return {
+    cameraViews,
+    ...(!cameraViews.some(view => view.id === state.selectedCameraViewId) && { selectedCameraViewId: null }),
+  }
 }
 
 /** Everything that follows from a new list of segments. */
@@ -161,17 +181,10 @@ function withSegments(state: TrailStorySlice, segments: readonly TrailSegment[])
   }
   const data = mergeSegmentData(segments)
   const first = state.segments.length === 0
-  // Views belong to the only segment there was when a second one came.
-  const owner = state.segments.length === 1 ? state.segments[0].id : state.cameraViewOwnerId
-  const keepsViews = segments.some(segment => segment.id === owner)
   return {
     segments,
     data,
-    cameraViewOwnerId: keepsViews ? owner : null,
-    ...(!keepsViews && {
-      cameraViews: [],
-      selectedCameraViewId: null,
-    }),
+    ...keptViews(state, segments),
     ...(first && {
       title: segments[0].route.name,
       durationPicked: false,
@@ -265,14 +278,18 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
           ...next,
         }, state.segments, state.data)
       }
-      // The views are placed on the segment they were made on.
-      const owner = state.segments.length === 1
-        ? state.segments[0]
-        : state.segments.find(segment => segment.id === state.cameraViewOwnerId)
-      if (next.travelPacing && owner) {
+      if (next.travelPacing && state.segments.length) {
         return {
           ...next,
-          cameraViews: repaceCameraViews(next.cameraViews ?? state.cameraViews, owner.route.data, state.travelPacing, next.travelPacing),
+          cameraViews: repaceSegmentViews(
+            next.cameraViews ?? state.cameraViews,
+            state.segments.map(segment => ({
+              id: segment.id,
+              data: segment.route.data,
+            })),
+            state.travelPacing,
+            next.travelPacing,
+          ),
         }
       }
       return next

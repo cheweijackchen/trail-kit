@@ -31,16 +31,18 @@ export function layoutSuggestionChips(marks: readonly SuggestionMark[], contentW
   const centered = (x: number, width: number) => Math.min(contentWidth - width, Math.max(0, x - (width / 2)))
   /** Right edge of the last chip of each lane. */
   const ends = [-Infinity, -Infinity]
-  return marks.map(({ x, name }, i) => {
+  const chips = marks.map(({ x, name }, i) => {
     // A name must not reach over the icon of the next mark, which has to show in either lane.
     const next = marks[i + 1]
     const limit = next && marks[i + 2] ? centered(marks[i + 2].x, ICON_CHIP_PX) : Infinity
     const full = chipWidth(name)
     const fits = (lane: number, width: number) => centered(x, width) >= ends[lane] + CHIP_GAP_PX && centered(x, width) + width <= limit
     const named = ([0, 1] as const).find(lane => fits(lane, full))
-    const lane = named ?? ([0, 1] as const).find(l => fits(l, ICON_CHIP_PX)) ?? (ends[0] <= ends[1] ? 0 : 1)
+    const free = named ?? ([0, 1] as const).find(l => fits(l, ICON_CHIP_PX))
+    const lane = free ?? (ends[0] <= ends[1] ? 0 : 1)
     const width = named === undefined ? ICON_CHIP_PX : full
-    const left = centered(x, width)
+    // Crowded out of both lanes: beside the chip before it rather than over it.
+    const left = free === undefined ? Math.max(centered(x, width), ends[lane] + CHIP_GAP_PX) : centered(x, width)
     ends[lane] = left + width
     return {
       lane,
@@ -49,4 +51,12 @@ export function layoutSuggestionChips(marks: readonly SuggestionMark[], contentW
       width,
     }
   })
+  // What that pushed past the end moves back, and the chips before it with it.
+  const limits = [contentWidth, contentWidth]
+  for (let i = chips.length - 1; i >= 0; i--) {
+    const chip = chips[i]
+    chip.left = Math.max(0, Math.min(chip.left, limits[chip.lane] - chip.width))
+    limits[chip.lane] = chip.left - CHIP_GAP_PX
+  }
+  return chips
 }

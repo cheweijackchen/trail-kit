@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TrailStoryExportState } from '@/hooks/trailStory/useTrailStoryExport'
 import { createDemoTrailRoute } from '@/lib/routeFile/demoRoute'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
-import { TIMELINE_TAB_ID } from './playbar/camera/TimelineTab'
 import { renderWithProviders } from './testUtils'
 import { TrailStoryApp } from './TrailStoryApp'
 
@@ -220,7 +219,7 @@ describe('TrailStoryApp', () => {
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Remove route Demo' }).disabled).toBe(true)
   })
 
-  it('lists several segments without the demo button, and turns custom views off', () => {
+  it('lists several segments without the demo button, and keeps custom views', () => {
     const { actions } = useTrailStoryStore.getState()
     actions.addRoutes([{ route: createDemoTrailRoute('Other') }])
     actions.setActiveStep('route')
@@ -228,10 +227,9 @@ describe('TrailStoryApp', () => {
 
     expect(screen.getByRole('list', { name: 'Segments (2/10)' }).querySelectorAll('li')).toHaveLength(2)
     expect(screen.queryByRole('button', { name: 'Use the demo route' })).toBeNull()
-    expect(document.getElementById(TIMELINE_TAB_ID)).toBeNull()
 
     act(() => actions.setActiveStep('camera'))
-    expect(screen.getByText('Custom views are not available yet for videos with several segments.')).toBeTruthy()
+    expect(screen.getByText('Change the camera angle at a chosen time of the video. Pick the time on the timeline first.')).toBeTruthy()
   })
 
   it('asks before the logo link leaves a video being made', async () => {

@@ -24,6 +24,8 @@ const KEY_DIRECTIONS: Record<string, number> = {
 }
 
 export interface PlaybarSegment {
+  /** What camera views name it by. */
+  id?: string;
   name: string;
   data: ShareRenderData;
   /** The picked length of its travel. */

@@ -52,8 +52,6 @@ export function TrailStoryApp() {
 
   const segments = useTrailStoryStore.use.segments()
   const hasRoute = segments.length > 0
-  // Custom views do not follow several segments yet.
-  const multiSegment = segments.length > 1
   const activeStep = useTrailStoryStore.use.activeStep()
   const infoOpen = useTrailStoryStore.use.infoOpen()
   const durationMs = useTrailStoryStore.use.durationMs()
@@ -108,13 +106,25 @@ export function TrailStoryApp() {
     disabled: making,
   })
 
+  // The names of the interface, not those drawn in the video. By value, so the playbar only recomputes on a change.
+  const interfaceNames = useSegmentNames(segments)
+  const playbarSegments = useMemo(() => (segments.length > 1
+    ? segments.map((segment, i) => ({
+      id: segment.id,
+      name: interfaceNames[i],
+      data: segment.route.data,
+      travelSeconds: segment.travelSeconds ?? undefined,
+    }))
+    : undefined), [segments, interfaceNames])
+
   const cameraViews = useCameraViewEditor({
     renderer: data ? renderer : null,
     player,
     durationMs,
     timelineParts,
     travelPacing,
-    data: multiSegment ? null : data ?? null,
+    data: data ?? null,
+    segments: playbarSegments,
     onApplied: video.reset,
   })
 
@@ -131,17 +141,7 @@ export function TrailStoryApp() {
   // The overhead camera takes no views; they stay for when it is left.
   const overhead = cameraMode === 'overhead'
   // A sheet leaves no room for the timeline.
-  const timelineShown = timelineOpen && !!data && !sheetOpen && !making && !overhead && !multiSegment
-  // The names of the interface, not those drawn in the video. By value, so the playbar only recomputes on a change.
-  const interfaceNames = useSegmentNames(segments)
-  const playbarSegments = useMemo(() => (segments.length > 1
-    ? segments.map((segment, i) => ({
-      name: interfaceNames[i],
-      data: segment.route.data,
-      travelSeconds: segment.travelSeconds ?? undefined,
-    }))
-    : undefined), [segments, interfaceNames])
-
+  const timelineShown = timelineOpen && !!data && !sheetOpen && !making && !overhead
   useEffect(() => {
     if (panelStep === 'camera' && isDesktop) {
       setCameraTimelineOpen(true)
@@ -326,7 +326,7 @@ export function TrailStoryApp() {
       case 'camera':
         return (
           <CameraStep
-            addViewDisabled={!data || making || multiSegment}
+            addViewDisabled={!data || making}
             onAddView={handleShowTimeline}
           />
         )
@@ -450,7 +450,7 @@ export function TrailStoryApp() {
               subscribeOrientation={player.subscribeOrientation}
               isFullscreen={isFullscreen}
               dockHeight={data ? dockHeight : undefined}
-              tabWidth={data && !overhead && !multiSegment ? tabWidth : 0}
+              tabWidth={data && !overhead ? tabWidth : 0}
               hasTrackball={timelineShown}
               adjusting={!!cameraViews.selected}
               getView={player.getView}
@@ -466,7 +466,7 @@ export function TrailStoryApp() {
                 className="absolute inset-x-2 bottom-2 z-10 max-lg:bottom-[calc(var(--sheet-h)+0.5rem)]"
                 editor={cameraViews}
                 expanded={timelineShown}
-                tabHidden={overhead || multiSegment}
+                tabHidden={overhead}
                 data={data}
                 segments={playbarSegments}
                 durationMs={durationMs}

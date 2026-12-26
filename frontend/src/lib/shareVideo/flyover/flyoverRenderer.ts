@@ -23,7 +23,7 @@ import { createMapLabelLayer, type MapLabelLayer } from './mapLabelLayer'
 import { drawMarkerShape, screenHeading } from './markerDraw'
 import type { FlyoverTrackPoint } from './route'
 import { drawRouteThumbnail } from './routeThumbnail'
-import { createSegmentCamera, preloadStops } from './segmentCamera'
+import { createSegmentCamera, preloadStops, type SegmentCameraCache } from './segmentCamera'
 import { withSegmentNames } from './segmentNameOverlay'
 import { computeSegmentTimeline, timedExtent } from './segmentTimeline'
 import { freeViewCamera, isAheadOfCamera, stageVerticalFovRad } from './stageView'
@@ -114,6 +114,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
   }
   /** Replaced in place by `setCameraViews`, so editing a view never rebuilds the renderer. */
   let cameraViews = options.cameraViews ?? []
+  const segmentCameras: SegmentCameraCache = new Map()
   /** `terrains` = one sampler per route. */
   const buildCamera = (terrains: readonly ElevationSampler[] | null) => {
     const shared = {
@@ -130,7 +131,9 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       ? createSegmentCamera({
         ...shared,
         timeline,
+        cache: segmentCameras,
         segments: tracks.map((points, i) => ({
+          id: options.segments?.[i].id,
           points,
           travelProgressAt: pacings[i].progressAt,
           terrain: terrains?.[i],

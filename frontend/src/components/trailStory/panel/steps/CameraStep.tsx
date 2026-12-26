@@ -28,7 +28,6 @@ export function CameraStep({ addViewDisabled, onAddView }: Props) {
   const cameraDistance = useTrailStoryStore.use.cameraDistance()
   const cameraPitchDeg = useTrailStoryStore.use.cameraPitchDeg()
   const viewCount = useTrailStoryStore.use.cameraViews().length
-  const multiSegment = useTrailStoryStore(s => s.segments.length > 1)
   const { updateSettings } = useTrailStoryActions()
   const overhead = cameraMode === 'overhead'
   // Overhead looks straight down whatever was picked; the pick comes back with 'auto'.
@@ -54,7 +53,7 @@ export function CameraStep({ addViewDisabled, onAddView }: Props) {
       </Field>
       {!overhead && (
         <Field label={tViews('tab')}>
-          <div className="text-xs leading-relaxed text-(--ts-muted)">{tViews(multiSegment ? 'multiSegment' : 'panelNote')}</div>
+          <div className="text-xs leading-relaxed text-(--ts-muted)">{tViews('panelNote')}</div>
           <Button
             fullWidth
             variant="default"

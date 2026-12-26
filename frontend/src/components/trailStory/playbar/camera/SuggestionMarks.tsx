@@ -4,26 +4,25 @@ import { IconMountain } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
-import type { ShareRenderData } from '@/lib/shareImage/types'
-import { findSuggestionSlot } from '@/lib/trailStory/cameraTimeline'
 import { layoutSuggestionChips } from '@/lib/trailStory/suggestionLayout'
 import classes from './CameraTimeline.module.scss'
-import { useSuggestionNames } from './useSuggestionNames'
+import { type CameraSegmentRoute, useSuggestionNames } from './useSuggestionNames'
 
 /** The least a finger needs. */
 const HIT_PX = 44
 
 interface Props {
   editor: CameraViewEditor;
-  data: ShareRenderData;
+  /** The routes of the segments in playing order, or the only one. */
+  routes: readonly CameraSegmentRoute[];
   contentWidth: number;
 }
 
 /** The suggested camera views: a dashed line at their time and a chip to add them with. */
-export function SuggestionMarks({ editor, data, contentWidth }: Props) {
+export function SuggestionMarks({ editor, routes, contentWidth }: Props) {
   const t = useTranslations('trail-story.cameraViews')
-  const nameOf = useSuggestionNames(data)
-  const { totalMs, placed, region, suggestions } = editor
+  const nameOf = useSuggestionNames(routes)
+  const { totalMs, placed, suggestions } = editor
   const marks = suggestions.map(suggestion => ({
     suggestion,
     name: nameOf(suggestion),
@@ -35,7 +34,7 @@ export function SuggestionMarks({ editor, data, contentWidth }: Props) {
     <>
       {marks.map(({ suggestion, name, x }, i) => {
         const { lane, labelled, left, width } = chips[i]
-        const full = findSuggestionSlot(placed, region, suggestion.arrivalMs).kind === 'full'
+        const full = editor.suggestionSlot(suggestion, placed).kind === 'full'
         const hitWidth = Math.max(HIT_PX, width)
         const hitLeft = left - ((hitWidth - width) / 2)
         const label = t(full ? 'suggestionFull' : 'suggestion', {
@@ -46,7 +45,7 @@ export function SuggestionMarks({ editor, data, contentWidth }: Props) {
         return (
           // The line and the chip light up together.
           <div
-            key={`${suggestion.kind}-${suggestion.routeDistanceM}`}
+            key={`${suggestion.segmentId}-${suggestion.kind}-${suggestion.routeDistanceM}`}
             className={classes.suggestion}
           >
             {/* Ends above the guidance while there is no view. */}

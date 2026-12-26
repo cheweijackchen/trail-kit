@@ -4,7 +4,7 @@ import { useElementSize } from '@mantine/hooks'
 import clsx from 'clsx'
 import { type ComponentProps, useEffect, useMemo } from 'react'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
-import { computeElevationProfile } from '@/lib/trailStory/playbar'
+import { computeElevationProfile, computeSegmentProfiles } from '@/lib/trailStory/playbar'
 import { resolvePartSeconds, resolveTrailTravelPacing } from '@/lib/trailStory/settings'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { CameraTimeline } from './CameraTimeline'
@@ -31,12 +31,19 @@ export function CameraDock({ className, editor, expanded, tabHidden, onToggleExp
   const { ref: tabRef, width: tabWidth } = useElementSize()
   const flash = useTrailStoryStore.use.cameraTimelineFlash()
   const { endCameraTimelineFlash } = useTrailStoryActions()
-  const { data, timelineParts, travelPacing, compact, disabled } = playbar
-  const { totalMs, placed, unplaced } = editor
-  const profile = useMemo(() => computeElevationProfile(data, totalMs, undefined, {
-    parts: resolvePartSeconds(timelineParts),
-    travelPacing: resolveTrailTravelPacing(travelPacing, data),
-  }), [data, totalMs, timelineParts, travelPacing])
+  const { data, segments, timelineParts, travelPacing, compact, disabled } = playbar
+  const { totalMs, travels, placed, unplaced } = editor
+  const routes = useMemo(() => segments ?? [{ data }], [segments, data])
+  /** One per travel of the editor. */
+  const profiles = useMemo(() => {
+    if (segments) {
+      return computeSegmentProfiles(segments.map(segment => segment.data), travels, { travelPacing })
+    }
+    return [computeElevationProfile(data, totalMs, undefined, {
+      parts: resolvePartSeconds(timelineParts),
+      travelPacing: resolveTrailTravelPacing(travelPacing, data),
+    })]
+  }, [data, segments, travels, totalMs, timelineParts, travelPacing])
 
   useEffect(() => {
     if (height) {
@@ -79,10 +86,10 @@ export function CameraDock({ className, editor, expanded, tabHidden, onToggleExp
         {expanded && (
           <CameraTimeline
             editor={editor}
-            data={data}
+            routes={routes}
             compact={compact}
             isPlaying={playbar.isPlaying}
-            profile={profile}
+            profiles={profiles}
             subscribeTime={playbar.subscribeTime}
             onSeek={playbar.onSeek}
           />

@@ -7,7 +7,7 @@ import { distanceBetweenM } from './geo'
 import { projectPoint } from './labelLayout'
 import { toCameraPose } from './mapCamera'
 import type { FlyoverTrackPoint } from './route'
-import { createSegmentCamera, preloadStops } from './segmentCamera'
+import { createSegmentCamera, preloadStops, type SegmentCameraCache } from './segmentCamera'
 import { computeSegmentTimeline, getMinimumDurationMs } from './segmentTimeline'
 import type { FlyoverPartSeconds } from '../types'
 
@@ -281,29 +281,132 @@ describe('createSegmentCamera', () => {
       }
     }
   })
+})
 
-  it('shows no custom view yet, and says so', () => {
-    const view = {
-      id: 'a',
-      arrivalShare: 0.5,
-      holdMs: 1000,
-      bearingOffsetDeg: 0,
-      pitchDeg: 30,
-      distanceRatio: 1,
-    }
-    const tracks = [makeTrack(0), makeTrack(APART.fly)]
-    const { timeline } = setup(tracks)
+describe('createSegmentCamera with custom views', () => {
+  const view = (id: string, segmentId: string, arrivalShare: number) => ({
+    id,
+    segmentId,
+    arrivalShare,
+    holdMs: 1500,
+    bearingOffsetDeg: 120,
+    pitchDeg: 30,
+    distanceRatio: 2,
+  })
+  const tracks = [makeTrack(0), makeTrack(APART.fly), makeTrack(APART.fly + APART.pan)]
+  const views = [view('b', 's1', 1), view('a', 's0', 1), view('c', 's2', 0)]
+
+  function viewed(list = views, cameraMode?: 'auto' | 'overhead', terrain?: ElevationSampler) {
+    const { camera: plain, timeline } = setup(tracks, {
+      durationMs: 45_000,
+      cameraMode,
+      terrain,
+    })
     const camera = createSegmentCamera({
-      segments: tracks.map(points => ({ points })),
+      segments: tracks.map((points, i) => ({
+        id: `s${i}`,
+        points,
+        terrain,
+      })),
       timeline,
       aspect: ASPECT,
-      views: [view],
+      cameraMode,
+      views: list,
     })
+    return {
+      camera,
+      plain,
+      timeline,
+    }
+  }
+
+  it('places the views of every segment on the time of the whole video', () => {
+    const { camera, timeline: { travels } } = viewed()
+    const { placed, unplaced } = camera.views
+    expect(unplaced).toEqual([])
+    expect(placed.map(item => item.id)).toEqual(['a', 'b', 'c'])
+    placed.forEach((item, i) => {
+      expect(item.startMs).toBeGreaterThan(travels[i].startMs)
+      expect(item.endMs).toBeLessThan(travels[i].endMs)
+    })
+  })
+
+  it('shows each view as the camera of that route alone would', () => {
+    const { camera, timeline: { travels } } = viewed()
+    const { startMs, endMs } = travels[1]
+    const alone = createFlyoverCamera(tracks[1], {
+      durationMs: endMs - startMs,
+      aspect: ASPECT,
+      parts: NO_PARTS,
+      views: [views[0]],
+    })
+    for (let u = 0; u < 1; u += 0.05) {
+      const tMs = startMs + (u * (endMs - startMs))
+      const got = camera.frameAt(tMs).camera
+      const own = alone.frameAt(tMs - startMs).camera
+      expect(got.pitchDeg).toBeCloseTo(own.pitchDeg, 5)
+      expect(angleBetween(got.bearingDeg, own.bearingDeg)).toBeLessThan(1e-4)
+      expect(got.distanceM).toBeCloseTo(own.distanceM, 3)
+    }
+  })
+
+  it.each([undefined, hills])('never jumps where a segment with views meets its transitions', (terrain) => {
+    const { camera, timeline } = viewed(views, 'auto', terrain)
+    for (const { startMs, endMs } of timeline.travels) {
+      expectContinuous(camera, startMs)
+      expectContinuous(camera, endMs)
+    }
+  })
+
+  it('answers about views only during a travel, for the segment being travelled', () => {
+    const { camera, timeline: { travels, transitions } } = viewed()
+    const [, placed] = camera.views.placed
+    const orbit = camera.viewCameraAt(placed.startMs, views)!
+    expect(orbit.pitchDeg).toBeCloseTo(30, 5)
+    const values = camera.viewValuesAt(placed.startMs, orbit)!
+    expect(values.bearingOffsetDeg).toBeCloseTo(120, 5)
+    expect(values.distanceRatio).toBeCloseTo(2, 5)
+    for (const tMs of [0, (transitions[0].startMs + transitions[0].endMs) / 2, travels[2].endMs + 100]) {
+      expect(camera.viewCameraAt(tMs, views)).toBeNull()
+      expect(camera.viewValuesAt(tMs, orbit)).toBeNull()
+    }
+  })
+
+  it('builds again only the segments whose views or terrain changed', () => {
+    const { timeline } = viewed()
+    const cache: SegmentCameraCache = new Map()
+    const build = (list: typeof views) => createSegmentCamera({
+      segments: tracks.map((points, i) => ({
+        id: `s${i}`,
+        points,
+        terrain: hills,
+      })),
+      timeline,
+      aspect: ASPECT,
+      views: list,
+      cache,
+    })
+    build(views)
+    const before = [0, 1, 2].map(i => cache.get(i)!.camera)
+    const changed = [view('b', 's1', 0.5), views[1], views[2]]
+    const again = build(changed)
+
+    expect([0, 1, 2].map(i => cache.get(i)!.camera === before[i])).toEqual([true, false, true])
+    const fresh = viewed(changed, 'auto', hills).camera
+    for (let tMs = 0; tMs <= timeline.durationMs; tMs += 500) {
+      expect(again.frameAt(tMs)).toEqual(fresh.frameAt(tMs))
+    }
+  })
+
+  it('takes no views from overhead', () => {
+    const { camera, plain, timeline } = viewed(views, 'overhead')
     expect(camera.views).toEqual({
       placed: [],
-      unplaced: [view],
+      unplaced: [],
     })
-    expect(camera.viewCameraAt(5000, [view])).toBeNull()
+    for (let tMs = 0; tMs <= timeline.durationMs; tMs += 500) {
+      expect(camera.frameAt(tMs)).toEqual(plain.frameAt(tMs))
+    }
   })
 })
 

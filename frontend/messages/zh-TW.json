@@ -874,8 +874,7 @@
       "guideCompact": "按「加入視角」開始",
       "highest": "最高點",
       "suggestion": "建議視角：{name}，{time} 秒，按下加入",
-      "suggestionFull": "建議視角：{name}，{time} 秒。沒有空位，請把影片加長",
-      "multiSegment": "多段影片目前還不能新增自訂視角。"
+      "suggestionFull": "建議視角：{name}，{time} 秒。沒有空位，請把影片加長"
     },
     "media": {
       "title": "即將推出",

@@ -3,11 +3,11 @@
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
-import type { ShareRenderData } from '@/lib/shareImage/types'
 import type { TrailElevationProfile } from '@/lib/trailStory/playbar'
 import classes from './CameraTimeline.module.scss'
 import { SuggestionMarks } from './SuggestionMarks'
 import { TimelineBlock } from './TimelineBlock'
+import type { CameraSegmentRoute } from './useSuggestionNames'
 import type { useTimelineGestures } from './useTimelineGestures'
 
 /** Rough width (px) of one character of a part's name, to drop a name that would not fit. */
@@ -15,9 +15,11 @@ const CHAR_PX = 8
 
 interface Props {
   editor: CameraViewEditor;
-  data: ShareRenderData;
+  /** The routes of the segments in playing order, or the only one. */
+  routes: readonly (CameraSegmentRoute & { name?: string; })[];
   gestures: ReturnType<typeof useTimelineGestures>;
-  profile: TrailElevationProfile | null;
+  /** One per travel; null = no altitude. */
+  profiles: readonly (TrailElevationProfile | null)[];
   contentWidth: number;
   /** What the scroller shows at once. */
   viewWidth: number;
@@ -25,26 +27,43 @@ interface Props {
 }
 
 /** The track: the altitude profile, the parts that take no views, the turns and the views. */
-export function TimelineTrack({ editor, data, gestures, profile, contentWidth, viewWidth, compact }: Props) {
+export function TimelineTrack({ editor, routes, gestures, profiles, contentWidth, viewWidth, compact }: Props) {
   const t = useTranslations('trail-story.cameraViews')
-  const { totalMs, travel, region, placed, ramps, selected } = editor
+  const tPlaybar = useTranslations('trail-story.playbar')
+  const { totalMs, travels, regions, placed, ramps, selected } = editor
   const xAt = (ms: number) => (ms / totalMs) * contentWidth
 
-  const line = profile?.points.map(p => `${((p.timeMs / totalMs) * 100).toFixed(2)},${(58 - (p.level * 46)).toFixed(1)}`)
-  const area = line && `${((travel.startMs / totalMs) * 100).toFixed(2)},60 ${line.join(' ')} ${((travel.endMs / totalMs) * 100).toFixed(2)},60`
+  const areas = travels.map((travel, i) => {
+    const line = profiles[i]?.points.map(p => `${((p.timeMs / totalMs) * 100).toFixed(2)},${(58 - (p.level * 46)).toFixed(1)}`)
+    return line && `${((travel.startMs / totalMs) * 100).toFixed(2)},60 ${line.join(' ')} ${((travel.endMs / totalMs) * 100).toFixed(2)},60`
+  })
 
+  /** What takes no views: both ends of the video, and between the segments. */
   const zones = [
     {
       name: t('intro'),
       from: 0,
-      to: region.startMs,
+      to: regions[0].startMs,
     },
+    ...regions.slice(1).map((region, i) => ({
+      name: '',
+      from: regions[i].endMs,
+      to: region.startMs,
+    })),
     {
       name: t('outro'),
-      from: region.endMs,
+      from: regions[regions.length - 1].endMs,
       to: totalMs,
     },
   ]
+  const transitions = travels.slice(1).map((travel, i) => ({
+    from: travels[i].endMs,
+    to: travel.startMs,
+    label: tPlaybar('transition', {
+      from: routes[i]?.name ?? '',
+      to: routes[i + 1]?.name ?? '',
+    }),
+  }))
   const turns = placed.flatMap((view, i) => {
     const ramp = ramps[i]
     const into = {
@@ -69,17 +88,20 @@ export function TimelineTrack({ editor, data, gestures, profile, contentWidth, v
       {...gestures.scrubHandlers(false)}
       onClick={gestures.handleTrackClick}
     >
-      {area && (
+      {areas.some(Boolean) && (
         <svg
           aria-hidden
           viewBox="0 0 100 60"
           preserveAspectRatio="none"
           className="pointer-events-none absolute inset-0 h-full w-full opacity-30"
         >
-          <polygon
-            points={area}
-            fill="var(--mantine-color-white)"
-          />
+          {areas.map((area, i) => area && (
+            <polygon
+              key={travels[i].segmentId ?? i}
+              points={area}
+              fill="var(--mantine-color-white)"
+            />
+          ))}
         </svg>
       )}
       {zones.map(zone => (
@@ -93,6 +115,19 @@ export function TimelineTrack({ editor, data, gestures, profile, contentWidth, v
         >
           {xAt(zone.to - zone.from) >= zone.name.length * CHAR_PX ? zone.name : ''}
         </div>
+      ))}
+      {transitions.map(transition => (
+        <div
+          key={transition.from}
+          role="img"
+          aria-label={transition.label}
+          title={transition.label}
+          className={clsx('absolute inset-y-0', classes.between)}
+          style={{
+            left: xAt(transition.from),
+            width: xAt(transition.to - transition.from),
+          }}
+        />
       ))}
       {turns.map(turn => (
         <div
@@ -108,7 +143,7 @@ export function TimelineTrack({ editor, data, gestures, profile, contentWidth, v
       {/* Before the views, which cover a mark where they meet. */}
       <SuggestionMarks
         editor={editor}
-        data={data}
+        routes={routes}
         contentWidth={contentWidth}
       />
       {placed.map((view, i) => (

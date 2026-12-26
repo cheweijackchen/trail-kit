@@ -3,11 +3,11 @@
  * names and translations are left to the UI (`peakId` points into `Taiwan100MountainPeak`).
  */
 import { Taiwan100MountainPeak } from '@/constants/peaks'
-import { cameraViewRegion, type CameraViewValues } from '@/lib/shareVideo/flyover/cameraViews'
+import { cameraViewRegion, type CameraViewValues, type TimeRange } from '@/lib/shareVideo/flyover/cameraViews'
 import { createLocalFrame, lerp, type LocalPoint, smoothGaussian, toLocal } from '@/lib/shareVideo/flyover/geo'
 import { createTravelPacing } from '@/lib/shareVideo/flyover/travelPacing'
 import type { FlyoverTravelPacing } from '@/lib/shareVideo/types'
-import { cameraTravel, NEW_VIEW_HOLD_MS, viewShareAt } from './cameraTimeline'
+import { type CameraSegment, type CameraTravel, cameraTravel, NEW_VIEW_HOLD_MS, viewShareAt } from './cameraTimeline'
 import { clampDurationMs, resolveTrailTravelPacing, type TrailStoryTimelineParts } from './settings'
 import type { ShareRenderData } from '../shareImage/types'
 
@@ -58,6 +58,8 @@ interface Place {
 type Found = Place & ({ kind: 'peak'; peakId: PeakId; } | { kind: 'highest'; })
 
 export type CameraSuggestion = Found & {
+  /** Of which segment, when there are several. */
+  segmentId?: string;
   /** When the video gets to the place: where to mark it. */
   reachedMs: number;
   /** When a new view would arrive, in video time: earlier than `reachedMs` near the end, to leave room for the view. */
@@ -72,6 +74,8 @@ export interface CameraSuggestionParams {
   durationMs: number;
   timelineParts: TrailStoryTimelineParts;
   travelPacing: FlyoverTravelPacing;
+  /** When the video travels this route; by default the whole travel of a video of one route. */
+  travel?: TimeRange;
 }
 
 interface Track {
@@ -293,7 +297,7 @@ function highestCandidate(track: Track, data: ShareRenderData): Candidate | null
  * At most `SUGGESTION_LIMITS.maxCount` suggestions, in the order the video gets to them: the highest summits, then the
  * highest point when there is a place left.
  */
-export function suggestCameraViews({ data, durationMs, timelineParts, travelPacing }: CameraSuggestionParams): CameraSuggestion[] {
+export function suggestCameraViews({ data, durationMs, timelineParts, travelPacing, travel: given }: CameraSuggestionParams): CameraSuggestion[] {
   const track = createTrack(data)
   if (!track) {
     return []
@@ -309,7 +313,7 @@ export function suggestCameraViews({ data, durationMs, timelineParts, travelPaci
   const picked = (highest && !isPeak && hasRoom ? [...summits, highest] : summits)
     .sort((a, b) => a.found.routeDistanceM - b.found.routeDistanceM)
 
-  const travel = cameraTravel(clampDurationMs(durationMs), timelineParts)
+  const travel = given ?? cameraTravel(clampDurationMs(durationMs), timelineParts)
   const region = cameraViewRegion(travel)
   // A new view needs its whole length before the region ends, also when the summit is the end of the route.
   const latestMs = Math.max(region.startMs, region.endMs - NEW_VIEW_HOLD_MS)
@@ -325,4 +329,22 @@ export function suggestCameraViews({ data, durationMs, timelineParts, travelPaci
       view: { ...SUGGESTED_VIEW },
     }
   })
+}
+
+interface SegmentSuggestionParams extends Omit<CameraSuggestionParams, 'data' | 'travel'> {
+  segments: readonly CameraSegment[];
+  /** One per segment. */
+  travels: readonly CameraTravel[];
+}
+
+/** Every segment by itself, with its own limit, so nothing the gaps pass over is marked; in playing order. */
+export function suggestSegmentViews({ segments, travels, ...params }: SegmentSuggestionParams): CameraSuggestion[] {
+  return segments.flatMap(({ id, data }, i) => suggestCameraViews({
+    ...params,
+    data,
+    travel: travels[i],
+  }).map(suggestion => ({
+    ...suggestion,
+    segmentId: id,
+  })))
 }

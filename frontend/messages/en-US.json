@@ -874,8 +874,7 @@
       "guideCompact": "Press Add view to start",
       "highest": "Highest point",
       "suggestion": "Suggested view: {name} at {time}s, press to add",
-      "suggestionFull": "Suggested view: {name} at {time}s. No room: lengthen the video",
-      "multiSegment": "Custom views are not available yet for videos with several segments."
+      "suggestionFull": "Suggested view: {name} at {time}s. No room: lengthen the video"
     },
     "media": {
       "title": "Coming soon",

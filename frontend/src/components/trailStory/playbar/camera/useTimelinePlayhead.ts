@@ -17,7 +17,7 @@ interface Params {
 
 /** Moves the playhead with the video, keeps it in sight and keeps the add button over it. */
 export function useTimelinePlayhead({ editor, contentWidth, padding, isPlaying, isHeld, subscribeTime }: Params) {
-  const { totalMs, placed, region } = editor
+  const { totalMs, placed, regions } = editor
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const playheadRef = useRef<HTMLDivElement>(null)
   const addRef = useRef<HTMLDivElement>(null)
@@ -49,7 +49,7 @@ export function useTimelinePlayhead({ editor, contentWidth, padding, isPlaying, 
         scroller.scrollLeft = left
       }
     }
-    setSlotKind(findViewSlot(placed, region, tMs).kind)
+    setSlotKind(findViewSlot(placed, regions, tMs).kind)
     placeAddButton()
   }))
 

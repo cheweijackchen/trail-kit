@@ -2,12 +2,16 @@
 import {
   CAMERA_VIEW_HOLD_MS,
   CAMERA_VIEW_MIN_GAP_MS,
+  type CameraViewLayout,
+  cameraViewRamps,
   type FlyoverCameraView,
   placeCameraViews,
   type PlacedCameraView,
   type TimeRange,
+  viewsOfSegment,
 } from '@/lib/shareVideo/flyover/cameraViews'
 import { computeFlyoverSegments } from '@/lib/shareVideo/flyover/flyoverTimeline'
+import { computeSegmentTimeline, timedExtent } from '@/lib/shareVideo/flyover/segmentTimeline'
 import { createTravelPacing } from '@/lib/shareVideo/flyover/travelPacing'
 import type { FlyoverTravelPacing } from '@/lib/shareVideo/types'
 import { resolvePartSeconds, resolveTrailTravelPacing, type TrailStoryTimelineParts } from './settings'
@@ -33,6 +37,61 @@ export function cameraTravel(durationMs: number, timelineParts: TrailStoryTimeli
   }
 }
 
+export interface CameraSegment {
+  id: string;
+  data: ShareRenderData;
+  /** The picked length of its travel. */
+  travelSeconds?: number;
+}
+
+/** A stretch of the video views live in; `segmentId` only when there are several. */
+export interface CameraTravel extends TimeRange {
+  segmentId?: string;
+}
+
+/** One travel per segment, as the video times them; with fewer than two segments, the one of `cameraTravel`. */
+export function cameraTravels(durationMs: number, timelineParts: TrailStoryTimelineParts, segments?: readonly CameraSegment[]): CameraTravel[] {
+  if (!segments || segments.length < 2) {
+    return [cameraTravel(durationMs, timelineParts)]
+  }
+  const { travels } = computeSegmentTimeline({
+    durationMs,
+    parts: resolvePartSeconds(timelineParts),
+    segments: segments.map(timedExtent),
+  })
+  return travels.map((travel, i) => ({
+    ...travel,
+    segmentId: segments[i].id,
+  }))
+}
+
+/** `placeCameraViews` segment by segment, each in its own travel; in time order. */
+export function placeSegmentViews(views: readonly FlyoverCameraView[], travels: readonly CameraTravel[]): CameraViewLayout {
+  if (travels.length < 2) {
+    return placeCameraViews(views, travels[0])
+  }
+  const layouts = travels.map((travel, i) => placeCameraViews(viewsOfSegment(views, travel.segmentId, i), travel))
+  return {
+    placed: layouts.flatMap(layout => layout.placed),
+    unplaced: layouts.flatMap(layout => layout.unplaced),
+  }
+}
+
+/** The turns of `placed` (in time order); they stay inside the travel of their view. */
+export function segmentViewRamps(placed: readonly PlacedCameraView[], travels: readonly CameraTravel[]) {
+  return travels.flatMap(travel => cameraViewRamps(within(placed, travel), travel))
+}
+
+/** The placed views of one stretch of the video. */
+function within(placed: readonly PlacedCameraView[], { startMs, endMs }: TimeRange) {
+  return placed.filter(view => view.startMs >= startMs - 1 && view.startMs <= endMs + 1)
+}
+
+/** One region, or one per segment. */
+type ViewRegions = TimeRange | readonly TimeRange[]
+
+const listRegions = (regions: ViewRegions): readonly TimeRange[] => ('startMs' in regions ? [regions] : regions)
+
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
 }
@@ -40,7 +99,10 @@ function clamp(value: number, min: number, max: number) {
 const snap = (ms: number) => Math.round(ms / VIEW_STEP_MS) * VIEW_STEP_MS
 
 /** The room one view may use: up to its neighbors, inside the region. */
-export function viewBounds(placed: readonly PlacedCameraView[], id: string, region: TimeRange): TimeRange {
+export function viewBounds(allPlaced: readonly PlacedCameraView[], id: string, regions: ViewRegions): TimeRange {
+  const list = listRegions(regions)
+  const region = list.find(item => within(allPlaced, item).some(view => view.id === id)) ?? list[0]
+  const placed = within(allPlaced, region)
   const i = placed.findIndex(view => view.id === id)
   return {
     startMs: i > 0 ? placed[i - 1].endMs + CAMERA_VIEW_MIN_GAP_MS : region.startMs,
@@ -73,14 +135,11 @@ export function dragView(origin: TimeRange, mode: ViewDragMode, deltaMs: number,
   }
 }
 
-/** Where "add view" would put a new one when the playhead is at `tMs`. */
-export function findViewSlot(placed: readonly PlacedCameraView[], region: TimeRange, tMs: number): ViewSlot {
-  if (placed.some(view => tMs >= view.startMs && tMs <= view.endMs)) {
-    return { kind: 'inside' }
-  }
+/** The stretches of `region` no view takes or keeps its gap to. */
+function freeRanges(placed: readonly PlacedCameraView[], region: TimeRange): TimeRange[] {
   const free: TimeRange[] = []
   let cursor = region.startMs
-  for (const view of placed) {
+  for (const view of within(placed, region)) {
     free.push({
       startMs: cursor,
       endMs: view.startMs - CAMERA_VIEW_MIN_GAP_MS,
@@ -91,6 +150,15 @@ export function findViewSlot(placed: readonly PlacedCameraView[], region: TimeRa
     startMs: cursor,
     endMs: region.endMs,
   })
+  return free
+}
+
+/** Where "add view" would put a new one when the playhead is at `tMs`. */
+export function findViewSlot(placed: readonly PlacedCameraView[], regions: ViewRegions, tMs: number): ViewSlot {
+  if (placed.some(view => tMs >= view.startMs && tMs <= view.endMs)) {
+    return { kind: 'inside' }
+  }
+  const free = listRegions(regions).flatMap(region => freeRanges(placed, region))
   const usable = free.filter(range => range.endMs - range.startMs >= CAMERA_VIEW_HOLD_MS.min)
   const around = usable.find(range => tMs >= range.startMs && tMs <= range.endMs)
   if (around) {
@@ -123,8 +191,8 @@ export function isPlaceTaken(placed: readonly PlacedCameraView[], tMs: number): 
 }
 
 /** Where the view suggested at `tMs` goes. Room farther off is another place, so it counts as none. */
-export function findSuggestionSlot(placed: readonly PlacedCameraView[], region: TimeRange, tMs: number): ViewSlot {
-  const slot = findViewSlot(placed, region, tMs)
+export function findSuggestionSlot(placed: readonly PlacedCameraView[], regions: ViewRegions, tMs: number): ViewSlot {
+  const slot = findViewSlot(placed, regions, tMs)
   const near = (slot.kind === 'here' || slot.kind === 'nearby') && Math.abs(slot.startMs - tMs) <= CAMERA_VIEW_MIN_GAP_MS
   return near ? slot : { kind: 'full' }
 }
@@ -137,20 +205,22 @@ const ORDER_STEP_SHARE = 1e-9
  * is rewritten: the others are placed around it, and return to their own places when there is room again. `move` keeps
  * the stored hold, which the video may be showing shortened, and `end` keeps the stored arrival. The one exception:
  * a view that would overtake a later one (which the video shows pushed back, or not at all) takes that one along, just
- * behind it, so that the order on screen stays.
+ * behind it, so that the order on screen stays. With several segments `travel` is that of the view's segment, and only
+ * the views of that segment count.
  */
 export function retimeCameraView(
   views: readonly FlyoverCameraView[],
   id: string,
   { startMs, endMs }: TimeRange,
-  travel: TimeRange,
+  travel: CameraTravel,
   mode: ViewDragMode,
 ): readonly FlyoverCameraView[] {
-  const origin = placeCameraViews(views, travel).placed.find(view => view.id === id)
+  const own = travel.segmentId === undefined ? views : views.filter(view => view.segmentId === travel.segmentId)
+  const origin = placeCameraViews(own, travel).placed.find(view => view.id === id)
   if (!origin || (Math.abs(origin.startMs - startMs) < 1 && Math.abs(origin.endMs - endMs) < 1)) {
     return views
   }
-  const ordered = [...views].sort((a, b) => a.arrivalShare - b.arrivalShare)
+  const ordered = [...own].sort((a, b) => a.arrivalShare - b.arrivalShare)
   const later = ordered.slice(ordered.findIndex(view => view.id === id) + 1).map(view => view.id)
   const arrivalShare = mode === 'end' ? ordered.find(view => view.id === id)!.arrivalShare : viewShareAt(startMs, travel)
 
@@ -188,4 +258,20 @@ export function repaceCameraViews(
     ...view,
     arrivalShare: after.tauAt(before.progressAt(view.arrivalShare)),
   }))
+}
+
+/** `repaceCameraViews` with the route of every view's own segment. */
+export function repaceSegmentViews(
+  views: readonly FlyoverCameraView[],
+  routes: readonly { id: string; data: ShareRenderData; }[],
+  from: FlyoverTravelPacing,
+  to: FlyoverTravelPacing,
+): readonly FlyoverCameraView[] {
+  if (routes.length < 2) {
+    return routes.length ? repaceCameraViews(views, routes[0].data, from, to) : views
+  }
+  const repaced = new Map(routes.flatMap(({ id, data }, i) => (
+    repaceCameraViews(viewsOfSegment(views, id, i), data, from, to).map(view => [view.id, view] as const)
+  )))
+  return views.map(view => repaced.get(view.id) ?? view)
 }
