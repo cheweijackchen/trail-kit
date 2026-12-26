@@ -9,6 +9,7 @@ import { SHARE_TEMPLATE_IDS, type ShareDrawOptions, type ShareRenderData } from 
 const LABELS = {
   distance: 'D',
   ascent: 'A',
+  descent: 'A-down',
   time: 'T',
   avgPace: 'P',
   avgSpeed: 'S',
@@ -81,6 +82,7 @@ describe('missing data', () => {
     const stats = extractShareStats(COORDINATES_ONLY)
     expect(stats).toMatchObject({
       ascentM: null,
+      descentM: null,
       durationSec: 0,
       avgPaceSecPerKm: null,
       avgSpeedKmh: null,
@@ -131,6 +133,27 @@ describe('missing data', () => {
       trackPoints: [],
       elevationSamples: [],
     })).not.toContain('A')
+  })
+
+  it('reads the total descent in meters', () => {
+    const stats = extractShareStats(fit({ total_descent: 0.85 }, () => ({ altitude: 0.1 })))
+    expect(stats.descentM).toBeCloseTo(850)
+    expect(getAvailableStatKeys(stats)).toContain('descent')
+  })
+
+  it('keeps a measured 0 m descent only with altitude', () => {
+    const session = {
+      total_distance: 5,
+      total_descent: 0,
+    }
+    expect(extractShareStats(fit(session, () => ({ altitude: 0.1 }))).descentM).toBe(0)
+    expect(extractShareStats(fit(session)).descentM).toBeNull()
+  })
+
+  it('has no descent when the session states none, even with altitude', () => {
+    const stats = extractShareStats(fit({ total_distance: 5 }, () => ({ altitude: 0.1 })))
+    expect(stats.descentM).toBeNull()
+    expect(getAvailableStatKeys(stats)).not.toContain('descent')
   })
 
   it.each([NaN, Infinity, -1])('ignores a total ascent of %s', (total) => {

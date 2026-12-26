@@ -9,6 +9,7 @@ export type ShareVideoTemplateId = typeof SHARE_VIDEO_TEMPLATE_IDS[number]
 export type ShareStatKey =
   | 'distance'
   | 'ascent'
+  | 'descent'
   | 'duration'
   | 'pace'
   | 'speed'

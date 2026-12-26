@@ -82,6 +82,11 @@ function instantItem(input: LiveStatInput, sample: ActivitySample, started: bool
         ...item,
         value: formatShareMeters(sample.ascentM) 
       }
+    case 'descent':
+      return {
+        ...item,
+        value: formatShareMeters(sample.descentM) 
+      }
     case 'duration':
       return {
         ...item,

@@ -448,6 +448,7 @@
       "labels": {
         "distance": "距離",
         "ascent": "總爬升",
+        "descent": "總下降",
         "time": "時間",
         "avgPace": "平均配速",
         "avgSpeed": "平均速度",
@@ -985,6 +986,7 @@
       "distance": "距離",
       "ascent": "爬升",
       "time": "時間",
+      "descent": "下降",
       "avgPace": "平均配速",
       "avgSpeed": "平均速度",
       "avgHeartRate": "平均心率",

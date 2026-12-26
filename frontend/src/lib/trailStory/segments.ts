@@ -120,11 +120,13 @@ function mergeHeartRate(stats: readonly ShareStats[]): number | null {
 function mergeStats(stats: readonly ShareStats[]): ShareStats {
   const distanceKm = sum(stats.map(s => s.distanceKm))
   const ascents = stats.flatMap(s => s.ascentM ?? [])
+  const descents = stats.flatMap(s => s.descentM ?? [])
   const elevations = stats.flatMap(s => s.maxElevationM ?? [])
   const durationSec = stats.every(s => s.durationSec > 0) ? sum(stats.map(s => s.durationSec)) : 0
   return {
     distanceKm,
     ascentM: ascents.length === stats.length ? sum(ascents) : null,
+    descentM: descents.length === stats.length ? sum(descents) : null,
     durationSec,
     maxElevationM: elevations.length > 0 ? Math.max(...elevations) : null,
     avgHeartRate: mergeHeartRate(stats),

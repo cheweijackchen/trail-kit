@@ -7,6 +7,7 @@ import type { ShareLabels } from '@/lib/shareImage/types'
 export const TRAIL_STORY_ENGLISH_LABELS: Readonly<ShareLabels> = {
   distance: 'Distance',
   ascent: 'Ascent',
+  descent: 'Descent',
   time: 'Time',
   avgPace: 'Avg pace',
   avgSpeed: 'Avg speed',
@@ -21,6 +22,7 @@ export const TRAIL_STORY_ENGLISH_LABELS: Readonly<ShareLabels> = {
 export const FIT_SHARE_ENGLISH_LABELS: Readonly<ShareLabels> = {
   distance: 'DISTANCE',
   ascent: 'ELEVATION GAIN',
+  descent: 'ELEVATION LOSS',
   time: 'TIME',
   avgPace: 'AVG PACE',
   avgSpeed: 'AVG SPEED',

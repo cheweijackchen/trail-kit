@@ -11,6 +11,7 @@ export function useShareLabels(): ShareLabels {
   return useMemo<ShareLabels>(() => ({
     distance: t('labels.distance'),
     ascent: t('labels.ascent'),
+    descent: t('labels.descent'),
     time: t('labels.time'),
     avgPace: t('labels.avgPace'),
     avgSpeed: t('labels.avgSpeed'),

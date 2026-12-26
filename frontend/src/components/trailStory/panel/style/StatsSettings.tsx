@@ -14,6 +14,7 @@ import { Field } from '../Field'
 const STAT_LABELS: Record<ShareStatKey, keyof ShareLabels> = {
   distance: 'distance',
   ascent: 'ascent',
+  descent: 'descent',
   duration: 'time',
   pace: 'avgPace',
   speed: 'avgSpeed',

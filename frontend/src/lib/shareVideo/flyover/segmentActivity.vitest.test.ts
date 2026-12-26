@@ -18,7 +18,7 @@ function setup(specs: TestSegmentSpec[]) {
   }
 }
 
-const KEYS = ['distanceKm', 'elapsedSec', 'ascentM', 'maxElevationM'] as const
+const KEYS = ['distanceKm', 'elapsedSec', 'ascentM', 'descentM', 'maxElevationM'] as const
 
 describe('segment activity', () => {
   it('keeps the totals continuous and ends on the sum of the segments', () => {
@@ -39,6 +39,8 @@ describe('segment activity', () => {
     expect(end.distanceKm).toBeCloseTo(data.stats.distanceKm)
     expect(end.elapsedSec).toBeCloseTo(data.stats.durationSec)
     expect(end.ascentM).toBeCloseTo(data.stats.ascentM!)
+    expect(data.stats.descentM).toBe(900)
+    expect(end.descentM).toBeCloseTo(900)
     expect(end.maxElevationM).toBeCloseTo(data.stats.maxElevationM!)
   })
 

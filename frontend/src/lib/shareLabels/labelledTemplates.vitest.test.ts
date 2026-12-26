@@ -23,6 +23,7 @@ const DATA: ShareRenderData = {
   stats: {
     distanceKm: 12.3,
     ascentM: 800,
+    descentM: 800,
     durationSec: 14000,
     maxElevationM: 2100,
     avgHeartRate: 140,

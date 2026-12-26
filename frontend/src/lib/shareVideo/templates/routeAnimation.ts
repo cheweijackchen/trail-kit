@@ -78,6 +78,7 @@ type StatItemKey = keyof ReturnType<typeof buildShareStatItems>
 const STAT_ITEM_KEYS: Record<ShareStatKey, StatItemKey> = {
   distance: 'distance',
   ascent: 'ascent',
+  descent: 'descent',
   duration: 'time',
   pace: 'pace',
   speed: 'avgSpeed',
@@ -386,6 +387,7 @@ export function createRouteAnimationRenderer(
       distanceKm: data.stats.distanceKm,
       durationSec: data.stats.durationSec,
       ascentM: data.stats.ascentM ?? 0,
+      descentM: data.stats.descentM ?? 0,
       maxElevationM: data.stats.maxElevationM,
     })
     : null

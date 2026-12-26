@@ -25,6 +25,7 @@ export function makeTestSegment(index: number, { heartRate = true, elevation = t
         ...data.stats,
         ...(!elevation && {
           ascentM: null,
+          descentM: null,
           maxElevationM: null,
         }),
         ...(!time && {

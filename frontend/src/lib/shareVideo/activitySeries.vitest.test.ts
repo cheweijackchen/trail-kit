@@ -16,6 +16,7 @@ const totals: ActivityTotals = {
   distanceKm: 1.8,
   durationSec: 600,
   ascentM: 60,
+  descentM: 60,
   maxElevationM: 1060,
 }
 
@@ -68,6 +69,31 @@ describe('createActivitySeries', () => {
       expect(sample.ascentM).toBeGreaterThanOrEqual(prev.ascentM)
       expect(sample.maxElevationM as number).toBeGreaterThanOrEqual(prev.maxElevationM as number)
     })
+  })
+
+  it('counts descent up from zero to the official total', () => {
+    const rolling = steadyTimeline().map((p, i) => ({
+      ...p,
+      altitudeM: 1000 + ((i * 37) % 11),
+    }))
+    const samples = allSamples(rolling, {
+      ...totals,
+      descentM: 90 
+    })
+    expect(samples[0].descentM).toBe(0)
+    expect(samples.at(-1)?.descentM).toBeCloseTo(90, 9)
+    samples.slice(1).forEach((sample, i) => {
+      expect(sample.descentM).toBeGreaterThanOrEqual(samples[i].descentM)
+    })
+  })
+
+  it('spreads an official descent over the distance when the raw altitude never drops', () => {
+    const samples = allSamples(steadyTimeline(), {
+      ...totals,
+      descentM: 40 
+    })
+    expect(samples[30].descentM).toBeCloseTo(20, 9)
+    expect(samples.at(-1)?.descentM).toBeCloseTo(40, 9)
   })
 
   it('scales time (pauses included) and distance to the official values', () => {
@@ -163,6 +189,7 @@ describe('createActivitySeries', () => {
       distanceKm: 0.95,
       durationSec: 1170,
       ascentM: 0,
+      descentM: 0,
       maxElevationM: 100 
     })
     for (let i = 0; i < 40; i++) {
@@ -236,6 +263,7 @@ describe('createActivitySeries', () => {
       distanceKm: 0.4,
       durationSec: 4,
       ascentM: 0,
+      descentM: 0,
       maxElevationM: null 
     })?.sampleAt(3, 0)
     expect(sample?.speedKmh).toBeNull()

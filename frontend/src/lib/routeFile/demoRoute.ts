@@ -38,11 +38,13 @@ export function createDemoTrailRoute(name: string): TrailRoute {
 
   let distanceKm = 0
   let ascentKm = 0
+  let descentKm = 0
   const records: ParsedRecord[] = all.map(([lat, lng, altitudeM], i) => {
     if (i > 0) {
       const [prevLat, prevLng, prevAltitudeM] = all[i - 1]
       distanceKm += calculateDistance(prevLat, prevLng, lat, lng)
       ascentKm += Math.max(0, altitudeM - prevAltitudeM) / METERS_PER_KM
+      descentKm += Math.max(0, prevAltitudeM - altitudeM) / METERS_PER_KM
     }
     return {
       timestamp: new Date(START_TIME_MS + ((distanceKm / SPEED_KMH) * MS_PER_HOUR)),
@@ -59,6 +61,7 @@ export function createDemoTrailRoute(name: string): TrailRoute {
     sessions: [{
       total_distance: distanceKm,
       total_ascent: ascentKm,
+      total_descent: descentKm,
       total_timer_time: (distanceKm / SPEED_KMH) * 3600,
     }],
   }, name, name)

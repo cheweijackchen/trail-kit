@@ -10,6 +10,7 @@ describe('loadFormosaDemoRoute', () => {
     expect(data.stats.activityName).toBe('Demo')
     expect(data.stats.distanceKm).toBeCloseTo(40.1, 1)
     expect(data.stats.ascentM).toBe(2460)
+    expect(data.stats.descentM).toBe(2457)
     expect(data.stats.avgHeartRate).toBe(168)
   })
 
@@ -38,7 +39,8 @@ describe('loadFormosaDemoRoute', () => {
   it('ships only the allowed fields', () => {
     expect(Object.keys(asset).sort()).toEqual(['elevation', 'stats', 'track'])
     expect(Object.keys(asset.stats).sort()).toEqual([
-      'ascentM', 'avgHeartRate', 'avgPaceSecPerKm', 'avgSpeedKmh', 'distanceKm', 'durationSec', 'maxElevationM',
+      'ascentM', 'avgHeartRate', 'avgPaceSecPerKm', 'avgSpeedKmh', 'descentM', 'distanceKm', 'durationSec',
+      'maxElevationM',
     ])
     expect(new Set(asset.track.map(row => row.length))).toEqual(new Set([6]))
     expect(new Set(asset.elevation.map(row => row.length))).toEqual(new Set([2]))

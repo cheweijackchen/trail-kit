@@ -21,6 +21,7 @@ interface Totals {
   distanceKm: number;
   elapsedSec: number;
   ascentM: number;
+  descentM: number;
   maxElevationM: number | null;
 }
 
@@ -43,7 +44,7 @@ export interface SegmentActivity {
   /** Position in `series` of the readings at `tMs`; `progress` is that of the current segment. */
   positionAt: (progress: number, tMs: number) => PathSegmentPosition;
   /**
-   * All segments as one series: distance, time, ascent and highest point run on across them; pace, speed, heart rate
+   * All segments as one series: distance, time, ascent, descent and highest point run on across them; pace, speed, heart rate
    * and altitude are those of the current segment alone, and empty between two segments.
    */
   series: ActivitySeries;
@@ -83,6 +84,7 @@ function prepareRoute(data: ShareRenderData, travelPacing: ShareVideoOptions['tr
     distanceKm: data.stats.distanceKm,
     durationSec: data.stats.durationSec,
     ascentM: data.stats.ascentM ?? 0,
+    descentM: data.stats.descentM ?? 0,
     maxElevationM: data.stats.maxElevationM,
   })
   if (!series) {
@@ -109,6 +111,7 @@ function totalsBefore(routes: readonly { data: ShareRenderData; }[]): Totals[] {
     distanceKm: 0,
     elapsedSec: 0,
     ascentM: 0,
+    descentM: 0,
     maxElevationM: null,
   }
   return routes.map(({ data: { stats } }) => {
@@ -117,6 +120,7 @@ function totalsBefore(routes: readonly { data: ShareRenderData; }[]): Totals[] {
       distanceKm: before.distanceKm + stats.distanceKm,
       elapsedSec: before.elapsedSec + stats.durationSec,
       ascentM: before.ascentM + (stats.ascentM ?? 0),
+      descentM: before.descentM + (stats.descentM ?? 0),
       maxElevationM: higher(before.maxElevationM, stats.maxElevationM),
     }
     return before
@@ -160,6 +164,7 @@ export function createSegmentActivity({ segments, durationMs, flyoverParts, trav
         distanceKm: total.distanceKm + raw.distanceKm,
         elapsedSec: total.elapsedSec + raw.elapsedSec,
         ascentM: total.ascentM + raw.ascentM,
+        descentM: total.descentM + raw.descentM,
         maxElevationM,
         // Not the video's final value yet, which may come from a later segment.
         maxElevationUnknown: maxElevationM === null,

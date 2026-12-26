@@ -448,6 +448,7 @@
       "labels": {
         "distance": "DISTANCE",
         "ascent": "ELEVATION GAIN",
+        "descent": "ELEVATION LOSS",
         "time": "TIME",
         "avgPace": "AVG PACE",
         "avgSpeed": "AVG SPEED",
@@ -985,6 +986,7 @@
       "distance": "Distance",
       "ascent": "Ascent",
       "time": "Time",
+      "descent": "Descent",
       "avgPace": "Avg pace",
       "avgSpeed": "Avg speed",
       "avgHeartRate": "Avg HR",

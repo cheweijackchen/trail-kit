@@ -5,6 +5,7 @@ export interface ActivityTotals {
   distanceKm: number;
   durationSec: number;
   ascentM: number;
+  descentM: number;
   maxElevationM: number | null;
 }
 
@@ -12,6 +13,8 @@ export interface ActivitySample {
   elapsedSec: number;
   distanceKm: number;
   ascentM: number;
+  /** Total descent so far, as a positive number. */
+  descentM: number;
   /** Highest point so far; null when the activity has no altitude data. */
   maxElevationM: number | null;
   /** True where a null highest point must read as missing, not fall back to the final value (several segments). */
@@ -93,6 +96,23 @@ function normalizeCumulative(raw: number[] | null, official: number, count: numb
   return Array.from({ length: count }, (_, i) => (count > 1 ? (i / (count - 1)) * target : 0))
 }
 
+/**
+ * Scales the raw cumulative climb or drop so it ends on `official`. An official total with flat raw altitude is spread
+ * over the distance.
+ */
+function scaleElevationTotal(raw: readonly number[], official: number, distance: readonly number[]): number[] {
+  const target = Number.isFinite(official) ? Math.max(0, official) : 0
+  if (target <= 0) {
+    return raw.map(() => 0)
+  }
+  const rawTotal = raw[raw.length - 1]
+  if (rawTotal > 0) {
+    return raw.map(v => (v / rawTotal) * target)
+  }
+  const totalDistance = distance[distance.length - 1]
+  return distance.map(d => (totalDistance > 0 ? (d / totalDistance) * target : 0))
+}
+
 /** First index in [0, length] for which `isAfter` holds (`isAfter` must be monotone). */
 function firstIndexWhere(length: number, isAfter: (index: number) => boolean): number {
   let lo = 0
@@ -109,8 +129,8 @@ function firstIndexWhere(length: number, isAfter: (index: number) => boolean): n
 }
 
 /**
- * Precomputes cumulative arrays from the per-point timeline. Distance, time and ascent are scaled to
- * the official totals; every sample afterwards costs O(log n).
+ * Precomputes cumulative arrays from the per-point timeline. Distance, time, ascent and descent are
+ * scaled to the official totals; every sample afterwards costs O(log n).
  * Returns null when there are no points.
  */
 export function createActivitySeries(
@@ -129,25 +149,24 @@ export function createActivitySeries(
   const elapsed = normalizeCumulative(rawElapsedMonotone, totals.durationSec, n)
   const altitude = fillGaps(timeline.map(p => p.altitudeM))
   const ascent = new Array<number>(n).fill(0)
+  const descent = new Array<number>(n).fill(0)
   const peakSoFar = new Array<number>(n).fill(0)
   let rawAscent = 0
+  let rawDescent = 0
   if (altitude) {
     let peak = altitude[0]
     for (let i = 1; i < n; i++) {
       rawAscent += Math.max(0, altitude[i] - altitude[i - 1])
       ascent[i] = rawAscent
+      rawDescent += Math.max(0, altitude[i - 1] - altitude[i])
+      descent[i] = rawDescent
       peak = Math.max(peak, altitude[i])
       peakSoFar[i] = peak
     }
     peakSoFar[0] = altitude[0]
   }
-  const officialAscent = Number.isFinite(totals.ascentM) ? Math.max(0, totals.ascentM) : 0
-  const ascentScaled = officialAscent <= 0
-    ? ascent.map(() => 0)
-    : rawAscent > 0
-      ? ascent.map(v => (v / rawAscent) * officialAscent)
-      // Official climb but flat raw altitude: spread it over the distance.
-      : distance.map(d => (distance[n - 1] > 0 ? (d / distance[n - 1]) * officialAscent : 0))
+  const ascentScaled = scaleElevationTotal(ascent, totals.ascentM, distance)
+  const descentScaled = scaleElevationTotal(descent, totals.descentM, distance)
 
   // Highest point: scale the climb above the start so the series meets the official peak.
   const pointsPeak = altitude ? peakSoFar[n - 1] : null
@@ -217,6 +236,7 @@ export function createActivitySeries(
         elapsedSec,
         distanceKm,
         ascentM: lerp(ascentScaled[index], ascentScaled[next], local),
+        descentM: lerp(descentScaled[index], descentScaled[next], local),
         maxElevationM: altitude
           ? shownPeak(Math.max(peakSoFar[index], lerp(altitude[index], altitude[next], local)), progress)
           : officialPeak,

@@ -31,6 +31,7 @@ function segment(id: string, { start, stats, data, trackName, customName }: Segm
         stats: {
           distanceKm: 10,
           ascentM: 500,
+          descentM: 500,
           durationSec: 3600,
           maxElevationM: 2000,
           avgHeartRate: 120,
@@ -196,6 +197,7 @@ describe('mergeSegmentData', () => {
         stats: {
           distanceKm: 10,
           ascentM: 500,
+          descentM: 100,
           durationSec: 3600,
           maxElevationM: 2000,
           avgHeartRate: 100 
@@ -213,6 +215,7 @@ describe('mergeSegmentData', () => {
         stats: {
           distanceKm: 20,
           ascentM: 0,
+          descentM: 400,
           durationSec: 10_800,
           maxElevationM: 3000,
           avgHeartRate: 140 
@@ -235,6 +238,7 @@ describe('mergeSegmentData', () => {
     expect(merged.stats).toEqual({
       distanceKm: 30,
       ascentM: 500,
+      descentM: 500,
       durationSec: 14_400,
       maxElevationM: 3000,
       avgHeartRate: 130,
@@ -269,6 +273,10 @@ describe('mergeSegmentData', () => {
 
   it('has no ascent when any segment lacks it', () => {
     expect(mergeSegmentData([segment('a'), segment('b', { stats: { ascentM: null } })]).stats.ascentM).toBeNull()
+  })
+
+  it('has no descent when any segment lacks it', () => {
+    expect(mergeSegmentData([segment('a'), segment('b', { stats: { descentM: null } })]).stats.descentM).toBeNull()
   })
 
   it('averages heart rate over the segments that have it', () => {

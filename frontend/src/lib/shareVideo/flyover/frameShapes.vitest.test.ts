@@ -37,6 +37,7 @@ const LANGUAGES = {
     labels: {
       distance: '距離',
       ascent: '爬升',
+      descent: '爬升-down',
       heartRate: '心率',
       pace: '配速',
       speed: '速度',

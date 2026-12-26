@@ -6,6 +6,7 @@ function stats(overrides: Partial<ShareStats> = {}): ShareStats {
   return {
     distanceKm: 10,
     ascentM: 100,
+    descentM: null,
     durationSec: 3600,
     maxElevationM: 500,
     avgHeartRate: 140,
@@ -35,6 +36,25 @@ describe('isHikingActivity', () => {
     }))).toBe(false)
     expect(isHikingActivity(stats({ ascentM: 0 }))).toBe(false)
     expect(isHikingActivity(stats({ ascentM: Number.NaN }))).toBe(false)
+  })
+})
+
+describe('descent', () => {
+  it('is offered right after ascent when known, including a measured 0', () => {
+    const keys = getAvailableStatKeys(stats({ descentM: 0 }))
+    expect(keys.indexOf('descent')).toBe(keys.indexOf('ascent') + 1)
+  })
+
+  it('is hidden without a value', () => {
+    expect(getAvailableStatKeys(stats({ descentM: null }))).not.toContain('descent')
+  })
+
+  it('is not selected by default', () => {
+    expect(getDefaultStatKeys(stats({
+      ascentM: 900,
+      descentM: 900 
+    }))).not.toContain('descent')
+    expect(getDefaultStatKeys(stats({ descentM: 100 }))).not.toContain('descent')
   })
 })
 

@@ -6,6 +6,7 @@ import type { ShareLabels, TrackTimelinePoint } from '../shareImage/types'
 const labels: ShareLabels = {
   distance: 'DISTANCE',
   ascent: 'ASCENT',
+  descent: 'ASCENT-down',
   time: 'TIME',
   avgPace: 'AVG PACE',
   avgSpeed: 'AVG SPEED',
@@ -27,6 +28,7 @@ const series = createActivitySeries(timeline, {
   distanceKm: 1.8,
   durationSec: 600,
   ascentM: 60,
+  descentM: 60,
   maxElevationM: 1060,
 })
 
@@ -75,6 +77,29 @@ const mid = {
 }
 
 describe('createLiveStats', () => {
+  it('counts the descent up along the route', () => {
+    const downhill = createActivitySeries(timeline.map((p, i) => ({
+      ...p,
+      altitudeM: 2000 - i,
+    })), {
+      distanceKm: 1.8,
+      durationSec: 600,
+      ascentM: 0,
+      descentM: 60,
+      maxElevationM: 2000,
+    })
+    const descent: LiveStatInput = {
+      key: 'descent',
+      item: {
+        value: '60',
+        unit: 'm',
+        label: 'DESCENT',
+      },
+    }
+    const frame = createLiveStats([descent], labels, downhill).frameAt(mid)
+    expect(frame[0][0].item.value).toBe('30')
+  })
+
   it('follows the marker position while travelling', () => {
     const frame = createLiveStats(inputs, labels, series).frameAt(mid)
     expect(frame[0]).toEqual([{
@@ -127,6 +152,7 @@ describe('createLiveStats', () => {
       distanceKm: 1.8,
       durationSec: 600,
       ascentM: 60,
+      descentM: 60,
       maxElevationM: 1060 
     })
     const frame = createLiveStats(inputs, labels, noHr).frameAt(mid)

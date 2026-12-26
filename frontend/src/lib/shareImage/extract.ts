@@ -54,6 +54,17 @@ export function findMaxElevationM(records: { enhanced_altitude?: number; altitud
   return max === null ? null : Math.round(convertFitDataLength(max, 'm'))
 }
 
+/**
+ * A session's total ascent / descent in meters. Never estimated here. Without any altitude a total of 0 only means
+ * "not measured".
+ */
+function sessionClimbM(total: unknown, maxElevationM: number | null): number | null {
+  const value = finiteOrNull(total)
+  return value !== null && (value > 0 || (value === 0 && maxElevationM !== null))
+    ? convertFitDataLength(value, 'm')
+    : null
+}
+
 /** Average speed in km/h from the session value, else from distance and time. Null when unknown or not positive. */
 export function calcAvgSpeedKmh(speedKmh: number | undefined, distanceKm: number, durationSec: number): number | null {
   if (typeof speedKmh === 'number' && isFinite(speedKmh)) {
@@ -90,11 +101,8 @@ export function extractShareStats(fitData: ParsedFit, fileName?: string, fallbac
     : findLastPositiveDistance(records)
 
   const maxElevationM = findMaxElevationM(records)
-  const totalAscent = finiteOrNull(session?.total_ascent)
-  // Never estimated here. Without any altitude a total of 0 only means "not measured".
-  const ascentM = totalAscent !== null && (totalAscent > 0 || (totalAscent === 0 && maxElevationM !== null))
-    ? convertFitDataLength(totalAscent, 'm')
-    : null
+  const ascentM = sessionClimbM(session?.total_ascent, maxElevationM)
+  const descentM = sessionClimbM(session?.total_descent, maxElevationM)
 
   const firstTimestamp = toValidDate(records[0]?.timestamp)
   const lastTimestamp = toValidDate(records[records.length - 1]?.timestamp)
@@ -111,6 +119,7 @@ export function extractShareStats(fitData: ParsedFit, fileName?: string, fallbac
   return {
     distanceKm,
     ascentM,
+    descentM,
     durationSec,
     maxElevationM,
     avgHeartRate: isPositiveNumber(session?.avg_heart_rate) ? Math.round(session.avg_heart_rate) : null,

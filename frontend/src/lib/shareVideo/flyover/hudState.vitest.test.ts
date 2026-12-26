@@ -9,6 +9,7 @@ import type { ShareVideoOptions } from '../types'
 const LABELS: ShareLabels = {
   distance: 'Distance',
   ascent: 'Ascent',
+  descent: 'Ascent-down',
   time: 'Time',
   avgPace: 'Avg pace',
   avgSpeed: 'Avg speed',
@@ -24,6 +25,7 @@ function makeData(avgHeartRate: number | null): ShareRenderData {
     stats: {
       distanceKm: 4,
       ascentM: 300,
+      descentM: 300,
       durationSec: 36000,
       maxElevationM: 1250,
       avgHeartRate,
