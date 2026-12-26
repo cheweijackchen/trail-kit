@@ -3,6 +3,7 @@
 import { CloseButton } from '@mantine/core'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
+import { FileSourceGuide } from '@/components/FileSourceGuide'
 import { formatShareDistanceKm, formatShareMeters } from '@/lib/shareImage/format'
 import type { ShareRenderData } from '@/lib/shareImage/types'
 import type { FlyoverBaseMap } from '@/lib/shareVideo/types'
@@ -26,6 +27,7 @@ interface Props {
 export function InfoPanel({ className, step, data, compact, shownBaseMap, onClose }: Props) {
   const t = useTranslations('trail-story.info')
   const steps = useTranslations('trail-story.steps')
+  const fileSource = useTranslations('file-source-guide')
   const stats = data?.stats
   const terrainEnabled = useTrailStoryStore.use.terrainEnabled()
   const peakLabels = useTrailStoryStore.use.peakLabels()
@@ -57,6 +59,12 @@ export function InfoPanel({ className, step, data, compact, shownBaseMap, onClos
       <div className="min-h-0 flex-1 overflow-y-auto">
         <InfoSection title={step ? t('howTo', { step: steps(`${step}.name`) }) : t('startTitle')}>
           {step ? steps(`${step}.tip`) : t('startTip')}
+        </InfoSection>
+        <InfoSection title={fileSource('prompt')}>
+          <FileSourceGuide
+            showPrompt={false}
+            className="-ml-2"
+          />
         </InfoSection>
         <InfoSection title={t('previewTitle')}>{t('previewText')}</InfoSection>
         {stats && (

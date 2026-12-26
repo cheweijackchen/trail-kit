@@ -2,6 +2,7 @@
 
 import { Button, Text } from '@mantine/core'
 import { IconHelpCircle } from '@tabler/icons-react'
+import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { FileSourceGuideModal } from './components/FileSourceGuideModal'
@@ -9,23 +10,27 @@ import { FILE_SOURCES } from './sources'
 
 interface Props {
   className?: string;
+  /** Off where the question is already the heading above. */
+  showPrompt?: boolean;
 }
 
-export function FileSourceGuide({ className }: Props) {
-  const t = useTranslations('fit-file-viewer.sourceGuide')
+export function FileSourceGuide({ className, showPrompt = true }: Props) {
+  const t = useTranslations('file-source-guide')
   const [activeId, setActiveId] = useState<string | undefined>()
 
   const activeSource = FILE_SOURCES.find((source) => source.id === activeId)
 
   return (
-    <div className={className}>
-      <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-        <Text
-          size="sm"
-          c="dimmed"
-        >
-          {t('prompt')}
-        </Text>
+    <>
+      <div className={clsx('flex flex-wrap items-center gap-x-2 gap-y-1', className)}>
+        {showPrompt && (
+          <Text
+            size="sm"
+            c="dimmed"
+          >
+            {t('prompt')}
+          </Text>
+        )}
         {FILE_SOURCES.map((source) => (
           <Button
             key={source.id}
@@ -43,6 +48,6 @@ export function FileSourceGuide({ className }: Props) {
         opened={!!activeSource}
         onClose={() => setActiveId(undefined)}
       />
-    </div>
+    </>
   )
 }
