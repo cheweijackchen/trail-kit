@@ -89,6 +89,7 @@ export function SegmentList({ labelledBy, disabled, onRemove }: Props) {
               trackColor={trackColor}
               effectiveSeconds={travelSeconds[i]}
               maxSeconds={getMaxTravelSeconds(segments, segment.id, timelineParts)}
+              othersAuto={segments.some(other => other.id !== segment.id && other.travelSeconds === null)}
               isFirst={i === 0}
               isLast={i === segments.length - 1}
               disabled={disabled}

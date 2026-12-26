@@ -19,13 +19,15 @@ interface Props {
   /** How long the segment travels in the video now. */
   effectiveSeconds: number;
   maxSeconds: number;
+  /** Some other segment has no picked length, so it takes up the difference. */
+  othersAuto: boolean;
   disabled: boolean;
   onRename: (name: string) => void;
   onChange: (patch: Partial<TrailSegmentStyle>) => void;
 }
 
 /** What can be set for one segment only; everything else is shared by the whole video. */
-export function SegmentSettings({ id, segment, name, trackColor, effectiveSeconds, maxSeconds, disabled, onRename, onChange }: Props) {
+export function SegmentSettings({ id, segment, name, trackColor, effectiveSeconds, maxSeconds, othersAuto, disabled, onRename, onChange }: Props) {
   const t = useTranslations('trail-story')
   const { color, travelSeconds } = segment
   // Holds the text while it is typed; follows the name when that changes elsewhere.
@@ -66,26 +68,31 @@ export function SegmentSettings({ id, segment, name, trackColor, effectiveSecond
       />
       <RouteColorField
         color={color ?? trackColor}
-        inherited={color === null}
-        valueText={color === null ? t('route.followTrack') : undefined}
+        inherited={{
+          color: trackColor,
+          label: t('route.followTrack'),
+          active: color === null,
+          onSelect: () => onChange({ color: null }),
+        }}
         disabled={disabled}
         onChange={next => onChange({ color: next })}
-      >
-        {color !== null && (
-          <Button
-            variant="default"
-            size="xs"
-            className="self-start"
-            disabled={disabled}
-            onClick={() => onChange({ color: null })}
-          >
-            {t('route.followTrack')}
-          </Button>
-        )}
-      </RouteColorField>
+      />
       <Field
         label={t('route.travelSeconds')}
         value={travelSeconds === null ? t('route.autoSeconds', { value: shownSeconds }) : shownSeconds}
+        action={travelSeconds === null
+          ? null
+          : (
+            <Button
+              variant="default"
+              size="compact-xs"
+              className="h-6!"
+              disabled={disabled}
+              onClick={() => onChange({ travelSeconds: null })}
+            >
+              {t('route.useAutoSeconds')}
+            </Button>
+          )}
       >
         <LevelSlider
           className="py-1"
@@ -98,17 +105,9 @@ export function SegmentSettings({ id, segment, name, trackColor, effectiveSecond
           value={travelSeconds ?? Math.round(effectiveSeconds)}
           onChange={value => onChange({ travelSeconds: value })}
         />
-        {travelSeconds !== null && (
-          <Button
-            variant="default"
-            size="xs"
-            className="self-start"
-            disabled={disabled}
-            onClick={() => onChange({ travelSeconds: null })}
-          >
-            {t('route.useAutoSeconds')}
-          </Button>
-        )}
+        <div className="text-xs leading-relaxed text-(--ts-muted)">
+          {t(othersAuto ? 'route.secondsShared' : 'route.secondsAdded')}
+        </div>
       </Field>
     </div>
   )

@@ -702,7 +702,9 @@
       "followTrack": "Same as the video",
       "travelSeconds": "Segment length",
       "autoSeconds": "Auto, {value}",
-      "useAutoSeconds": "Set automatically"
+      "useAutoSeconds": "Set automatically",
+      "secondsShared": "Other automatic segments get shorter or longer to keep the total length where possible.",
+      "secondsAdded": "All other segments have a set length, so changing this one changes the total length."
     },
     "time": {
       "total": "Total length",

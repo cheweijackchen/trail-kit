@@ -702,7 +702,9 @@
       "followTrack": "跟隨全片",
       "travelSeconds": "段落秒數",
       "autoSeconds": "自動，{value}",
-      "useAutoSeconds": "改回自動"
+      "useAutoSeconds": "改回自動",
+      "secondsShared": "其他自動段落會跟著縮短或加長，總長度盡量不變。",
+      "secondsAdded": "其他段落都已指定秒數，調整這段會改變總長度。"
     },
     "time": {
       "total": "總長度",

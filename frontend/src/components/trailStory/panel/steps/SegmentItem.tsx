@@ -20,6 +20,8 @@ interface Props {
   trackColor: ShareColor;
   effectiveSeconds: number;
   maxSeconds: number;
+  /** Some other segment has no picked length. */
+  othersAuto: boolean;
   isFirst: boolean;
   isLast: boolean;
   disabled: boolean;
@@ -34,7 +36,8 @@ const ITEM_CLASS = 'min-h-11'
 
 /** One segment of the list, unfolded for the settings of its own: dragged by its handle only, so the rest of the row still scrolls the panel. */
 export function SegmentItem({
-  segment, number, name, trackColor, effectiveSeconds, maxSeconds, isFirst, isLast, disabled, onRename, onChange, onMoveUp, onMoveDown, onDelete,
+  segment, number, name, trackColor, effectiveSeconds, maxSeconds, othersAuto, isFirst, isLast, disabled,
+  onRename, onChange, onMoveUp, onMoveDown, onDelete,
 }: Props) {
   const t = useTranslations('trail-story.route')
   const { id, color, route } = segment
@@ -179,6 +182,7 @@ export function SegmentItem({
           trackColor={trackColor}
           effectiveSeconds={effectiveSeconds}
           maxSeconds={maxSeconds}
+          othersAuto={othersAuto}
           disabled={disabled}
           onRename={onRename}
           onChange={onChange}

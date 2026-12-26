@@ -127,13 +127,16 @@ describe('SegmentList', () => {
   it('gives one segment its own color, and takes it back', () => {
     setup()
     const settings = unfold('b')
+    const follow = settings.getByRole('button', { name: 'Same as the video' })
+    expect(follow.getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(settings.getByRole('button', { name: 'White' }))
+    expect(follow.getAttribute('aria-pressed')).toBe('false')
     expect(store().segments.map(s => s.color)).toEqual([null, {
       kind: 'preset',
       id: 'white',
     }, null])
 
-    fireEvent.click(settings.getByRole('button', { name: 'Same as the video' }))
+    fireEvent.click(follow)
     expect(store().segments[1].color).toBeNull()
   })
 
@@ -147,6 +150,19 @@ describe('SegmentList', () => {
 
     fireEvent.click(settings.getByRole('button', { name: 'Set automatically' }))
     expect(store().segments[1].travelSeconds).toBeNull()
+  })
+
+  it('says whether the other segments or the total length take up a change', () => {
+    setup()
+    const settings = unfold('b')
+    expect(settings.getByText(/^Other automatic segments/)).toBeTruthy()
+
+    act(() => {
+      const { segments, actions } = store()
+      actions.updateSegment(segments[0].id, { travelSeconds: 5 })
+      actions.updateSegment(segments[2].id, { travelSeconds: 5 })
+    })
+    expect(settings.getByText(/^All other segments/)).toBeTruthy()
   })
 
   it('asks for the removal of the chosen segment', async () => {
