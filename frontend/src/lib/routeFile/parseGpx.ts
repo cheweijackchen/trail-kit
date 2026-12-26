@@ -5,6 +5,8 @@ import { isPlausibleTime } from './sanitizeRoute'
 
 /** About 41 hours at one point per second. A file within the upload limit can hold more, so this is checked too. */
 export const MAX_GPX_POINTS = 150_000
+/** Far above any real export; empty tracks cost memory without counting as points. */
+export const MAX_GPX_TRACKS = 10_000
 
 const POINT_PARENTS: Readonly<Record<string, string>> = {
   trkpt: 'trk',
@@ -13,6 +15,7 @@ const POINT_PARENTS: Readonly<Record<string, string>> = {
 /** An xsd:dateTime is far shorter. */
 const MAX_TIME_LENGTH = 64
 const CONTAINERS: ReadonlySet<string> = new Set(['trk', 'rte', 'wpt', 'trkpt', 'rtept'])
+const TRACKS: ReadonlySet<string> = new Set(['trk', 'rte'])
 const POINTS: ReadonlySet<string> = new Set(['wpt', 'trkpt', 'rtept'])
 
 /**
@@ -39,6 +42,7 @@ function sanitizeDocument(doc: Document, maxPoints: number): void {
   }]
   const badTimes: Element[] = []
   let points = 0
+  let tracks = 0
 
   while (stack.length > 0) {
     const { element, container } = stack.pop()!
@@ -52,6 +56,9 @@ function sanitizeDocument(doc: Document, maxPoints: number): void {
       inner = name
       if (POINTS.has(name) && ++points > maxPoints) {
         throw new TrailRouteError('too-many-points')
+      }
+      if (TRACKS.has(name) && ++tracks > MAX_GPX_TRACKS) {
+        throw new TrailRouteError('parse-failed', { cause: new Error('Too many GPX tracks') })
       }
     } else if (name === 'time') {
       if (!isUsableTime(element)) {
