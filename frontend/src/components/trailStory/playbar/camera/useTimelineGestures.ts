@@ -46,7 +46,7 @@ interface Params {
 
 /** Scrubbing the ruler and the track, and dragging or keying the views on it. */
 export function useTimelineGestures({ editor, contentRef, contentWidth, onSeek }: Params) {
-  const { totalMs, placed, region, selected } = editor
+  const { totalMs, placed, regions, selected } = editor
   const scrubbing = useRef(false)
   const dragRef = useRef<Drag | null>(null)
   const draggedRef = useRef(false)
@@ -108,7 +108,7 @@ export function useTimelineGestures({ editor, contentRef, contentWidth, onSeek }
       pointerId: event.pointerId,
       x: event.clientX,
       origin: view,
-      bounds: viewBounds(placed, view.id, region),
+      bounds: viewBounds(placed, view.id, regions),
       views: editor.stored(),
       moved: false,
     }
@@ -168,7 +168,7 @@ export function useTimelineGestures({ editor, contentRef, contentWidth, onSeek }
           id: view.id,
           mode,
           range: view,
-          bounds: viewBounds(placed, view.id, region),
+          bounds: viewBounds(placed, view.id, regions),
           views: editor.stored(),
         }
       }

@@ -89,8 +89,8 @@ export function SettingsPanel({ className, step, description, locked, onStepChan
           </div>
         )
         : (
-          <div className="flex shrink-0 flex-col gap-2 border-0 border-b border-solid border-(--ts-border) px-4 pt-3 pb-2">
-            <div className="flex min-h-11 items-center gap-3">
+          <div className="flex shrink-0 flex-col border-0 border-b border-solid border-(--ts-border) px-4 pt-2 pb-1">
+            <div className="flex min-h-9 items-center gap-3">
               <span className="font-mono text-sm font-medium text-(--ts-muted)">{position}</span>
               <h2 className="m-0 min-w-0 flex-1 text-xl font-bold">{t(`steps.${step}.name`)}</h2>
               {nextButton}

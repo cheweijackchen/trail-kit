@@ -1,0 +1,13 @@
+// Muted versions of the palette, so the scene reads as a photo and the overlay stands out.
+.scene {
+  --scene-far: color-mix(in srgb, var(--mantine-color-blue-3) 25%, var(--mantine-color-stone-6));
+  --scene-ridge: color-mix(in srgb, var(--mantine-color-green-9) 40%, var(--mantine-color-stone-7));
+  --scene-hill: color-mix(in srgb, var(--mantine-color-lime-9) 50%, var(--mantine-color-stone-8));
+  --scene-near: color-mix(in srgb, var(--mantine-color-green-9) 35%, var(--mantine-color-stone-9));
+
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--mantine-color-blue-7) 40%, var(--mantine-color-stone-7)),
+      var(--mantine-color-stone-3) 40%
+    );
+}

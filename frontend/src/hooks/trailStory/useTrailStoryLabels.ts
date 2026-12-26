@@ -15,6 +15,7 @@ export function useTrailStoryLabels(): ShareLabels {
     interfaceLabels: {
       distance: t('distance'),
       ascent: t('ascent'),
+      descent: t('descent'),
       time: t('time'),
       avgPace: t('avgPace'),
       avgSpeed: t('avgSpeed'),

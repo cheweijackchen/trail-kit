@@ -21,6 +21,8 @@ export interface ShareStats {
   distanceKm: number;
   /** Null when the activity has no elevation data; 0 is a real, flat route. */
   ascentM: number | null;
+  /** Total descent as a positive number; null when the activity has no elevation data. */
+  descentM: number | null;
   /** 0 when the activity has no time data. */
   durationSec: number;
   maxElevationM: number | null;
@@ -73,6 +75,7 @@ export type ShareTextColorId = typeof SHARE_TEXT_COLOR_IDS[number]
 export interface ShareLabels {
   distance: string;
   ascent: string;
+  descent: string;
   time: string;
   avgPace: string;
   avgSpeed: string;

@@ -17,9 +17,9 @@ export function EmptyRouteCard({ loader, compact, onClose }: Props) {
   const t = useTranslations('trail-story.preview')
   const resetRef = useRef<() => void>(null)
 
-  function handleFile(file: File | null) {
-    if (file) {
-      void loader.loadFile(file)
+  function handleFiles(files: File[]) {
+    if (files.length > 0) {
+      void loader.loadFiles(files)
       // So picking the same file again (after an error) is noticed.
       resetRef.current?.()
     }
@@ -49,15 +49,16 @@ export function EmptyRouteCard({ loader, compact, onClose }: Props) {
         <Alert
           color="orange"
           role="alert"
-          className="self-stretch"
+          className="self-stretch shrink-0 whitespace-pre-line wrap-anywhere text-left"
         >
           {loader.errorMessage}
         </Alert>
       )}
       <FileButton
+        multiple
         accept=".fit,.gpx,.zip"
         resetRef={resetRef}
-        onChange={handleFile}
+        onChange={handleFiles}
       >
         {props => (
           <Button

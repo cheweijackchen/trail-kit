@@ -48,9 +48,9 @@ export const FLYOVER_CLOSING_REST_SECONDS = 0.5
 /** Video length range (seconds) the user can pick. */
 export const FLYOVER_DURATION_SECONDS = {
   min: 15,
-  max: 120,
+  max: 180,
   step: 1,
-  marks: [15, 30, 60, 90, 120],
+  marks: [15, 60, 120, 180],
 } as const
 
 /** Default length = fixed parts + route distance (km) * this many seconds. Tune this to taste. */
@@ -207,3 +207,51 @@ export const FLYOVER_BROADCAST_MAX_STATS = 3
  * height above ground. Other frame shapes pass the height a 9:16 frame of the same pixels per unit would have.
  */
 export const FLYOVER_LINE_REFERENCE_HEIGHT = 1920
+
+/** Several routes in one video: every segment travels at least this long, the rest is shared by distance. */
+export const FLYOVER_SEGMENT_MIN_SECONDS = 4
+/** Longest travel that can be picked for one segment. */
+export const FLYOVER_SEGMENT_MAX_SECONDS = 120
+
+/** How the camera gets from the end of one segment to the start of the next. */
+export type FlyoverTransitionKind = 'pan' | 'fly' | 'fade'
+/** Farthest apart (meters, straight line) two segments may be for each; anything farther fades. */
+export const FLYOVER_TRANSITION_MAX_DISTANCE_M = {
+  pan: 2000,
+  fly: 100_000,
+} as const
+export const FLYOVER_TRANSITION_SECONDS: Record<FlyoverTransitionKind, number> = {
+  pan: 2,
+  fly: 3,
+  fade: 1.5,
+}
+/** A flight rises until both ends fit the short side of the frame, times this. */
+export const FLYOVER_FLIGHT_MARGIN = 1.2
+/** Steepest pitch (degrees from straight down) at the top of a flight; flatter would ask for tiles up to the horizon. */
+export const FLYOVER_FLIGHT_PITCH = 20
+/** How the route a flight heads for stands out from the other remaining ones. */
+export const FLYOVER_FLIGHT_HIGHLIGHT = {
+  /** Multiplies its line width. */
+  widthScale: 2.2,
+  opacity: 1,
+  /** Shares of the flight it takes to appear at the start, and to get back to normal before landing. */
+  fadeIn: 0.25,
+  fadeOut: 0.3,
+} as const
+/** Height a transition keeps above the ground, unless the segments it joins are closer to it themselves. */
+export const FLYOVER_TRANSITION_CLEARANCE_M = 60
+/** Highest a transition rises over mountains in its way (meters, as drawn), so that a short pan does not turn into a flight. */
+export const FLYOVER_TRANSITION_MAX_LIFT_M = 1500
+/** Share of a transition the moving point takes to fade out at its start, and in at its end. */
+export const FLYOVER_TRANSITION_MARKER_FADE = 0.3
+/** The part of a fade (shares of it) that is fully black. The camera changes place at its start, so tiles get the rest. */
+export const FLYOVER_BLACKOUT = {
+  start: 0.4,
+  end: 0.6,
+} as const
+/** Belongs to the video picture, so it does not follow the UI theme. */
+export const FLYOVER_BLACKOUT_COLOR = '#000000'
+/** When the largest segment is smaller than this share of the frame's short side, the closing shots show only the last one. */
+export const FLYOVER_OVERVIEW_MIN_SHARE = 0.1
+/** The preload walks transitions in finer steps: a flight passes several zoom levels per second. */
+export const FLYOVER_PRELOAD_TRANSITION_STEP_MS = 250

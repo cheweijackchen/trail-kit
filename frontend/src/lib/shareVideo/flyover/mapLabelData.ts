@@ -210,6 +210,18 @@ export function buildMapLabels({ route, features, language, peaks, places }: Par
     .slice(0, MAX_CANDIDATES)
 }
 
+/** The labels of several routes as one list, most important first; a place near more than one of them is kept once. */
+export function mergeMapLabels(lists: readonly (readonly MapLabel[])[]): MapLabel[] {
+  const merged = new Map<string, MapLabel>()
+  for (const label of lists.flat().sort((a, b) => a.priority - b.priority)) {
+    const key = `${label.kind}|${label.name}|${label.lat.toFixed(4)}|${label.lng.toFixed(4)}`
+    if (!merged.has(key)) {
+      merged.set(key, label)
+    }
+  }
+  return [...merged.values()]
+}
+
 /** Elevation figures: how far from the route, how far apart, how many, and the grid the lines are looked for on. */
 const CONTOUR_RADIUS_M = 2000
 const CONTOUR_SPACING_M = 450

@@ -5,6 +5,7 @@ import { Dropzone } from '@mantine/dropzone'
 import { IconUpload } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { useRef } from 'react'
+import { FileSourceGuide } from '@/components/FileSourceGuide'
 import { MAX_FILE_SIZE_IN_MB } from '@/constants/fitData'
 import { useTrailRecapRouteLoader } from '@/hooks/trailRecap/useTrailRecapRouteLoader'
 import { PhoneFrame } from './PhoneFrame'
@@ -120,6 +121,7 @@ export function UploadStage() {
               {t('privacy')}
             </p>
           </div>
+          <FileSourceGuide className="justify-center lg:justify-start" />
         </div>
       </main>
     </Dropzone>

@@ -11,11 +11,12 @@ import { DEFAULT_TRAIL_STORY_SETTINGS } from '@/lib/trailStory/settings'
 
 interface Props {
   route: TrailRoute;
+  name: string;
   removeDisabled: boolean;
   onRemove: () => void;
 }
 
-export function RouteSummary({ route, removeDisabled, onRemove }: Props) {
+export function RouteSummary({ route, name, removeDisabled, onRemove }: Props) {
   const t = useTranslations('trail-story.route')
   const profile = useMemo(() => computeElevationProfile(route.data, DEFAULT_TRAIL_STORY_SETTINGS.durationMs, 80), [route])
   const line = profile?.points.map(p => `${p.ratio * 100},${44 - (p.level * 38)}`).join(' ')
@@ -25,10 +26,10 @@ export function RouteSummary({ route, removeDisabled, onRemove }: Props) {
     <div className="flex flex-col gap-3 rounded-md bg-(--ts-inset) p-4">
       <div className="-mt-2 -mr-2 flex items-center gap-2">
         <span
-          title={route.name}
+          title={name}
           className="min-w-0 flex-1 truncate font-bold"
         >
-          {route.name}
+          {name}
         </span>
         <ActionIcon
           variant="subtle"
@@ -36,7 +37,7 @@ export function RouteSummary({ route, removeDisabled, onRemove }: Props) {
           size={44}
           className="shrink-0"
           disabled={removeDisabled}
-          aria-label={t('remove', { name: route.name })}
+          aria-label={t('remove', { name })}
           onClick={onRemove}
         >
           <IconTrash

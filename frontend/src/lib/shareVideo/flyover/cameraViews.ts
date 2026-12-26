@@ -37,7 +37,9 @@ export interface CameraViewValues {
 
 export interface FlyoverCameraView extends CameraViewValues {
   id: string;
-  /** When the camera has arrived at the view, as a share (0..1) of the travel time. */
+  /** The segment the view belongs to, in a video of several; a single route takes every view. */
+  segmentId?: string;
+  /** When the camera has arrived at the view, as a share (0..1) of the travel time (of its segment). */
   arrivalShare: number;
   /** How long it stays there. */
   holdMs: number;
@@ -84,6 +86,11 @@ export interface CameraOrbit {
 /** The overhead camera stays straight down: it takes no custom views. */
 export function viewsForMode(views: readonly FlyoverCameraView[], cameraMode: FlyoverCameraMode | undefined): readonly FlyoverCameraView[] {
   return cameraMode === 'overhead' ? [] : views
+}
+
+/** The views of one segment; a view that names none counts as the first one's. */
+export function viewsOfSegment(views: readonly FlyoverCameraView[], segmentId: string | undefined, index: number): FlyoverCameraView[] {
+  return views.filter(view => (view.segmentId === undefined ? index === 0 : view.segmentId === segmentId))
 }
 
 /** The part of the travel views may be placed in. */

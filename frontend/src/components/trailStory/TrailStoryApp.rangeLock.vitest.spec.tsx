@@ -53,7 +53,7 @@ vi.mock('@/hooks/trailStory/useTrailStoryRenderer', async () => {
   return {
     // As the real hook: the data is the stored route's own, so it changes only with the route.
     useTrailStoryRenderer: () => ({
-      data: useStore.use.route()?.data ?? null,
+      data: useStore.use.data(),
       // Without a size nothing is drawn.
       template: mocks.template,
       renderer: mocks.renderer,

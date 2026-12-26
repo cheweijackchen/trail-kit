@@ -119,6 +119,19 @@ export function createElevationSampler(
   }
 }
 
+/** One lookup over several areas: the first sampler that knows a place answers. */
+export function combineSamplers(samplers: readonly ElevationSampler[]): ElevationSampler {
+  return (lng, lat) => {
+    for (const sampler of samplers) {
+      const meters = sampler(lng, lat)
+      if (meters !== null) {
+        return meters
+      }
+    }
+    return null
+  }
+}
+
 export interface LoadedElevation {
   sampler: ElevationSampler;
   zoom: number;

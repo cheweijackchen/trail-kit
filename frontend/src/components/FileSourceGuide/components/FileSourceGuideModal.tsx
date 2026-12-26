@@ -13,7 +13,7 @@ interface Props {
 }
 
 export function FileSourceGuideModal({ source, opened, onClose }: Props) {
-  const t = useTranslations('fit-file-viewer.sourceGuide')
+  const t = useTranslations('file-source-guide')
 
   return (
     <Modal

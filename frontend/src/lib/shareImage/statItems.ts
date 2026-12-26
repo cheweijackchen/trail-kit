@@ -17,6 +17,7 @@ export interface ShareStatItems {
   /** Every item is null when the activity has no data for it. */
   distance: StatItem | null;
   ascent: StatItem | null;
+  descent: StatItem | null;
   time: StatItem | null;
   pace: StatItem | null;
   avgSpeed: StatItem | null;
@@ -37,6 +38,11 @@ export function buildShareStatItems(stats: ShareStats, labels: ShareLabels): Sha
       value: formatShareMeters(stats.ascentM),
       unit: 'm',
       label: labels.ascent,
+    },
+    descent: stats.descentM === null ? null : {
+      value: formatShareMeters(stats.descentM),
+      unit: 'm',
+      label: labels.descent,
     },
     time: stats.durationSec > 0
       ? {

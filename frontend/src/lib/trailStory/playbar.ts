@@ -1,11 +1,13 @@
 import type { ShareRenderData } from '@/lib/shareImage/types'
+import type { TimeRange } from '@/lib/shareVideo/flyover/cameraViews'
 import { computeFlyoverSegments } from '@/lib/shareVideo/flyover/flyoverTimeline'
 import { createLocalFrame, toLocal } from '@/lib/shareVideo/flyover/geo'
+import { computeSegmentTimeline, type SegmentExtent, type SegmentTimeline } from '@/lib/shareVideo/flyover/segmentTimeline'
 import { createTravelPacing } from '@/lib/shareVideo/flyover/travelPacing'
 import type { FlyoverPartSeconds, FlyoverTravelPacing } from '@/lib/shareVideo/types'
 import { clampDurationMs } from './settings'
 
-export type PlaybarSectionId = 'intro' | 'travel' | 'outro' | 'flat' | 'hold' | 'ending'
+export type PlaybarSectionId = 'intro' | 'travel' | 'transition' | 'outro' | 'flat' | 'hold' | 'ending'
 
 export interface PlaybarSection {
   id: PlaybarSectionId;
@@ -13,6 +15,8 @@ export interface PlaybarSection {
   endMs: number;
   /** Width as a share (0..1) of the whole bar. */
   ratio: number;
+  /** With several segments: the one a travel is along, or the one a transition leaves. */
+  segment?: number;
 }
 
 export interface ElevationProfilePoint {
@@ -32,40 +36,83 @@ export interface TrailElevationProfile {
 
 export const DEFAULT_PROFILE_POINTS = 120
 
+type SectionEnd = Pick<PlaybarSection, 'id' | 'endMs' | 'segment'>
+
+/** Every travel and the transition after it, as the video times them. */
+function segmentEnds({ travels, transitions }: SegmentTimeline): SectionEnd[] {
+  return travels.flatMap((travel, segment): SectionEnd[] => {
+    const transition = transitions[segment]
+    const along: SectionEnd = {
+      id: 'travel',
+      endMs: travel.endMs,
+      segment,
+    }
+    return transition
+      ? [along, {
+        id: 'transition',
+        endMs: transition.endMs,
+        segment,
+      }]
+      : [along]
+  })
+}
+
 /**
  * The bar's parts, from the engine's own timeline, without the ones left out; `compact` merges everything after the
- * travel into "ending".
+ * last travel into "ending". With two or more `segments` every one has its own travel, joined by the transitions.
  */
 export function computePlaybarSections(
   durationMs: number,
-  { compact = false, parts }: { compact?: boolean; parts?: Partial<FlyoverPartSeconds>; } = {},
+  { compact = false, parts, segments }: { compact?: boolean; parts?: Partial<FlyoverPartSeconds>; segments?: readonly SegmentExtent[]; } = {},
 ): PlaybarSection[] {
   const total = clampDurationMs(durationMs)
-  const s = computeFlyoverSegments(total, parts)
-  const ends: [PlaybarSectionId, number][] = compact
-    ? [['intro', s.introEnd], ['travel', s.travelEnd], ['ending', total]]
-    : [['intro', s.introEnd], ['travel', s.travelEnd], ['outro', s.outroEnd], ['flat', s.flatTransitionEnd], ['hold', total]]
-  return ends.map(([id, endMs], i) => {
-    const startMs = i === 0 ? 0 : ends[i - 1][1]
-    return {
+  const timeline = segments && segments.length > 1
+    ? computeSegmentTimeline({
+      durationMs: total,
+      parts,
+      segments,
+    })
+    : null
+  const s = timeline?.parts ?? computeFlyoverSegments(total, parts)
+  const travel: SectionEnd[] = timeline
+    ? segmentEnds(timeline)
+    : [{
+      id: 'travel',
+      endMs: s.travelEnd,
+    }]
+  const rest: [PlaybarSectionId, number][] = compact
+    ? [['ending', total]]
+    : [['outro', s.outroEnd], ['flat', s.flatTransitionEnd], ['hold', total]]
+  const ends: SectionEnd[] = [
+    {
+      id: 'intro',
+      endMs: s.introEnd,
+    },
+    ...travel,
+    ...rest.map(([id, endMs]) => ({
       id,
-      startMs,
       endMs,
-      ratio: (endMs - startMs) / total,
+    })),
+  ]
+  return ends.map((end, i) => {
+    const startMs = i === 0 ? 0 : ends[i - 1].endMs
+    return {
+      ...end,
+      startMs,
+      ratio: (end.endMs - startMs) / total,
     }
   }).filter(section => section.endMs > section.startMs)
 }
 
-/**
- * Elevation over the travel part, sampled evenly in video time (so it includes the engine's speed ramps and pacing).
- * Null when the route has no altitude data.
- */
-export function computeElevationProfile(
+type ElevationSample = Omit<ElevationProfilePoint, 'level'>
+
+/** The altitude along one route, evenly in the time of its travel; null without altitude data. */
+function sampleElevation(
   data: ShareRenderData,
-  durationMs: number,
-  pointCount = DEFAULT_PROFILE_POINTS,
-  { parts, travelPacing }: { parts?: Partial<FlyoverPartSeconds>; travelPacing?: FlyoverTravelPacing; } = {},
-): TrailElevationProfile | null {
+  { startMs, endMs }: TimeRange,
+  pointCount: number,
+  travelPacing?: FlyoverTravelPacing,
+): ElevationSample[] | null {
   const { trackPoints, timeline } = data
   if (trackPoints.length < 2 || !timeline) {
     return null
@@ -96,12 +143,10 @@ export function computeElevationProfile(
     return null
   }
 
-  const total = clampDurationMs(durationMs)
-  const { introEnd, travelEnd } = computeFlyoverSegments(total, parts)
   const pacing = createTravelPacing(data, travelPacing)
   const count = Math.max(2, Math.floor(pointCount))
   let cursor = 0
-  const samples = Array.from({ length: count }, (_, i) => {
+  return Array.from({ length: count }, (_, i) => {
     const ratio = i / (count - 1)
     const at = pacing.progressAt(ratio) * distance
     while (cursor < known.length - 2 && known[cursor + 1].distance < at) {
@@ -113,19 +158,53 @@ export function computeElevationProfile(
     const f = span > 0 ? Math.min(1, Math.max(0, (at - from.distance) / span)) : 0
     return {
       ratio,
-      timeMs: introEnd + (ratio * (travelEnd - introEnd)),
+      timeMs: startMs + (ratio * (endMs - startMs)),
       elevationM: from.altitudeM + ((to.altitudeM - from.altitudeM) * f),
     }
   })
-  const elevations = samples.map(p => p.elevationM)
+}
+
+/** Heights between the lowest and the highest of all `samples`, so their profiles compare. */
+function scaleProfiles(samples: readonly (ElevationSample[] | null)[]): (TrailElevationProfile | null)[] {
+  const elevations = samples.flatMap(route => route?.map(p => p.elevationM) ?? [])
   const minM = Math.min(...elevations)
   const maxM = Math.max(...elevations)
-  return {
+  return samples.map(route => route && {
     minM,
     maxM,
-    points: samples.map(p => ({
+    points: route.map(p => ({
       ...p,
       level: maxM > minM ? (p.elevationM - minM) / (maxM - minM) : 0.5,
     })),
+  })
+}
+
+/**
+ * Elevation over the travel part, sampled evenly in video time (so it includes the engine's speed ramps and pacing).
+ * Null when the route has no altitude data.
+ */
+export function computeElevationProfile(
+  data: ShareRenderData,
+  durationMs: number,
+  pointCount = DEFAULT_PROFILE_POINTS,
+  { parts, travelPacing }: { parts?: Partial<FlyoverPartSeconds>; travelPacing?: FlyoverTravelPacing; } = {},
+): TrailElevationProfile | null {
+  const { introEnd, travelEnd } = computeFlyoverSegments(clampDurationMs(durationMs), parts)
+  const travel = {
+    startMs: introEnd,
+    endMs: travelEnd,
   }
+  return scaleProfiles([sampleElevation(data, travel, pointCount, travelPacing)])[0]
+}
+
+/**
+ * One profile per segment over its own travel, all on the same height scale. A segment without times plays by distance;
+ * one without altitude gives null.
+ */
+export function computeSegmentProfiles(
+  routes: readonly ShareRenderData[],
+  travels: readonly TimeRange[],
+  { travelPacing, pointCounts }: { travelPacing?: FlyoverTravelPacing; pointCounts?: readonly number[]; } = {},
+): (TrailElevationProfile | null)[] {
+  return scaleProfiles(routes.map((data, i) => sampleElevation(data, travels[i], pointCounts?.[i] ?? DEFAULT_PROFILE_POINTS, travelPacing)))
 }

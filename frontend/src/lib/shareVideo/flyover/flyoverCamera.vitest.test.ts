@@ -289,7 +289,9 @@ describe('flyover timeline', () => {
     // 9 s fixed + km * 1.5 s
     expect(getFlyoverDefaultDurationMs(12)).toBe(27_000)
     expect(getFlyoverDefaultDurationMs(0)).toBe(15_000)
-    expect(getFlyoverDefaultDurationMs(1000)).toBe(120_000)
+    // A 100 km race keeps the usual pace.
+    expect(getFlyoverDefaultDurationMs(100)).toBe(159_000)
+    expect(getFlyoverDefaultDurationMs(1000)).toBe(180_000)
     expect(getFlyoverDefaultDurationMs(Number.NaN)).toBe(15_000)
   })
 })

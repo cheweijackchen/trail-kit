@@ -107,6 +107,7 @@ export function createOverlaySampler(
       distanceKm: data.stats.distanceKm,
       durationSec: data.stats.durationSec,
       ascentM: data.stats.ascentM ?? 0,
+      descentM: data.stats.descentM ?? 0,
       maxElevationM: data.stats.maxElevationM,
     })
     : null

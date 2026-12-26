@@ -1,4 +1,5 @@
-import { createOverlaySampler, interpolateElevation } from './flyoverOverlayKit'
+import { interpolateElevation } from './flyoverOverlayKit'
+import { createVideoSampler } from './segmentActivity'
 import type { ElevationSample, ShareRenderData } from '../../shareImage/types'
 import type { ShareVideoOptions } from '../types'
 
@@ -25,14 +26,15 @@ export function ribbonTotalKm(data: ShareRenderData): number {
 export function createRibbonReader(
   data: ShareRenderData,
   durationMs: number,
-  timing?: Pick<ShareVideoOptions, 'flyoverParts' | 'travelPacing'>,
+  timing?: Pick<ShareVideoOptions, 'flyoverParts' | 'travelPacing' | 'segments'>,
 ) {
-  const sampler = createOverlaySampler(data, durationMs, timing)
+  const sampler = createVideoSampler(data, durationMs, timing)
   const totalKm = ribbonTotalKm(data)
   const samples: readonly ElevationSample[] = data.elevationSamples
   const { durationSec } = data.stats
   return {
     totalKm,
+    activity: sampler.activity,
     /** Video time at which the walk ends. */
     travelEndMs: sampler.segments.travelEnd,
     /** When the live values turn into the closing ones. */
@@ -43,7 +45,8 @@ export function createRibbonReader(
       const walkedKm = Math.min(totalKm, Math.max(0, sample ? sample.distanceKm : p * totalKm))
       return {
         walkedKm,
-        elevationM: sample?.altitudeM ?? interpolateElevation(samples, walkedKm),
+        // Several segments: the current one's altitude or nothing, never one read off their joined profiles.
+        elevationM: sampler.activity ? sample?.altitudeM ?? null : sample?.altitudeM ?? interpolateElevation(samples, walkedKm),
         elapsedSec: durationSec > 0 ? (sample?.elapsedSec ?? (p * durationSec)) : null,
       }
     },

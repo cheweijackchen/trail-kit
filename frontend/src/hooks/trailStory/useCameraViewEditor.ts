@@ -2,15 +2,18 @@
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { ShareRenderData } from '@/lib/shareImage/types'
-import { cameraViewRamps, cameraViewRegion, type CameraOrbit, type CameraViewValues, placeCameraViews, type TimeRange } from '@/lib/shareVideo/flyover/cameraViews'
+import { cameraViewRegion, type CameraOrbit, type CameraViewValues, type TimeRange } from '@/lib/shareVideo/flyover/cameraViews'
 import type { FlyoverTravelPacing, StageView, VideoFrameRenderer } from '@/lib/shareVideo/types'
-import { type CameraSuggestion, suggestCameraViews } from '@/lib/trailStory/cameraSuggestions'
+import { type CameraSuggestion, suggestCameraViews, suggestSegmentViews } from '@/lib/trailStory/cameraSuggestions'
 import {
-  cameraTravel,
+  type CameraSegment,
+  cameraTravels,
   findSuggestionSlot,
   findViewSlot,
   isPlaceTaken,
+  placeSegmentViews,
   retimeCameraView,
+  segmentViewRamps,
   type ViewDragMode,
   viewShareAt,
   type ViewSlot,
@@ -33,6 +36,8 @@ interface Params {
   travelPacing: FlyoverTravelPacing;
   /** Of the route on screen; null without one. */
   data: ShareRenderData | null;
+  /** Two or more routes played one after another; views then belong to one of them. */
+  segments?: readonly CameraSegment[];
   /** A changed view makes a finished video stale. */
   onApplied: () => void;
 }
@@ -41,24 +46,37 @@ interface Params {
  * Adding, selecting and adjusting the custom camera views. Every change is stored at once; while a gesture goes on
  * only the picture follows it, and the camera is rebuilt when it pauses. Call it once, at page level.
  */
-export function useCameraViewEditor({ renderer, player, durationMs, timelineParts, travelPacing, data, onApplied }: Params) {
+export function useCameraViewEditor({ renderer, player, durationMs, timelineParts, travelPacing, data, segments, onApplied }: Params) {
   const views = useTrailStoryStore.use.cameraViews()
   const selectedId = useTrailStoryStore.use.selectedCameraViewId()
   const { updateSettings, selectCameraView } = useTrailStoryActions()
   const totalMs = renderer?.durationMs ?? durationMs
-  const travel = useMemo(() => cameraTravel(totalMs, timelineParts), [totalMs, timelineParts])
-  const region = useMemo(() => cameraViewRegion(travel), [travel])
-  const { placed, unplaced } = useMemo(() => placeCameraViews(views, travel), [views, travel])
-  const ramps = useMemo(() => cameraViewRamps(placed, travel), [placed, travel])
+  /** One per segment, one in all with a single route. */
+  const travels = useMemo(() => cameraTravels(totalMs, timelineParts, segments), [totalMs, timelineParts, segments])
+  const regions = useMemo(() => travels.map(cameraViewRegion), [travels])
+  const { placed, unplaced } = useMemo(() => placeSegmentViews(views, travels), [views, travels])
+  const ramps = useMemo(() => segmentViewRamps(placed, travels), [placed, travels])
   const selected = placed.find(view => view.id === selectedId) ?? null
-  const allSuggestions = useMemo(() => (data
-    ? suggestCameraViews({
-      data,
+  const allSuggestions = useMemo(() => {
+    if (!data) {
+      return []
+    }
+    const params = {
       durationMs: totalMs,
       timelineParts,
       travelPacing,
-    })
-    : []), [data, totalMs, timelineParts, travelPacing])
+    }
+    return segments && segments.length > 1
+      ? suggestSegmentViews({
+        ...params,
+        segments,
+        travels,
+      })
+      : suggestCameraViews({
+        ...params,
+        data,
+      })
+  }, [data, segments, travels, totalMs, timelineParts, travelPacing])
   // A place that has a view needs no suggestion; it comes back when the view goes.
   const suggestions = useMemo(() => allSuggestions.filter(
     suggestion => !isPlaceTaken(placed, suggestion.arrivalMs),
@@ -79,12 +97,16 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
    */
   const focusRequestRef = useRef<{ viewId: string | null; } | null>(null)
 
+  /** Which segment (travel) `ms` is in. */
+  const travelIndexAt = (ms: number) => Math.max(0, travels.findIndex(({ startMs, endMs }) => ms >= startMs && ms <= endMs))
+
   /** A free view with its range unlocked can be far farther out than a view in the video may be. */
-  function capped(view: StageView | null) {
+  function capped(view: StageView | null, tMs: number) {
     if (!view || !data) {
       return view
     }
-    const { maxDistanceM } = computeViewLimits(data.trackPoints)
+    const route = segments && segments.length > 1 ? segments[travelIndexAt(tMs)].data : data
+    const { maxDistanceM } = computeViewLimits(route.trackPoints)
     return view.distanceM > maxDistanceM
       ? {
         ...view,
@@ -95,7 +117,7 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
 
   /** Read from the store, so several changes within one task see each other. */
   const stored = () => useTrailStoryStore.getState().cameraViews
-  const current = () => placeCameraViews(stored(), travel).placed
+  const current = () => placeSegmentViews(stored(), travels).placed
 
   function clearTimer() {
     if (applyTimer.current !== null) {
@@ -167,9 +189,11 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
       return
     }
     const id = `view-${Date.now().toString(36)}-${stored().length}`
+    const travel = travels[travelIndexAt(slot.startMs)]
     write([...stored(), {
       ...values,
       id,
+      ...(travel.segmentId !== undefined && { segmentId: travel.segmentId }),
       arrivalShare: viewShareAt(slot.startMs, travel),
       holdMs: slot.endMs - slot.startMs,
     }])
@@ -181,21 +205,27 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
   }
 
   function add(fromKeyboard = false) {
-    const slot = findViewSlot(current(), region, player.getTime())
+    const slot = findViewSlot(current(), regions, player.getTime())
     if (!renderer || (slot.kind !== 'here' && slot.kind !== 'nearby')) {
       return
     }
     // A free view on screen is what the user means; panning is left out, a view always looks at the moving point.
-    const onScreen = capped(player.getView()) ?? renderer.viewAt?.(slot.startMs)
+    const onScreen = capped(player.getView(), slot.startMs) ?? renderer.viewAt?.(slot.startMs)
     const values = onScreen && renderer.viewValuesAt?.(slot.startMs, onScreen)
     if (values) {
       insert(slot, values, fromKeyboard)
     }
   }
 
-  function addSuggestion({ arrivalMs, view }: CameraSuggestion, fromKeyboard = false) {
+  /** Where a suggestion would go: in its own segment only. */
+  function suggestionSlot({ arrivalMs, segmentId }: CameraSuggestion, views = current()) {
+    const i = Math.max(0, travels.findIndex(travel => travel.segmentId === segmentId))
+    return findSuggestionSlot(views, regions[i], arrivalMs)
+  }
+
+  function addSuggestion(suggestion: CameraSuggestion, fromKeyboard = false) {
     if (renderer) {
-      insert(findSuggestionSlot(current(), region, arrivalMs), view, fromKeyboard)
+      insert(suggestionSlot(suggestion), suggestion.view, fromKeyboard)
     }
   }
 
@@ -216,6 +246,8 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
    * afterwards.
    */
   function retime(id: string, range: TimeRange, base: ReturnType<typeof stored>, mode: ViewDragMode) {
+    const segmentId = base.find(view => view.id === id)?.segmentId
+    const travel = travels.find(item => item.segmentId === segmentId) ?? travels[0]
     const next = retimeCameraView(base, id, range, travel, mode)
     const unchanged = stored().every((view, i) => view.arrivalShare === next[i]?.arrivalShare && view.holdMs === next[i].holdMs)
     if (unchanged) {
@@ -289,8 +321,8 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
 
   return {
     totalMs,
-    travel,
-    region,
+    travels,
+    regions,
     placed,
     unplaced,
     ramps,
@@ -300,6 +332,7 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
     deselect,
     add,
     addSuggestion,
+    suggestionSlot,
     suggestions,
     remove,
     retime,

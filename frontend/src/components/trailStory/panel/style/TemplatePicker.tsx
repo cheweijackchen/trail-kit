@@ -9,9 +9,9 @@ import { TemplateGlyph } from './TemplateGlyph'
 
 export function TemplatePicker({ selected }: { selected: string; }) {
   const t = useTranslations('trail-story.style')
-  const route = useTrailStoryStore.use.route()
+  const data = useTrailStoryStore.use.data()
   const { updateSettings } = useTrailStoryActions()
-  const isDisabled = (id: TrailStoryTemplateId) => !!route && !isTrailTemplateAvailable(id, route.data)
+  const isDisabled = (id: TrailStoryTemplateId) => !!data && !isTrailTemplateAvailable(id, data)
 
   return (
     <div className="flex flex-col gap-2">
@@ -22,14 +22,19 @@ export function TemplatePicker({ selected }: { selected: string; }) {
             key={id}
             aria-pressed={id === selected}
             disabled={isDisabled(id)}
-            className="flex! flex-col items-center gap-1.5 text-xs! font-medium! disabled:opacity-40 disabled:cursor-not-allowed!"
+            className={clsx(
+              'group flex! flex-col items-center gap-2 text-xs! disabled:opacity-40 disabled:cursor-not-allowed!',
+              id === selected ? 'font-bold!' : 'font-medium!',
+            )}
             onClick={() => updateSettings({ templateId: id })}
           >
             <span
               className={clsx(
-                'block h-20 w-full overflow-hidden rounded-md bg-(--mantine-color-dark-5) text-(--mantine-color-white)',
-                'outline-2 outline-offset-2 outline-solid',
-                id === selected ? 'outline-(--mantine-color-yellow-5)' : 'outline-transparent',
+                'block aspect-4/5 w-full overflow-hidden rounded-lg',
+                'outline-2 outline-offset-2 outline-solid transition-[outline-color] motion-reduce:transition-none',
+                id === selected
+                  ? 'outline-(--mantine-color-yellow-5)'
+                  : 'outline-transparent group-enabled:group-hover:outline-(--ts-border)',
               )}
             >
               <TemplateGlyph id={id} />

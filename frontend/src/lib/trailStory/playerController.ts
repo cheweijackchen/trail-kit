@@ -1,10 +1,10 @@
 import type { CameraOrbit } from '@/lib/shareVideo/flyover/cameraViews'
 import type { StageView } from '@/lib/shareVideo/types'
 
-/** How long the frame keeps being redrawn after a pause / seek, so late map tiles still show up. */
+/** How long the frame keeps being redrawn at least after a pause / seek, so late map tiles still show up. */
 export const SETTLE_MS = 8000
 export const SETTLE_INTERVAL_MS = 100
-/** Longest the paused frame keeps retrying while the map has not been drawn yet (slow first load, or no map at all). */
+/** Longest the paused frame keeps retrying while the map has not been drawn yet (slow first load, or no map at all) or misses tiles. */
 export const FIRST_MAP_TIMEOUT_MS = 60_000
 /** How often the low-frequency snapshot (`displayMs`) updates while playing. */
 export const DISPLAY_INTERVAL_MS = 250
@@ -21,6 +21,8 @@ export interface PlayerTarget {
   durationMs: number;
   /** `false` = the map is not on the frame yet; keep retrying. */
   draw: (tMs: number, state: PlayerDrawState) => boolean | void;
+  /** false while the map drawn last still misses tiles; absent = never does. */
+  isComplete?: () => boolean;
   /** The video's camera at `tMs`; where a free view starts. Absent = no free view. */
   viewAt?: (tMs: number) => StageView;
 }
@@ -50,6 +52,8 @@ export function createPlayerController() {
   let lastDisplay = 0
   /** The current target has drawn its map at least once. */
   let mapShown = false
+  /** The last draw had every tile it needed. */
+  let complete = true
   let view: StageView | null = null
   let adjust: CameraOrbit | null = null
   let snapshot: PlayerSnapshot = {
@@ -103,6 +107,7 @@ export function createPlayerController() {
       view,
       ...(adjust && { adjust }),
     }) !== false
+    complete = target.isComplete?.() ?? true
     emitOrientation()
     if (drawn && !mapShown) {
       mapShown = true
@@ -146,7 +151,7 @@ export function createPlayerController() {
         draw()
       }
       // `draw` clears `settleStart` when the map first appears.
-      if (settleStart !== null && now - settleStart >= (mapShown ? SETTLE_MS : FIRST_MAP_TIMEOUT_MS)) {
+      if (settleStart !== null && now - settleStart >= (mapShown && complete ? SETTLE_MS : FIRST_MAP_TIMEOUT_MS)) {
         return
       }
     }

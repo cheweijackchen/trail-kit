@@ -6,8 +6,9 @@ import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useRef } from 'react'
 import type { ShareRenderData } from '@/lib/shareImage/types'
+import { timedExtent } from '@/lib/shareVideo/flyover/segmentTimeline'
 import type { FlyoverTravelPacing } from '@/lib/shareVideo/types'
-import { computeElevationProfile, computePlaybarSections } from '@/lib/trailStory/playbar'
+import { computeElevationProfile, computePlaybarSections, computeSegmentProfiles } from '@/lib/trailStory/playbar'
 import { resolvePartSeconds, resolveTrailTravelPacing, type TrailStoryTimelineParts } from '@/lib/trailStory/settings'
 import { formatClock } from './formatClock'
 import classes from './Playbar.module.scss'
@@ -22,9 +23,20 @@ const KEY_DIRECTIONS: Record<string, number> = {
   ArrowUp: 1,
 }
 
+export interface PlaybarSegment {
+  /** What camera views name it by. */
+  id?: string;
+  name: string;
+  data: ShareRenderData;
+  /** The picked length of its travel. */
+  travelSeconds?: number;
+}
+
 interface Props {
   className?: string;
   data: ShareRenderData;
+  /** Two or more routes played one after another; `data` is then only their total and is not drawn. */
+  segments?: readonly PlaybarSegment[];
   durationMs: number;
   timelineParts: TrailStoryTimelineParts;
   travelPacing: FlyoverTravelPacing;
@@ -41,7 +53,7 @@ interface Props {
 }
 
 export function Playbar({
-  className, data, durationMs, timelineParts, travelPacing, compact, isPlaying, disabled, onToggle, onSeek, getTime, subscribeTime,
+  className, data, segments, durationMs, timelineParts, travelPacing, compact, isPlaying, disabled, onToggle, onSeek, getTime, subscribeTime,
   docked = false,
 }: Props) {
   const t = useTranslations('trail-story.playbar')
@@ -51,11 +63,22 @@ export function Playbar({
   const sections = useMemo(() => computePlaybarSections(durationMs, {
     compact,
     parts,
-  }), [durationMs, compact, parts])
-  const profile = useMemo(() => computeElevationProfile(data, durationMs, undefined, {
-    parts,
-    travelPacing: resolveTrailTravelPacing(travelPacing, data),
-  }), [data, durationMs, parts, travelPacing])
+    segments: segments?.map(timedExtent),
+  }), [durationMs, compact, parts, segments])
+  /** One per travel block, in order. */
+  const profiles = useMemo(() => {
+    if (!segments) {
+      return [computeElevationProfile(data, durationMs, undefined, {
+        parts,
+        travelPacing: resolveTrailTravelPacing(travelPacing, data),
+      })]
+    }
+    return computeSegmentProfiles(
+      segments.map(segment => segment.data),
+      sections.filter(section => section.id === 'travel'),
+      { travelPacing },
+    )
+  }, [data, segments, sections, durationMs, parts, travelPacing])
 
   // Per-frame updates go straight to the DOM: re-rendering React 60 times a second is not needed.
   useEffect(() => subscribeTime((tMs) => {
@@ -93,7 +116,8 @@ export function Playbar({
         {!docked && (
           <PlaybarTimeline
             sections={sections}
-            profile={profile}
+            profiles={profiles}
+            names={segments?.map(segment => segment.name)}
             subscribeTime={subscribeTime}
           />
         )}

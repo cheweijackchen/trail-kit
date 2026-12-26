@@ -15,6 +15,7 @@ import { SHARE_TEMPLATE_IDS, type ShareLabels, type ShareStats } from './types'
 const LABELS: ShareLabels = {
   distance: 'D',
   ascent: 'A',
+  descent: 'A-down',
   time: 'T',
   avgPace: 'P',
   avgSpeed: 'S',
@@ -29,6 +30,7 @@ function makeStats(overrides: Partial<ShareStats> = {}): ShareStats {
   return {
     distanceKm: 10,
     ascentM: 500,
+    descentM: 500,
     durationSec: 3600,
     maxElevationM: 1200,
     avgHeartRate: 140,

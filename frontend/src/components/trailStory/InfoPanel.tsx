@@ -3,8 +3,9 @@
 import { CloseButton } from '@mantine/core'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
-import type { TrailRoute } from '@/lib/routeFile/buildRoute'
+import { FileSourceGuide } from '@/components/FileSourceGuide'
 import { formatShareDistanceKm, formatShareMeters } from '@/lib/shareImage/format'
+import type { ShareRenderData } from '@/lib/shareImage/types'
 import type { FlyoverBaseMap } from '@/lib/shareVideo/types'
 import { getMapSources } from '@/lib/trailStory/mapSources'
 import type { TrailStoryStep } from '@/store/trailStory/trailStorySlice'
@@ -14,7 +15,8 @@ import { InfoSection } from './InfoSection'
 interface Props {
   className?: string;
   step: TrailStoryStep | null;
-  route: TrailRoute | null;
+  /** The total of the segments; null without one. */
+  data: ShareRenderData | null;
   /** Narrow screens: a low title bar. */
   compact: boolean;
   /** The basemap on screen with a route. */
@@ -22,17 +24,18 @@ interface Props {
   onClose: () => void;
 }
 
-export function InfoPanel({ className, step, route, compact, shownBaseMap, onClose }: Props) {
+export function InfoPanel({ className, step, data, compact, shownBaseMap, onClose }: Props) {
   const t = useTranslations('trail-story.info')
   const steps = useTranslations('trail-story.steps')
-  const stats = route?.data.stats
+  const fileSource = useTranslations('file-source-guide')
+  const stats = data?.stats
   const terrainEnabled = useTrailStoryStore.use.terrainEnabled()
   const peakLabels = useTrailStoryStore.use.peakLabels()
   const placeNames = useTrailStoryStore.use.placeNames()
   const contourLines = useTrailStoryStore.use.contourLines()
   const sources = getMapSources({
     baseMap: shownBaseMap,
-    hasRoute: route !== null,
+    hasRoute: data !== null,
     terrainEnabled,
     peakLabels,
     placeNames,
@@ -56,6 +59,12 @@ export function InfoPanel({ className, step, route, compact, shownBaseMap, onClo
       <div className="min-h-0 flex-1 overflow-y-auto">
         <InfoSection title={step ? t('howTo', { step: steps(`${step}.name`) }) : t('startTitle')}>
           {step ? steps(`${step}.tip`) : t('startTip')}
+        </InfoSection>
+        <InfoSection title={fileSource('prompt')}>
+          <FileSourceGuide
+            showPrompt={false}
+            className="-ml-2"
+          />
         </InfoSection>
         <InfoSection title={t('previewTitle')}>{t('previewText')}</InfoSection>
         {stats && (

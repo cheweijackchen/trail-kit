@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { FLYOVER_DURATION_SECONDS, FLYOVER_PART_RANGES } from '@/lib/shareVideo/flyover/constants'
 import { computeFlyoverSegments } from '@/lib/shareVideo/flyover/flyoverTimeline'
 import type { FlyoverPartId } from '@/lib/shareVideo/types'
+import { getTrailMinimumDurationMs, hasPickedLength } from '@/lib/trailStory/segments'
 import { DEFAULT_TIMELINE_PARTS, resolvePartSeconds } from '@/lib/trailStory/settings'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { Field } from '../Field'
@@ -19,7 +20,9 @@ export function TimeStep() {
   const t = useTranslations('trail-story')
   const durationMs = useTrailStoryStore.use.durationMs()
   const timelineParts = useTrailStoryStore.use.timelineParts()
+  const trailSegments = useTrailStoryStore.use.segments()
   const { updateSettings } = useTrailStoryActions()
+  const totalPicked = hasPickedLength(trailSegments)
   const seconds = (ms: number) => t('seconds', { value: Math.round(ms / 100) / 10 })
 
   const parts = resolvePartSeconds(timelineParts)
@@ -67,14 +70,15 @@ export function TimeStep() {
       >
         <Slider
           thumbLabel={t('time.total')}
-          min={FLYOVER_DURATION_SECONDS.min}
+          min={trailSegments.length > 1 ? getTrailMinimumDurationMs(trailSegments, timelineParts) / 1000 : FLYOVER_DURATION_SECONDS.min}
           max={FLYOVER_DURATION_SECONDS.max}
           step={FLYOVER_DURATION_SECONDS.step}
           label={null}
+          disabled={totalPicked}
           value={Math.round(durationMs / 1000)}
           onChange={value => updateSettings({ durationMs: value * 1000 })}
         />
-        <div className="text-xs leading-relaxed text-(--ts-muted)">{t('time.totalHint')}</div>
+        <div className="text-xs leading-relaxed text-(--ts-muted)">{t(totalPicked ? 'time.totalPicked' : 'time.totalHint')}</div>
       </Field>
 
       <Field label={t('time.sections')}>

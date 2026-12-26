@@ -17,6 +17,7 @@ const data = (trackPoints: ShareRenderData['trackPoints']): ShareRenderData => (
   stats: {
     distanceKm: 1,
     ascentM: 1,
+    descentM: 1,
     durationSec: 1,
     maxElevationM: 1,
     avgHeartRate: 1,

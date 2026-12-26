@@ -448,6 +448,7 @@
       "labels": {
         "distance": "距離",
         "ascent": "總爬升",
+        "descent": "總下降",
         "time": "時間",
         "avgPace": "平均配速",
         "avgSpeed": "平均速度",
@@ -568,22 +569,22 @@
           "imageFailed": "無法載入這張照片，請選擇其他圖片。"
         }
       }
-    },
-    "sourceGuide": {
-      "prompt": "不知道怎麼取得檔案？",
-      "garmin-connect": {
-        "buttonLabel": "Garmin Connect",
-        "title": "從 Garmin Connect 匯出 FIT 檔",
-        "imageAlt": "Garmin Connect 活動頁面截圖，顯示齒輪選單中的「匯出檔案」選項",
-        "steps": {
-          "1": "用瀏覽器開啟 Garmin Connect 網頁版（connect.garmin.com）並登入。Garmin Connect App 沒有匯出功能。",
-          "2": "打開要查看的活動頁面。",
-          "3": "點活動標題下方的齒輪圖示，選「匯出檔案」。",
-          "4": "下載的會是 .zip 壓縮檔，解壓縮後取出裡面的 .fit 檔（手機可以在「檔案」App 點開 zip 來解壓縮）。",
-          "5": "把 .fit 檔拖進上方上傳區，或點上傳區選擇檔案。"
-        },
-        "tip": "選單裡的「匯出 GPX 檔案」也能上傳，但 FIT 檔的資料最完整，建議優先選「匯出檔案」。"
-      }
+    }
+  },
+  "file-source-guide": {
+    "prompt": "不知道怎麼取得檔案？",
+    "garmin-connect": {
+      "buttonLabel": "Garmin Connect",
+      "title": "從 Garmin Connect 匯出 FIT 檔",
+      "imageAlt": "Garmin Connect 活動頁面截圖，顯示齒輪選單中的「匯出檔案」選項",
+      "steps": {
+        "1": "用瀏覽器開啟 Garmin Connect 網頁版（connect.garmin.com）並登入。Garmin Connect App 沒有匯出功能。",
+        "2": "打開要查看的活動頁面。",
+        "3": "點活動標題下方的齒輪圖示，選「匯出檔案」。",
+        "4": "下載的會是 .zip 壓縮檔，解壓縮後取出裡面的 .fit 檔（手機可以在「檔案」App 點開 zip 來解壓縮）。",
+        "5": "把 .fit 檔拖進上傳區，或在上傳區選擇檔案。"
+      },
+      "tip": "選單裡的「匯出 GPX 檔案」也能上傳，但 FIT 檔的資料最完整，建議優先選「匯出檔案」。"
     }
   },
   "not-found": {
@@ -666,7 +667,7 @@
     },
     "route": {
       "upload": "上傳路線檔",
-      "uploadHint": "FIT / GPX，{maxSize}MB 以內，拖放或點擊選擇",
+      "uploadHint": "FIT / GPX，每檔 {maxSize}MB 以內，可多選，拖放或點擊選擇",
       "useDemo": "使用示範路線",
       "demoName": "Formosa Trail 40k",
       "privacy": "路線檔只在你的瀏覽器裡讀取，不會上傳到伺服器。",
@@ -680,11 +681,34 @@
         "too-many-points": "這個 GPX 的軌跡點太多，上限是 {maxPoints, number} 個點。",
         "parse-failed": "讀不到這個檔案，可能已經損毀。",
         "no-track": "這個檔案沒有可以做成動畫的 GPS 軌跡。"
-      }
+      },
+      "fileError": "{name}：{reason}",
+      "skipped": "最多 {max} 段，有 {count} 段沒有加入。",
+      "segments": "段落（{count}/{max}）",
+      "day": "第 {day} 天",
+      "dragHandle": "拖曳排序：{name}",
+      "more": "{name} 的更多選項",
+      "moveUp": "上移",
+      "moveDown": "下移",
+      "delete": "刪除",
+      "renameTitle": "段落名稱",
+      "renameHint": "清空會恢復預設名稱。",
+      "dragRole": "可排序的段落",
+      "dragInstructions": "按空白鍵或 Enter 拿起段落，用上下鍵移動，再按一次放下，按 Esc 取消。",
+      "dragStart": "已拿起 {name}，目前在第 {position} 段，共 {count} 段。",
+      "dragOver": "{name} 移到第 {position} 段，共 {count} 段。",
+      "dragEnd": "{name} 已放在第 {position} 段，共 {count} 段。",
+      "dragCancel": "已取消移動 {name}。",
+      "followTrack": "跟隨全片",
+      "travelSeconds": "段落秒數",
+      "autoSeconds": "自動，{value}",
+      "useAutoSeconds": "改回自動",
+      "secondsShared": "其他自動段落會跟著縮短或加長，總長度盡量不變。",
+      "secondsAdded": "其他段落都已指定秒數，調整這段會改變總長度。"
     },
     "time": {
       "total": "總長度",
-      "totalHint": "預設依路線距離計算，可調 15–120 秒。",
+      "totalHint": "預設依路線距離計算，可調 15–180 秒。",
       "sections": "段落",
       "sectionsHint": "各段落可關閉或調整秒數，行進使用總長度的剩餘時間。關閉「轉 2D」時，停留會停在最後的畫面。",
       "travelRest": "剩餘時間",
@@ -701,7 +725,8 @@
         "distance": "移動點沿路線等速前進。",
         "time": "移動點照活動紀錄的快慢前進：走得慢就慢，休息時停住。暫停紀錄的時間不計。"
       },
-      "pacingUnavailable": "這條路線沒有時間資料，只能依距離播放。"
+      "pacingUnavailable": "這條路線沒有時間資料，只能依距離播放。",
+      "totalPicked": "每段都已指定秒數，總長度由各段加總，請到路線步驟調整。"
     },
     "style": {
       "template": "模板",
@@ -732,6 +757,7 @@
         "5": "最粗"
       },
       "showRemaining": "顯示尚未走過的路線",
+      "showSegmentNames": "轉場時顯示段落名稱",
       "marker": "移動標記",
       "markerStyles": {
         "dot": "圓點",
@@ -771,7 +797,9 @@
         "topRight": "右上",
         "bottomLeft": "左下",
         "bottomRight": "右下"
-      }
+      },
+      "ownColors": "有 {count} 段使用自己的顏色。",
+      "resetColors": "全部改回相同"
     },
     "map": {
       "baseMap": "底圖",
@@ -928,7 +956,9 @@
       "play": "播放",
       "pause": "暫停",
       "position": "播放位置",
-      "profileLabel": "行進段的海拔剖面"
+      "profileLabel": "行進段的海拔剖面",
+      "segmentProfileLabel": "{name} 海拔剖面",
+      "transition": "從 {from} 到 {to} 的轉場"
     },
     "info": {
       "title": "操作說明與資訊",
@@ -957,6 +987,7 @@
       "distance": "距離",
       "ascent": "爬升",
       "time": "時間",
+      "descent": "下降",
       "avgPace": "平均配速",
       "avgSpeed": "平均速度",
       "avgHeartRate": "平均心率",
@@ -1041,7 +1072,8 @@
       "title": "要取代山行映像的路線嗎？",
       "text": "山行映像裡已經有一條路線（{name}）。繼續的話會換成目前這條，原本設定的鏡頭視角會清除。",
       "cancel": "取消",
-      "confirm": "取代"
+      "confirm": "取代",
+      "textSegments": "山行映像裡的 {count} 段路線會換成目前這條，原本設定的鏡頭視角會清除。"
     }
   },
   "about": {

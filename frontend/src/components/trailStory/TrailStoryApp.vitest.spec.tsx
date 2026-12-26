@@ -20,7 +20,7 @@ const mocks = vi.hoisted(() => ({
   loader: {
     loading: false,
     errorMessage: null as string | null,
-    loadFile: vi.fn(),
+    loadFiles: vi.fn(),
     loadDemo: vi.fn(),
   },
 }))
@@ -204,20 +204,32 @@ describe('TrailStoryApp', () => {
     expect(screen.getByRole('list', { name: 'Loaded routes' }).querySelectorAll('li')).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: 'Remove route Demo' }))
 
-    expect(useTrailStoryStore.getState().route).toBeNull()
+    expect(useTrailStoryStore.getState().segments).toEqual([])
     expect(mocks.video.reset).toHaveBeenCalledOnce()
     expect(screen.queryByRole('list', { name: 'Loaded routes' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Choose file' })).toBeTruthy()
     expect(document.activeElement?.textContent).toContain('Upload a route file')
   })
 
-  it.each(['loading', 'making'] as const)('does not remove the route while %s', (busy) => {
+  it('does not remove the route while a video is made', () => {
     useTrailStoryStore.getState().actions.setActiveStep('route')
-    mocks.loader.loading = busy === 'loading'
-    mocks.video.state = busy === 'making' ? MAKING : { status: 'idle' }
+    mocks.video.state = MAKING
     renderApp()
 
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Remove route Demo' }).disabled).toBe(true)
+  })
+
+  it('lists several segments without the demo button, and keeps custom views', () => {
+    const { actions } = useTrailStoryStore.getState()
+    actions.addRoutes([{ route: createDemoTrailRoute('Other') }])
+    actions.setActiveStep('route')
+    renderApp()
+
+    expect(screen.getByRole('list', { name: 'Segments (2/10)' }).querySelectorAll('li')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: 'Use the demo route' })).toBeNull()
+
+    act(() => actions.setActiveStep('camera'))
+    expect(screen.getByText('Change the camera angle at a chosen time of the video. Pick the time on the timeline first.')).toBeTruthy()
   })
 
   it('asks before the logo link leaves a video being made', async () => {

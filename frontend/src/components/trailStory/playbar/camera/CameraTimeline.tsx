@@ -5,12 +5,12 @@ import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef } from 'react'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
-import type { ShareRenderData } from '@/lib/shareImage/types'
 import type { TrailElevationProfile } from '@/lib/trailStory/playbar'
 import { timelineTicks, timelineWidth } from '@/lib/trailStory/timelineScale'
 import classes from './CameraTimeline.module.scss'
 import { TimelineToolbar } from './TimelineToolbar'
 import { TimelineTrack } from './TimelineTrack'
+import type { CameraSegmentRoute } from './useSuggestionNames'
 import { useTimelineGestures } from './useTimelineGestures'
 import { useTimelinePlayhead } from './useTimelinePlayhead'
 
@@ -18,15 +18,17 @@ const PAD_PX = 12
 
 interface Props {
   editor: CameraViewEditor;
-  data: ShareRenderData;
+  /** The routes of the segments in playing order, or the only one. */
+  routes: readonly (CameraSegmentRoute & { name?: string; })[];
   compact: boolean;
   isPlaying: boolean;
-  profile: TrailElevationProfile | null;
+  /** One per travel; null = no altitude. */
+  profiles: readonly (TrailElevationProfile | null)[];
   subscribeTime: (listener: (tMs: number) => void) => () => void;
   onSeek: (tMs: number) => void;
 }
 
-export function CameraTimeline({ editor, data, compact, isPlaying, profile, subscribeTime, onSeek }: Props) {
+export function CameraTimeline({ editor, routes, compact, isPlaying, profiles, subscribeTime, onSeek }: Props) {
   const t = useTranslations('trail-story.cameraViews')
   const { totalMs, placed, focusRequestRef } = editor
   const rootRef = useRef<HTMLDivElement>(null)
@@ -117,9 +119,9 @@ export function CameraTimeline({ editor, data, compact, isPlaying, profile, subs
             </div>
             <TimelineTrack
               editor={editor}
-              data={data}
+              routes={routes}
               gestures={gestures}
-              profile={profile}
+              profiles={profiles}
               contentWidth={contentWidth}
               viewWidth={viewWidth}
               compact={compact}

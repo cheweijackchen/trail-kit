@@ -103,7 +103,7 @@ function drawCompass({ ctx, layout, bearingDeg, options, frameWidth }: HudDrawPa
 }
 
 function drawAltitudeTape({ ctx, layout, readings, options, frameWidth }: HudDrawParams, alpha: number) {
-  if (readings.altitudeM === null) {
+  if (readings.altitudeM === null && !readings.holdAltitude) {
     return
   }
   const { tape, readout, pxPerMeter, stepM, labelEvery } = layout.altitude
@@ -130,7 +130,8 @@ function drawAltitudeTape({ ctx, layout, readings, options, frameWidth }: HudDra
   ctx.lineWidth = 1.2 * unit
   ctx.textAlign = 'left'
   setFont(ctx, 500, AUX_FONT * unit, options.fonts.numeric)
-  for (const tick of altitudeTicks(readings.altitudeM, (tape.height / 2) / pxPerMeter, stepM, labelEvery)) {
+  const ticks = readings.altitudeM === null ? [] : altitudeTicks(readings.altitudeM, (tape.height / 2) / pxPerMeter, stepM, labelEvery)
+  for (const tick of ticks) {
     const y = centerY - (tick.offsetM * pxPerMeter)
     if (Math.abs(y - centerY) < (readout.height / 2) + (TAPE_READOUT_CLEARANCE * unit)) {
       continue
@@ -166,7 +167,8 @@ function drawAltitudeTape({ ctx, layout, readings, options, frameWidth }: HudDra
   ctx.fillStyle = accent
   ctx.textAlign = 'left'
   setFont(ctx, 700, 15 * unit, options.fonts.numeric)
-  fillFixedTextRight(ctx, String(Math.round(readings.altitudeM)), readout.x + (52 * unit), readout.y + (readout.height * 0.66))
+  const altitudeText = readings.altitudeM === null ? '--' : String(Math.round(readings.altitudeM))
+  fillFixedTextRight(ctx, altitudeText, readout.x + (52 * unit), readout.y + (readout.height * 0.66))
   ctx.restore()
 }
 

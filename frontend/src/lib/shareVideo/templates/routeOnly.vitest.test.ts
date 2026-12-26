@@ -17,6 +17,7 @@ const data = (trackPoints: ShareRenderData['trackPoints'] = tallTrack): ShareRen
   stats: {
     distanceKm: 12.3,
     ascentM: 800,
+    descentM: 800,
     durationSec: 7200,
     maxElevationM: 3000,
     avgHeartRate: 140,
@@ -50,6 +51,7 @@ function options(overrides: Partial<ShareVideoOptions> = {}): ShareVideoOptions 
     labels: {
       distance: 'Distance',
       ascent: 'Ascent',
+      descent: 'Ascent-down',
       time: 'Time',
       avgPace: 'Pace',
       avgSpeed: 'Speed',

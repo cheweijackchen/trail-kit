@@ -9,6 +9,7 @@ export type ShareVideoTemplateId = typeof SHARE_VIDEO_TEMPLATE_IDS[number]
 export type ShareStatKey =
   | 'distance'
   | 'ascent'
+  | 'descent'
   | 'duration'
   | 'pace'
   | 'speed'
@@ -96,10 +97,28 @@ export type MapLabelLanguage = 'zh' | 'en'
 /** How the moving point advances: evenly along the route, or following the activity's own clock. */
 export type FlyoverTravelPacing = 'distance' | 'time'
 
+/** One of several independent routes played one after another in the same video. */
+export interface ShareVideoSegment {
+  /** Stays the same when the segment is renamed or moved. */
+  id: string;
+  /** Resolved name, ready to draw. */
+  name: string;
+  data: ShareRenderData;
+  /** Color of this route and of the moving point on it; absent = `trackColor`. */
+  trackColor?: string;
+  /** Length of its travel; absent = its share, by distance, of the time that is left. */
+  travelSeconds?: number;
+}
+
 /** Resolved (concrete) colors and fonts, same idea as ShareDrawOptions. */
 export interface ShareVideoOptions {
   /** Flyover templates only: logical size of the frame (see `FRAME_SIZES`); absent = 9:16. */
   frameSize?: VideoSize;
+  /**
+   * Flyover templates only: the routes in playing order, joined by transitions. With two or more, the data given to the
+   * renderer is only their total (never a route to follow); absent or a single one = that data is the route.
+   */
+  segments?: readonly ShareVideoSegment[];
   /** Travelled route, start dot and marker ring/glow. */
   trackColor: string;
   textColor: string;
@@ -231,6 +250,8 @@ export interface VideoFrameRenderer {
    * `ctx` must be untransformed. Returns false while the map is not available yet (a placeholder was drawn).
    */
   drawStage?: (ctx: VideoContext2D, tMs: number, stage: VideoStage) => boolean;
+  /** Preview only: false while the map in the last `drawStage` still misses tiles, so it has to be drawn again; absent = never. */
+  isStageComplete?: () => boolean;
   /** Flyover only: replaces the custom camera views in place. Draws nothing; redraw on a later frame. */
   setCameraViews?: (views: readonly FlyoverCameraView[]) => void;
   /** Flyover only: where the views are on the timeline, and which do not fit this video. */

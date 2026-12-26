@@ -9,6 +9,7 @@ const STAT_PRIORITY: ShareStatKey[] = [
   'distance',
   'duration',
   'ascent',
+  'descent',
   'pace',
   'speed',
   'avgHeartRate',
@@ -20,6 +21,7 @@ export function getAvailableStatKeys(stats: ShareStats): ShareStatKey[] {
     distance: stats.distanceKm > 0,
     // A measured 0 m is a value; null is missing data (same rule as the image templates).
     ascent: stats.ascentM !== null,
+    descent: stats.descentM !== null,
     duration: stats.durationSec > 0,
     pace: stats.avgPaceSecPerKm !== null && stats.avgPaceSecPerKm > 0,
     speed: stats.avgSpeedKmh !== null && stats.avgSpeedKmh > 0,

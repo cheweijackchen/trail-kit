@@ -17,7 +17,7 @@ vi.mock('@mantine/hooks', async importOriginal => ({
 const loader = {
   loading: false,
   errorMessage: null,
-  loadFile: vi.fn(),
+  loadFiles: vi.fn(),
   loadDemo: vi.fn(),
 }
 const view: StageView = {

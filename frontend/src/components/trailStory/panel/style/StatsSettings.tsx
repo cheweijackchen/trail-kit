@@ -14,6 +14,7 @@ import { Field } from '../Field'
 const STAT_LABELS: Record<ShareStatKey, keyof ShareLabels> = {
   distance: 'distance',
   ascent: 'ascent',
+  descent: 'descent',
   duration: 'time',
   pace: 'avgPace',
   speed: 'avgSpeed',
@@ -31,7 +32,7 @@ export function StatsSettings({ template, hasLabels }: Props) {
   const t = useTranslations('trail-story.style')
   // The chips are part of the interface, so they keep its language whatever the video's labels use.
   const tLabels = useTranslations('trail-story.labels')
-  const route = useTrailStoryStore.use.route()
+  const data = useTrailStoryStore.use.data()
   const showTitle = useTrailStoryStore.use.showTitle()
   const title = useTrailStoryStore.use.title()
   const statKeys = useTrailStoryStore.use.statKeys()
@@ -41,8 +42,8 @@ export function StatsSettings({ template, hasLabels }: Props) {
   const { updateSettings } = useTrailStoryActions()
 
   const { maxStats, statsLayouts } = template
-  const available = route ? getAvailableStatKeys(route.data.stats) : []
-  const selected = route ? limitStatKeys(resolveTrailStatKeys(statKeys, route.data), maxStats) : []
+  const available = data ? getAvailableStatKeys(data.stats) : []
+  const selected = data ? limitStatKeys(resolveTrailStatKeys(statKeys, data), maxStats) : []
   const placement = statsLayouts && resolveStatsPlacement(statsLayouts, statsArrangement, statsPosition)
 
   return (
@@ -67,7 +68,7 @@ export function StatsSettings({ template, hasLabels }: Props) {
 
       {maxStats !== undefined && (
         <Field label={t('shownStats', { max: maxStats })}>
-          {route
+          {data
             ? (
               <Chip.Group
                 multiple

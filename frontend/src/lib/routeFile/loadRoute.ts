@@ -27,7 +27,8 @@ function toRouteError(error: unknown): TrailRouteError {
   return new TrailRouteError('parse-failed', options)
 }
 
-async function parseFile(file: File, extension: string): Promise<{ fitData: ParsedFit; fileName: string; }> {
+/** Reads one file into the `ParsedFit` shape, picking the parser by extension. */
+export async function parseRouteFile(file: File, extension: string): Promise<{ fitData: ParsedFit; fileName: string; }> {
   if (extension === 'gpx') {
     return {
       fitData: gpxToParsedFit(parseTrailGpx(await file.text())),
@@ -47,8 +48,11 @@ async function parseFile(file: File, extension: string): Promise<{ fitData: Pars
   }
 }
 
-/** Reads an uploaded FIT / GPX (or zipped FIT) file. Always rejects with a `TrailRouteError`. */
-export async function loadTrailRoute(file: File): Promise<TrailRoute> {
+/**
+ * The checks every uploaded route file goes through: extension and size before `read`,
+ * and whatever `read` throws is turned into a `TrailRouteError`.
+ */
+export async function readRouteFile<T>(file: File, read: (extension: string) => Promise<T>): Promise<T> {
   const extension = EXTENSION_PATTERN.exec(file.name)?.[1].toLowerCase()
   if (!extension) {
     throw new TrailRouteError('unsupported-format')
@@ -57,9 +61,16 @@ export async function loadTrailRoute(file: File): Promise<TrailRoute> {
     throw new TrailRouteError('too-large')
   }
   try {
-    const { fitData, fileName } = await parseFile(file, extension)
-    return buildTrailRoute(fitData, fileName)
+    return await read(extension)
   } catch (error) {
     throw toRouteError(error)
   }
+}
+
+/** Reads an uploaded FIT / GPX (or zipped FIT) file. Always rejects with a `TrailRouteError`. */
+export async function loadTrailRoute(file: File): Promise<TrailRoute> {
+  return readRouteFile(file, async (extension) => {
+    const { fitData, fileName } = await parseRouteFile(file, extension)
+    return buildTrailRoute(fitData, fileName)
+  })
 }

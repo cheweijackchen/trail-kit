@@ -22,7 +22,7 @@ export function TrailStoryLink({ templateId }: Props) {
   const router = useRouter()
   const route = useTrailRecapStore.use.route()
   const settings = useTrailRecapStore.use.settings()
-  const existingRoute = useTrailStoryStore.use.route()
+  const existingSegments = useTrailStoryStore.use.segments()
   const { setRoute, updateSettings } = useTrailStoryActions()
   const [confirming, confirm] = useDisclosure(false)
 
@@ -51,7 +51,7 @@ export function TrailStoryLink({ templateId }: Props) {
         // The label may wrap on narrow panels rather than be cut off.
         className={clsx('h-auto! min-h-11 max-w-full border-x-0! px-0! font-normal! text-(--mantine-color-gray-7)! hover:text-(--mantine-color-text)! dark:text-(--mantine-color-dark-1)! dark:hover:text-(--mantine-color-white)!', FOCUS_RING)}
         classNames={{ label: 'whitespace-normal text-left' }}
-        onClick={existingRoute ? confirm.open : open}
+        onClick={existingSegments.length > 0 ? confirm.open : open}
       >
         {t('link')}
       </Button>
@@ -63,7 +63,11 @@ export function TrailStoryLink({ templateId }: Props) {
         onClose={confirm.close}
       >
         <div className="flex flex-col gap-4">
-          <div className="text-sm wrap-anywhere">{t('text', { name: existingRoute?.name ?? '' })}</div>
+          <div className="text-sm wrap-anywhere">
+            {existingSegments.length > 1
+              ? t('textSegments', { count: existingSegments.length })
+              : t('text', { name: existingSegments[0]?.customName ?? existingSegments[0]?.route.name ?? '' })}
+          </div>
           <div className="flex justify-end gap-2">
             <Button
               data-autofocus

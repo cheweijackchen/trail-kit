@@ -31,4 +31,17 @@ describe('layoutSuggestionChips', () => {
     expect(first.left).toBe(0)
     expect(last.left + last.width).toBe(300)
   })
+
+  it('never overlaps chips, however crowded the marks are', () => {
+    // Ten segments of four seconds with three suggestions each, on a narrow desktop timeline.
+    const marks = Array.from({ length: 10 }, (_, i) => [0, 2, 4].map(offset => mark((i * 60) + offset))).flat()
+    const chips = layoutSuggestionChips(marks, 700)
+
+    for (const lane of [0, 1]) {
+      const row = chips.filter(chip => chip.lane === lane).sort((a, b) => a.left - b.left)
+      row.slice(1).forEach((chip, i) => expect(chip.left).toBeGreaterThanOrEqual(row[i].left + row[i].width))
+    }
+    expect(Math.min(...chips.map(chip => chip.left))).toBeGreaterThanOrEqual(0)
+    expect(Math.max(...chips.map(chip => chip.left + chip.width))).toBeLessThanOrEqual(700)
+  })
 })
