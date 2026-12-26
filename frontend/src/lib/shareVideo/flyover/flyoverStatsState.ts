@@ -1,4 +1,4 @@
-import { createOverlaySampler } from './flyoverOverlayKit'
+import { createVideoSampler } from './segmentActivity'
 import type { ShareRenderData } from '../../shareImage/types'
 import { createLiveStats, type StatLayer, type StatReservation } from '../liveStats'
 import { type KeyedStatItem, resolveKeyedStats } from '../templates/routeAnimation'
@@ -24,7 +24,7 @@ export function createFlyoverStatsState(
   durationMs: number,
 ): FlyoverStatsState {
   const stats = resolveKeyedStats(data, options)
-  const { series, segmentAt, segments, closing } = createOverlaySampler(data, durationMs, options)
+  const { series, segmentAt, segments, closing } = createVideoSampler(data, durationMs, options)
   const liveStats = createLiveStats(stats, options.labels, series)
   return {
     stats,

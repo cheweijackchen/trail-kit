@@ -1,5 +1,5 @@
 import {
-  FLYOVER_BLACKOUT_COLOR, FLYOVER_LINE_REFERENCE_HEIGHT, FLYOVER_PITCH, FLYOVER_PRELOAD_POINT_TIMEOUT_MS, FLYOVER_PRELOAD_STEP_MS,
+  FLYOVER_BLACKOUT_COLOR, FLYOVER_LINE_REFERENCE_HEIGHT, FLYOVER_MARKER_SCREEN_Y, FLYOVER_PITCH, FLYOVER_PRELOAD_POINT_TIMEOUT_MS, FLYOVER_PRELOAD_STEP_MS,
   FLYOVER_PRELOAD_TRANSITION_STEP_MS, FLYOVER_SKY, MAP_VERTICAL_FOV_RAD,
 } from './constants'
 import { combineSamplers, type ElevationSampler, type LoadedElevation, loadElevationSampler } from './demSampler'
@@ -24,6 +24,7 @@ import { drawMarkerShape, screenHeading } from './markerDraw'
 import type { FlyoverTrackPoint } from './route'
 import { drawRouteThumbnail } from './routeThumbnail'
 import { createSegmentCamera, preloadStops } from './segmentCamera'
+import { withSegmentNames } from './segmentNameOverlay'
 import { computeSegmentTimeline, segmentExtent } from './segmentTimeline'
 import { freeViewCamera, isAheadOfCamera, stageVerticalFovRad } from './stageView'
 import { createTravelPacing } from './travelPacing'
@@ -146,11 +147,16 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
   // Starts without terrain data (no occlusion avoidance); swapped for the full camera once the terrain is loaded.
   let camera = buildCamera(null)
   const cameraListeners = new Set<() => void>()
-  const overlay = createOverlay?.({
+  const overlay = withSegmentNames(createOverlay?.({
     data,
     options,
     size,
     durationMs: camera.durationMs
+  }), {
+    options,
+    size,
+    timeline,
+    markerScreenY: options.cameraMode === 'overhead' ? 0.5 : markerScreenY ?? FLYOVER_MARKER_SCREEN_Y,
   })
   /** Heights as the map draws them, one sampler per route; `terrain` answers for all of them. */
   let terrains: readonly ElevationSampler[] | null = null

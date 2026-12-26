@@ -14,6 +14,8 @@ export interface ActivitySample {
   ascentM: number;
   /** Highest point so far; null when the activity has no altitude data. */
   maxElevationM: number | null;
+  /** True where a null highest point must read as missing, not fall back to the final value (several segments). */
+  maxElevationUnknown?: boolean;
   /** Instant pace over a distance window; null when it cannot be computed. */
   paceSecPerKm: number | null;
   speedKmh: number | null;

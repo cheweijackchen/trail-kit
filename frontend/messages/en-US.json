@@ -753,6 +753,7 @@
         "5": "Thickest"
       },
       "showRemaining": "Show the route ahead",
+      "showSegmentNames": "Show segment names",
       "marker": "Moving marker",
       "markerStyles": {
         "dot": "Dot",

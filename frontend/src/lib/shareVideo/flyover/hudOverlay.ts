@@ -1,10 +1,10 @@
 import type { FlyoverOverlay, FlyoverOverlayFactory } from './flyoverOverlay'
-import { createOverlaySampler } from './flyoverOverlayKit'
 import { hudFraming } from './framing'
 import { drawHud } from './hudDraw'
 import { computeHudLayout, hudAreas } from './hudLayout'
 import { hudVisibility } from './hudMath'
 import { createHudReadings } from './hudState'
+import { createVideoSampler } from './segmentActivity'
 
 /**
  * Flight-instrument HUD over the flyover: altitude tape, compass band, distance bar, a frame around the moving point and
@@ -14,7 +14,7 @@ import { createHudReadings } from './hudState'
  */
 export function createFlyoverHudOverlay(): FlyoverOverlayFactory {
   return ({ data, options, size, durationMs }): FlyoverOverlay => {
-    const sampler = createOverlaySampler(data, durationMs, options)
+    const sampler = createVideoSampler(data, durationMs, options)
     // The overhead camera has no aim offset, so the point sits in the middle of the frame.
     const layout = computeHudLayout(size, options.cameraMode === 'overhead' ? 0.5 : hudFraming(size, options).markerScreenY)
     const readingsAt = createHudReadings(data, options, sampler)

@@ -753,6 +753,7 @@
         "5": "最粗"
       },
       "showRemaining": "顯示尚未走過的路線",
+      "showSegmentNames": "顯示段落名稱",
       "marker": "移動標記",
       "markerStyles": {
         "dot": "圓點",

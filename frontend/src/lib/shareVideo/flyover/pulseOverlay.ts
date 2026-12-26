@@ -1,12 +1,13 @@
 import type { FlyoverOverlay, FlyoverOverlayFactory } from './flyoverOverlay'
-import { applyTextShadow, createOverlaySampler, drawScrim } from './flyoverOverlayKit'
+import { applyTextShadow, drawScrim } from './flyoverOverlayKit'
 import { overlayShadeColor, overlayTextColor, setFont } from './flyoverStatsText'
 import type { Rect } from './labelLayout'
 import { createPulseBeatClock } from './pulseClock'
 import { type PulseLayout, planPulseLayout } from './pulseLayout'
 import { buildPulseReadout, hasHeartRate, type PulseReadout } from './pulseReadout'
-import { BEAT_PEAK, traceAt } from './pulseWave'
+import { BEAT_PEAK, type TracePoint, traceAt } from './pulseWave'
 import { PULSE_ZONE_COUNT, type PulseColors, resolvePulseColors, zoneCode } from './pulseZones'
+import { createVideoSampler, type SegmentActivity } from './segmentActivity'
 import { withAlpha } from '../../shareImage/color'
 import { formatShareDistanceKm, formatShareDuration, truncateText } from '../../shareImage/format'
 import type { ShareRenderData } from '../../shareImage/types'
@@ -115,7 +116,7 @@ function drawZones(ctx: VideoContext2D, layout: PulseLayout, colors: PulseColors
   ctx.restore()
 }
 
-function drawTrace(ctx: VideoContext2D, layout: PulseLayout, options: ShareVideoOptions, colors: PulseColors, points: { x: number; y: number; }[], beatLift: number) {
+function drawTrace(ctx: VideoContext2D, layout: PulseLayout, options: ShareVideoOptions, colors: PulseColors, points: { x: number; y: number; }[], beatLift: number, alpha = 1) {
   const { ecg } = layout
   const gradient = ctx.createLinearGradient(0, 0, ecg.endX, 0)
   gradient.addColorStop(0, withAlpha(overlayTextColor(options), 0))
@@ -123,6 +124,9 @@ function drawTrace(ctx: VideoContext2D, layout: PulseLayout, options: ShareVideo
   gradient.addColorStop(1, colors.pulseDot)
   ctx.save()
   ctx.shadowColor = 'transparent'
+  if (alpha < 1) {
+    ctx.globalAlpha = alpha
+  }
   ctx.strokeStyle = gradient
   ctx.lineWidth = ecg.lineWidth
   ctx.lineJoin = 'round'
@@ -139,11 +143,11 @@ function drawTrace(ctx: VideoContext2D, layout: PulseLayout, options: ShareVideo
   ctx.stroke()
   const endY = ecg.baselineY - ((points.at(-1)?.y ?? 0) * layout.scale * ecg.gain)
   ctx.fillStyle = colors.pulseDot
-  ctx.globalAlpha = 0.3
+  ctx.globalAlpha = 0.3 * alpha
   ctx.beginPath()
   ctx.arc(ecg.endX, endY, ecg.glowRadius * (1 + beatLift), 0, Math.PI * 2)
   ctx.fill()
-  ctx.globalAlpha = 1
+  ctx.globalAlpha = alpha
   ctx.beginPath()
   ctx.arc(ecg.endX, endY, ecg.dotRadius, 0, Math.PI * 2)
   ctx.fill()
@@ -158,13 +162,30 @@ function headerText(data: ShareRenderData, elapsedSec: number, distanceKm: numbe
   ].filter(part => part !== null).join(' · ')
 }
 
+/** The trace of the current segment alone: the beats of other segments are flat. `alpha` 0 = nothing to draw. */
+function segmentTrace(activity: SegmentActivity, layout: PulseLayout, points: TracePoint[], tMs: number): { alpha: number; points: TracePoint[]; } {
+  const { alpha, fromMs, toMs } = activity.heartTraceAt(tMs)
+  const width = layout.ecg.endX / layout.scale
+  const speed = layout.ecg.speed / layout.scale
+  return {
+    alpha,
+    points: points.map((point) => {
+      const beatMs = tMs - (((width - point.x) / speed) * 1000)
+      return beatMs >= fromMs && beatMs <= toMs ? point : {
+        x: point.x,
+        y: 0,
+      }
+    }),
+  }
+}
+
 /**
  * Heart-rate overlay: a trace that scrolls at the pace of the live heart rate, the big reading with its zone pill and
  * a five-part zone bar. Activities without heart rate show the pace instead and no trace.
  */
 export function createFlyoverPulseOverlay(): FlyoverOverlayFactory {
   return ({ data, options, size, durationMs }): FlyoverOverlay => {
-    const sampler = createOverlaySampler(data, durationMs, options)
+    const sampler = createVideoSampler(data, durationMs, options)
     const layout = planPulseLayout(size)
     const colors = resolvePulseColors()
     const heartView = hasHeartRate(data)
@@ -204,7 +225,7 @@ export function createFlyoverPulseOverlay(): FlyoverOverlayFactory {
       draw(ctx, tMs, { progress }) {
         const finished = tMs >= closing.startMs
         const sample = sampler.sampleAt(progress, tMs)
-        const readout = buildPulseReadout(data, options.labels, sample, finished, heartView)
+        const readout = buildPulseReadout(data, options.labels, sample, finished, heartView, sampler.activity !== null)
         const elapsed = sample?.elapsedSec ?? (progress * data.stats.durationSec)
         const distance = sample?.distanceKm ?? (progress * data.stats.distanceKm)
         ctx.save()
@@ -230,8 +251,14 @@ export function createFlyoverPulseOverlay(): FlyoverOverlayFactory {
         }
         if (clock) {
           const points = traceAt(clock, tMs, layout.ecg.endX / layout.scale, layout.ecg.speed / layout.scale, layout.ecg.step / layout.scale)
-          const lift = Math.max(0, points.at(-1)?.y ?? 0) / BEAT_PEAK
-          drawTrace(ctx, layout, options, colors, points, lift)
+          const trace = sampler.activity ? segmentTrace(sampler.activity, layout, points, tMs) : {
+            alpha: 1,
+            points,
+          }
+          const lift = Math.max(0, trace.points.at(-1)?.y ?? 0) / BEAT_PEAK
+          if (trace.alpha > 0) {
+            drawTrace(ctx, layout, options, colors, trace.points, lift, trace.alpha)
+          }
         }
         ctx.restore()
       },

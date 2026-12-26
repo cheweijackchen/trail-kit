@@ -77,7 +77,10 @@ export function TrailStoryApp() {
   const labelLanguage = useLocale().startsWith('zh') ? 'zh' : 'en'
   const labelsInInterfaceLanguage = useTrailStoryStore.use.labelsInInterfaceLanguage()
   const segmentNames = useSegmentNames(segments, { english: !labelsInInterfaceLanguage })
-  const { data, template, renderer, idleRenderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage, segmentNames)
+  const showSegmentNames = useTrailStoryStore.use.showSegmentNames()
+  // A blank name is not drawn in the video; the panel and the playbar keep the names.
+  const videoNames = showSegmentNames ? segmentNames : segmentNames.map(() => '')
+  const { data, template, renderer, idleRenderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage, videoNames)
   const capability = useTrailStoryCapability({
     aspect,
     quality,

@@ -38,6 +38,16 @@ export interface RibbonAscent {
   t: number;
 }
 
+/** A card of several segments: the profile is the current one's, the walked / total figures are the whole video's. */
+export interface RibbonSegmentCard {
+  walkedKm: number;
+  totalKm: number;
+  /** Fades the profile out and in where it changes to the next segment's. */
+  chartAlpha: number;
+}
+
+const NO_VALUE = '--'
+
 function linePath(ctx: VideoContext2D, points: ProfilePoint[]) {
   ctx.beginPath()
   points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)))
@@ -140,6 +150,7 @@ function drawValueRow(
   peakM: number,
   ascent: RibbonAscent | null,
   options: ShareVideoOptions,
+  segmented: boolean,
 ) {
   const u = layout.unit
   const left = layout.card.x + layout.pad.x
@@ -163,6 +174,9 @@ function drawValueRow(
   if (!swap || !ascent) {
     if (reading.elevationM !== null) {
       drawMetersValue(ctx, layout, reading.elevationM, slot, options, 0, 1)
+    } else if (segmented) {
+      setFont(ctx, 700, 30 * u, options.fonts.numeric)
+      ctx.fillText(NO_VALUE, left, layout.valueBaseline)
     }
     return
   }
@@ -193,13 +207,14 @@ function drawReadouts(
   peakM: number,
   ascent: RibbonAscent | null,
   options: ShareVideoOptions,
+  segmented: boolean,
 ) {
   const u = layout.unit
   const right = layout.card.x + layout.card.width - layout.pad.x
   ctx.textAlign = 'left'
   ctx.fillStyle = overlayTextColor(options)
 
-  drawValueRow(ctx, layout, reading, peakM, ascent, options)
+  drawValueRow(ctx, layout, reading, peakM, ascent, options, segmented)
   ctx.textAlign = 'left'
 
   // Walked / total km, right aligned; the walked part is the track color.
@@ -295,6 +310,8 @@ function drawProfile(
   totalKm: number,
   sweep: AscentTransitionState['sweep'] | null,
   options: ShareVideoOptions,
+  /** Fades the whole profile (it changes between segments). */
+  alpha = 1,
 ) {
   const u = layout.unit
   const { chart } = layout
@@ -309,10 +326,10 @@ function drawProfile(
   ctx.fillStyle = text
   ctx.strokeStyle = text
   ctx.lineJoin = 'round'
-  ctx.globalAlpha = FAINT_FILL_ALPHA
+  ctx.globalAlpha = FAINT_FILL_ALPHA * alpha
   areaPath(ctx, points, bottom)
   ctx.fill()
-  ctx.globalAlpha = FAINT_LINE_ALPHA
+  ctx.globalAlpha = FAINT_LINE_ALPHA * alpha
   ctx.lineWidth = 1.5 * u
   linePath(ctx, points)
   ctx.stroke()
@@ -326,10 +343,10 @@ function drawProfile(
     ctx.fillStyle = options.trackColor
     ctx.strokeStyle = options.trackColor
     ctx.lineJoin = 'round'
-    ctx.globalAlpha = DONE_FILL_ALPHA
+    ctx.globalAlpha = DONE_FILL_ALPHA * alpha
     areaPath(ctx, points, bottom)
     ctx.fill()
-    ctx.globalAlpha = 1
+    ctx.globalAlpha = alpha
     ctx.lineWidth = 2.2 * u
     linePath(ctx, points)
     ctx.stroke()
@@ -341,7 +358,7 @@ function drawProfile(
 
   ctx.save()
   ctx.strokeStyle = text
-  ctx.globalAlpha = 0.6
+  ctx.globalAlpha = 0.6 * alpha
   ctx.lineWidth = 1 * u
   ctx.setLineDash([3 * u, 3 * u])
   ctx.beginPath()
@@ -351,6 +368,9 @@ function drawProfile(
   ctx.restore()
 
   ctx.save()
+  if (alpha < 1) {
+    ctx.globalAlpha = alpha
+  }
   ctx.beginPath()
   ctx.arc(cursorX, cursorY, 4.5 * u, 0, Math.PI * 2)
   ctx.fillStyle = options.trackColor
@@ -361,21 +381,29 @@ function drawProfile(
   ctx.restore()
 
   ctx.save()
+  if (alpha < 1) {
+    ctx.globalAlpha = alpha
+  }
   drawPeak(ctx, layout, peak, elevationToY(peak.elevationM, range, chart), totalKm, options)
   ctx.restore()
   return peak.elevationM
 }
 
-/** The bottom card: current elevation (the total ascent once the swap `ascent` describes has run), walked / total km, the elevation profile and its axis. */
+/**
+ * The bottom card: current elevation (the total ascent once the swap `ascent` describes has run), walked / total km,
+ * the elevation profile and its axis. `profile` is drawn over `totalKm` with the cursor at `reading.walkedKm`; it is
+ * null for a segment without elevation.
+ */
 export function drawRibbonCard(
   ctx: VideoContext2D,
   layout: RibbonLayout,
   data: ShareRenderData,
-  profile: RibbonProfile,
+  profile: RibbonProfile | null,
   reading: RibbonReading,
   totalKm: number,
   ascent: RibbonAscent | null,
   options: ShareVideoOptions,
+  segment?: RibbonSegmentCard,
 ) {
   ctx.save()
   ctx.textBaseline = 'alphabetic'
@@ -383,17 +411,45 @@ export function drawRibbonCard(
   roundedRectPath(ctx, layout.card, layout.radius)
   ctx.fill()
 
-  const sweep = ascent && ascent.t > 0 ? ascentTransitionState(ascent.t).sweep : null
-  const peakM = drawProfile(ctx, layout, data, profile, reading, totalKm, sweep, options)
-  drawReadouts(ctx, layout, reading, totalKm, peakM, ascent, options)
-
   const u = layout.unit
-  ctx.fillStyle = overlayTextColor(options)
-  ctx.globalAlpha = AXIS_ALPHA
-  setFont(ctx, 500, AUX_FONT * u, options.fonts.numeric)
-  ctx.textAlign = 'left'
-  ctx.fillText('0 km', layout.chart.x, layout.axisBaseline)
-  ctx.textAlign = 'right'
-  ctx.fillText(`${formatShareDistanceKm(totalKm)} km`, layout.chart.x + layout.chart.width, layout.axisBaseline)
+  const sweep = ascent && ascent.t > 0 ? ascentTransitionState(ascent.t).sweep : null
+  // Everything that belongs to the one profile (the plot and its axis) fades together.
+  const chartAlpha = segment?.chartAlpha ?? 1
+  const fadeChart = (draw: () => void) => {
+    if (chartAlpha >= 1) {
+      draw()
+      return
+    }
+    ctx.save()
+    ctx.globalAlpha = chartAlpha
+    draw()
+    ctx.restore()
+  }
+  if (profile) {
+    drawProfile(ctx, layout, data, profile, reading, totalKm, sweep, options, chartAlpha)
+  } else {
+    fadeChart(() => {
+      ctx.fillStyle = overlayTextColor(options)
+      ctx.textAlign = 'center'
+      setFont(ctx, 700, 22 * u, options.fonts.numeric)
+      ctx.fillText(NO_VALUE, layout.chart.x + (layout.chart.width / 2), layout.chart.y + (layout.chart.height * 0.65))
+    })
+  }
+  drawReadouts(ctx, layout, {
+    ...reading,
+    ...(segment && { walkedKm: segment.walkedKm }),
+  }, segment?.totalKm ?? totalKm, profile?.peak.elevationM ?? reading.elevationM ?? 0, ascent, options, segment !== undefined)
+
+  if (profile) {
+    fadeChart(() => {
+      ctx.fillStyle = overlayTextColor(options)
+      ctx.globalAlpha = AXIS_ALPHA * chartAlpha
+      setFont(ctx, 500, AUX_FONT * u, options.fonts.numeric)
+      ctx.textAlign = 'left'
+      ctx.fillText('0 km', layout.chart.x, layout.axisBaseline)
+      ctx.textAlign = 'right'
+      ctx.fillText(`${formatShareDistanceKm(totalKm)} km`, layout.chart.x + layout.chart.width, layout.axisBaseline)
+    })
+  }
   ctx.restore()
 }

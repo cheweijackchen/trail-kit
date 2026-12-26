@@ -68,6 +68,8 @@ export interface TrailStorySettings {
   title: string;
   /** Labels drawn in the video follow the interface language instead of English. Not the map names' language. */
   labelsInInterfaceLanguage: boolean;
+  /** Each segment's name in the video, with two or more. */
+  showSegmentNames: boolean;
   /** Null = the route's own default stats (see `resolveTrailStatKeys`). */
   statKeys: ShareStatKey[] | null;
   statsArrangement: StatsArrangement;
@@ -128,6 +130,7 @@ export const DEFAULT_TRAIL_STORY_SETTINGS: TrailStorySettings = {
   showTitle: true,
   title: '',
   labelsInInterfaceLanguage: false,
+  showSegmentNames: true,
   statKeys: null,
   statsArrangement: 'row',
   statsPosition: 'bottom',

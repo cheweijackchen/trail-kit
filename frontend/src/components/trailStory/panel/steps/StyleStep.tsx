@@ -1,10 +1,11 @@
 'use client'
 
+import { Switch } from '@mantine/core'
 import { useTranslations } from 'next-intl'
 import { useIsEnglishInterface } from '@/hooks/useIsEnglishInterface'
 import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
 import { hasTrailTemplateLabels, resolveTrailTemplateId } from '@/lib/trailStory/settings'
-import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
+import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { SettingsAccordion } from '../SettingsAccordion'
 import { FontSettings } from '../style/FontSettings'
 import { MarkerSettings } from '../style/MarkerSettings'
@@ -20,6 +21,9 @@ export function StyleStep() {
   const trackWidthLevel = useTrailStoryStore.use.trackWidthLevel()
   const markerStyle = useTrailStoryStore.use.markerStyle()
   const fontFamily = useTrailStoryStore.use.fontFamily()
+  const segmentCount = useTrailStoryStore.use.segments().length
+  const showSegmentNames = useTrailStoryStore.use.showSegmentNames()
+  const { updateSettings } = useTrailStoryActions()
 
   const isEnglish = useIsEnglishInterface()
 
@@ -32,6 +36,13 @@ export function StyleStep() {
   return (
     <div className="flex flex-col gap-6">
       <TemplatePicker selected={template.id} />
+      {segmentCount > 1 && (
+        <Switch
+          label={t('showSegmentNames')}
+          checked={showSegmentNames}
+          onChange={event => updateSettings({ showSegmentNames: event.currentTarget.checked })}
+        />
+      )}
       <SettingsAccordion multiple>
         <SettingsItem
           value="track"

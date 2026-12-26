@@ -1,11 +1,13 @@
 import { type Box, decimateIndices, fitMinimap, pickInkColor, type Point, shrinkToFit, slantedPlate, walkedUpTo } from './broadcastGeometry'
 import { FLYOVER_BROADCAST_MAX_STATS } from './constants'
 import type { FlyoverOverlay, FlyoverOverlayFactory } from './flyoverOverlay'
-import { canvasScale, createOverlaySampler, projectTrack, roundedRectPath } from './flyoverOverlayKit'
+import { canvasScale, projectTrack, roundedRectPath } from './flyoverOverlayKit'
 import { overlayShadeColor, overlayTextColor, setFont } from './flyoverStatsText'
+import { createVideoSampler } from './segmentActivity'
 import { withAlpha } from '../../shareImage/color'
 import { formatShareDuration, truncateText } from '../../shareImage/format'
 import { createLiveStats, type StatLayer } from '../liveStats'
+import { createPathProgress, type PathPoint } from '../pathProgress'
 import { fillFixedTextRight, measureFixedText } from '../templates/fixedWidthText'
 import { resolveKeyedStats } from '../templates/routeAnimation'
 import { easeOutCubic, phaseProgress } from '../timeline'
@@ -94,14 +96,26 @@ function drawPlayIcon(ctx: VideoContext2D, box: Box, color: string) {
   ])
 }
 
+/** A track fitted into the minimap. */
+function planMinimap(points: PathPoint[], box: Box) {
+  const fit = fitMinimap(points, box, MINIMAP_PADDING)
+  // The thinned-out line keeps the original index of every point, so the walked part can be cut where the dot is.
+  const keptIndices = decimateIndices(points.length, MINIMAP_POINTS)
+  return {
+    fit,
+    keptIndices,
+    mapPoints: keptIndices.map(i => fit.project(points[i])),
+  }
+}
+
 /**
  * Sports-broadcast cards over the flyover: elapsed-time tag, a 2D minimap with the live position, and a slanted
  * name plate with a stats bar that carries the route progress line. Only existing labels, numbers and the title are drawn.
  */
 export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
   return ({ data, options, size, durationMs }): FlyoverOverlay => {
-    const sampler = createOverlaySampler(data, durationMs, options)
-    const points = projectTrack(data)
+    const sampler = createVideoSampler(data, durationMs, options)
+    const { activity } = sampler
     const keyed = resolveKeyedStats(data, options).slice(0, FLYOVER_BROADCAST_MAX_STATS)
     const liveStats = createLiveStats(keyed, options.labels, sampler.series)
     const scale = frameUnit(size, DESIGN_WIDTH)
@@ -114,10 +128,11 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
       width: minimapSize,
       height: minimapSize 
     }
-    const fit = fitMinimap(points, minimapBox, MINIMAP_PADDING)
-    // The thinned-out line keeps the original index of every point, so the walked part can be cut where the dot is.
-    const keptIndices = decimateIndices(points.length, MINIMAP_POINTS)
-    const mapPoints = keptIndices.map(i => fit.project(points[i]))
+    // Several segments each have a minimap of their own: their tracks are not one line.
+    const maps = (activity?.tracks ?? [projectTrack(data)]).map(track => ({
+      ...planMinimap(track, minimapBox),
+      path: activity ? createPathProgress(track) : sampler.path,
+    }))
     const shadowColor = overlayShadeColor(options, SHADOW_ALPHA)
     const textColor = overlayTextColor(options)
     // Fixed for the factory's life: the dark background color and the overlay text color are what the plate ink can be.
@@ -251,8 +266,13 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
       ctx.globalAlpha = 1
     }
 
-    function drawMap(ctx: VideoContext2D, box: Box, segmentIndex: number, head: { x: number; y: number; }) {
+    function drawMap(ctx: VideoContext2D, box: Box, { fit, keptIndices, mapPoints, path }: typeof maps[number], progress: number, alpha: number) {
+      const segmentIndex = path.segmentAt(progress).index
+      const head = path.pointAt(progress)
       ctx.save()
+      if (alpha < 1) {
+        ctx.globalAlpha = alpha
+      }
       roundedRectPath(ctx, box, 8)
       ctx.clip()
       ctx.lineCap = 'round'
@@ -354,11 +374,18 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
         ctx.strokeStyle = withAlpha(text, 0.25)
         ctx.lineWidth = 1
         ctx.stroke()
-        drawMap(ctx, p.minimap, sampler.segmentAt(progress).index, sampler.path.pointAt(progress))
+        // With several segments `progress` is one segment's; the percentage and the bar are of the whole video.
+        const shown = activity?.shown(tMs)
+        const done = sample && activity && data.stats.distanceKm > 0 ? sample.distanceKm / data.stats.distanceKm : progress
+        if (shown && activity) {
+          drawMap(ctx, p.minimap, maps[shown.index], activity.localProgress(shown.index, tMs), shown.alpha)
+        } else {
+          drawMap(ctx, p.minimap, maps[0], progress, 1)
+        }
         ctx.fillStyle = withAlpha(text, 0.85)
         ctx.textAlign = 'left'
         setFont(ctx, 500, 11, options.fonts.numeric)
-        ctx.fillText(`${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%`, map.x + 8, map.y + map.height - 6)
+        ctx.fillText(`${Math.round(Math.min(1, Math.max(0, done)) * 100)}%`, map.x + 8, map.y + map.height - 6)
         ctx.restore()
 
         // Name plate and stats bar, sliding in from the left.
@@ -388,7 +415,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
           ctx.closePath()
           ctx.clip()
           ctx.fillStyle = options.trackColor
-          ctx.fillRect(p.bar.box.x, p.bar.box.y, p.bar.box.width * Math.min(1, Math.max(0, progress)), 3)
+          ctx.fillRect(p.bar.box.x, p.bar.box.y, p.bar.box.width * Math.min(1, Math.max(0, done)), 3)
           ctx.restore()
           const layers = liveStats.frameAt({
             started: tMs >= sampler.segments.introEnd,

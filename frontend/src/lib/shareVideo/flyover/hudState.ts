@@ -1,5 +1,6 @@
 import { interpolateElevation, type OverlaySampler } from './flyoverOverlayKit'
 import { cumulativeAscent } from './hudMath'
+import type { VideoSampler } from './segmentActivity'
 import { formatShareDistanceKm } from '../../shareImage/format'
 import type { ShareRenderData } from '../../shareImage/types'
 import type { ActivitySample } from '../activitySeries'
@@ -12,6 +13,8 @@ import type { ShareStatKey, ShareVideoOptions } from '../types'
 export interface HudReadings {
   /** Altitude at the moving point; null when the file has no altitude data. */
   altitudeM: number | null;
+  /** Keeps the altitude tape up with `--` while there is no altitude (between or in some of several segments). */
+  holdAltitude?: boolean;
   distanceKm: number;
   /** 0 when the activity has no distance; none is shown then. */
   totalKm: number;
@@ -29,7 +32,7 @@ export interface HudReadings {
 export function createHudReadings(
   data: ShareRenderData,
   options: ShareVideoOptions,
-  sampler: OverlaySampler,
+  sampler: OverlaySampler & Partial<Pick<VideoSampler, 'activity'>>,
 ): (tMs: number, progress: number) => HudReadings {
   const { series, segmentAt, segments, closing } = sampler
   const thirdKey: ShareStatKey = data.stats.avgHeartRate !== null ? 'avgHeartRate' : 'speed'
@@ -60,7 +63,15 @@ export function createHudReadings(
   }
   return (tMs, progress) => {
     const sample = sampler.sampleAt(progress, tMs)
-    const readings = resolveHudPosition(data, progress, sample)
+    const position = resolveHudPosition(data, progress, sample)
+    // Several segments: the altitude is the current one's or nothing, never one read off their joined profiles.
+    const readings = sampler.activity
+      ? {
+        ...position,
+        altitudeM: sample?.altitudeM ?? null,
+        holdAltitude: data.elevationSamples.length > 0,
+      }
+      : position
     return {
       ...readings,
       cells: liveStats
