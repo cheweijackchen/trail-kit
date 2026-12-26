@@ -20,7 +20,7 @@ export interface SegmentCameraInput {
   terrain?: ElevationSampler | null;
 }
 
-interface Params extends Omit<FlyoverCameraParams, 'durationMs' | 'parts' | 'timing' | 'overview' | 'travelProgressAt' | 'terrain'> {
+interface Params extends Omit<FlyoverCameraParams, 'durationMs' | 'parts' | 'timing' | 'overview' | 'travelProgressAt' | 'terrain' | 'keepsPointInFrame'> {
   /** At least two, in playing order. */
   segments: readonly SegmentCameraInput[];
   /** Has as many travels as there are `segments`. */
@@ -122,6 +122,7 @@ export function createSegmentCamera(params: Params): FlyoverCamera {
       overview: i === last ? overview : undefined,
       travelProgressAt,
       terrain,
+      keepsPointInFrame: true,
     })
   })
 

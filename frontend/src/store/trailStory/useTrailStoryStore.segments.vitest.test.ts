@@ -174,3 +174,67 @@ describe('trail story segments', () => {
     expect(get().cameraViews).toEqual([])
   })
 })
+
+describe('the style of one segment', () => {
+  beforeEach(() => {
+    actions().reset()
+    actions().addRoutes([loaded('a'), loaded('b'), loaded('c')])
+  })
+
+  it('changes the color without a new data object, and clears them all at once', () => {
+    const { data, durationMs } = get()
+    actions().updateSegment(ids()[1], {
+      color: {
+        kind: 'custom',
+        value: '#ff0000',
+      },
+    })
+    expect(get().segments[1].color).toEqual({
+      kind: 'custom',
+      value: '#ff0000',
+    })
+    expect(get().data).toBe(data)
+    expect(get().durationMs).toBe(durationMs)
+
+    actions().clearSegmentColors()
+    expect(get().segments.every(s => s.color === null)).toBe(true)
+  })
+
+  it('keeps the style with its segment when that is moved', () => {
+    actions().updateSegment(ids()[0], { travelSeconds: 9 })
+    actions().moveSegment(ids()[0], 2)
+    expect(get().segments.map(s => s.travelSeconds)).toEqual([null, null, 9])
+  })
+
+  it('makes the video longer only when the lengths no longer fit', () => {
+    const before = get().durationMs
+    actions().updateSegment(ids()[0], { travelSeconds: 5 })
+    expect(get().durationMs).toBe(before)
+
+    actions().updateSegment(ids()[0], { travelSeconds: 60 })
+    expect(get().durationMs).toBeGreaterThanOrEqual(68_000)
+  })
+
+  it('never lets the lengths exceed the longest video', () => {
+    for (const id of ids()) {
+      actions().updateSegment(id, { travelSeconds: 60 })
+    }
+    const total = get().segments.reduce((sum, s) => sum + s.travelSeconds!, 0)
+    expect(get().durationMs).toBe(120_000)
+    expect(total).toBeLessThan(120)
+    expect(Math.min(...get().segments.map(s => s.travelSeconds!))).toBeGreaterThanOrEqual(4)
+  })
+
+  it('is exactly as long as needed once every segment is picked', () => {
+    for (const id of ids()) {
+      actions().updateSegment(id, { travelSeconds: 6 })
+    }
+    const needed = get().durationMs
+    actions().updateSettings({ durationMs: 90_000 })
+    expect(get().durationMs).toBe(needed)
+
+    actions().updateSegment(ids()[0], { travelSeconds: null })
+    actions().updateSettings({ durationMs: 90_000 })
+    expect(get().durationMs).toBe(90_000)
+  })
+})

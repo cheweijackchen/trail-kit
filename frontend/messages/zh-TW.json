@@ -687,21 +687,21 @@
       "day": "第 {day} 天",
       "dragHandle": "拖曳排序：{name}",
       "more": "{name} 的更多選項",
-      "rename": "改名",
       "moveUp": "上移",
       "moveDown": "下移",
       "delete": "刪除",
       "renameTitle": "段落名稱",
       "renameHint": "清空會恢復預設名稱。",
-      "save": "儲存",
-      "cancel": "取消",
-      "ascent": "爬升 {ascent} m",
       "dragRole": "可排序的段落",
       "dragInstructions": "按空白鍵或 Enter 拿起段落，用上下鍵移動，再按一次放下，按 Esc 取消。",
       "dragStart": "已拿起 {name}，目前在第 {position} 段，共 {count} 段。",
       "dragOver": "{name} 移到第 {position} 段，共 {count} 段。",
       "dragEnd": "{name} 已放在第 {position} 段，共 {count} 段。",
-      "dragCancel": "已取消移動 {name}。"
+      "dragCancel": "已取消移動 {name}。",
+      "followTrack": "跟隨全片",
+      "travelSeconds": "段落秒數",
+      "autoSeconds": "自動，{value}",
+      "useAutoSeconds": "改回自動"
     },
     "time": {
       "total": "總長度",
@@ -722,7 +722,8 @@
         "distance": "移動點沿路線等速前進。",
         "time": "移動點照活動紀錄的快慢前進：走得慢就慢，休息時停住。暫停紀錄的時間不計。"
       },
-      "pacingUnavailable": "這條路線沒有時間資料，只能依距離播放。"
+      "pacingUnavailable": "這條路線沒有時間資料，只能依距離播放。",
+      "totalPicked": "每段都已指定秒數，總長度由各段加總，請到路線步驟調整。"
     },
     "style": {
       "template": "模板",
@@ -793,7 +794,9 @@
         "topRight": "右上",
         "bottomLeft": "左下",
         "bottomRight": "右下"
-      }
+      },
+      "ownColors": "有 {count} 段使用自己的顏色。",
+      "resetColors": "全部改回相同"
     },
     "map": {
       "baseMap": "底圖",

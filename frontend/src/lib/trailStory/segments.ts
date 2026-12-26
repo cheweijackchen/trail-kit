@@ -1,7 +1,8 @@
 import type { TrailRoute } from '@/lib/routeFile/buildRoute'
 import { calcAvgSpeedKmh, calcPaceSecPerKm } from '@/lib/shareImage/extract'
-import type { ShareRenderData, ShareStats, TrackTimelinePoint } from '@/lib/shareImage/types'
-import { getMinimumDurationMs, segmentExtent } from '@/lib/shareVideo/flyover/segmentTimeline'
+import type { ShareColor, ShareRenderData, ShareStats, TrackTimelinePoint } from '@/lib/shareImage/types'
+import { FLYOVER_DURATION_SECONDS, FLYOVER_SEGMENT_MAX_SECONDS, FLYOVER_SEGMENT_MIN_SECONDS } from '@/lib/shareVideo/flyover/constants'
+import { computeSegmentTimeline, getMinimumDurationMs, type SegmentExtent, timedExtent } from '@/lib/shareVideo/flyover/segmentTimeline'
 import type { FlyoverTravelPacing } from '@/lib/shareVideo/types'
 import { resolvePartSeconds, resolveTrailTravelPacing, type TrailStoryTimelineParts } from './settings'
 
@@ -10,7 +11,13 @@ export const MAX_SEGMENTS = 10
 const MAX_DAY_NUMBER = 10
 const MS_PER_DAY = 86_400_000
 
-export interface TrailSegment {
+/** What one segment can have of its own; null = as the whole video. */
+export interface TrailSegmentStyle {
+  color: ShareColor | null;
+  travelSeconds: number | null;
+}
+
+export interface TrailSegment extends TrailSegmentStyle {
   id: string;
   route: TrailRoute;
   trackName?: string;
@@ -181,7 +188,40 @@ export function moveSegment(segments: readonly TrailSegment[], id: string, toInd
 
 /** The shortest video these segments fit in with the picked parts. */
 export function getTrailMinimumDurationMs(segments: readonly TrailSegment[], parts: TrailStoryTimelineParts): number {
-  return getMinimumDurationMs(segments.map(segment => segmentExtent(segment.route.data)), resolvePartSeconds(parts))
+  return getMinimumDurationMs(segmentExtents(segments), resolvePartSeconds(parts))
+}
+
+function segmentExtents(segments: readonly TrailSegment[]): SegmentExtent[] {
+  return segments.map(({ route, travelSeconds }) => timedExtent({
+    data: route.data,
+    travelSeconds: travelSeconds ?? undefined,
+  }))
+}
+
+/** With several segments, all of a picked length, the video is as long as they need. */
+export function hasPickedLength(segments: readonly TrailSegment[]): boolean {
+  return segments.length > 1 && segments.every(segment => segment.travelSeconds !== null)
+}
+
+/** How long the video travels along each segment, in seconds. */
+export function getTravelSeconds(segments: readonly TrailSegment[], durationMs: number, parts: TrailStoryTimelineParts): number[] {
+  return computeSegmentTimeline({
+    durationMs,
+    parts: resolvePartSeconds(parts),
+    segments: segmentExtents(segments),
+  }).travels.map(({ startMs, endMs }) => (endMs - startMs) / 1000)
+}
+
+/** The longest travel the segment `id` can have before the video gets longer than allowed. */
+export function getMaxTravelSeconds(segments: readonly TrailSegment[], id: string, parts: TrailStoryTimelineParts): number {
+  const shortest = segments.map(segment => (segment.id === id
+    ? {
+      ...segment,
+      travelSeconds: FLYOVER_SEGMENT_MIN_SECONDS,
+    }
+    : segment))
+  const room = FLYOVER_DURATION_SECONDS.max - (getTrailMinimumDurationMs(shortest, parts) / 1000)
+  return Math.min(FLYOVER_SEGMENT_MAX_SECONDS, FLYOVER_SEGMENT_MIN_SECONDS + Math.max(0, room))
 }
 
 /**

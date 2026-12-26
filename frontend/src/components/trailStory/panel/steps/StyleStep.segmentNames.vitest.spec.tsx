@@ -13,6 +13,8 @@ const segment = (id: string) => ({
   id,
   route: {} as never,
   customName: null,
+  color: null,
+  travelSeconds: null,
 })
 
 function renderWith(ids: string[]) {

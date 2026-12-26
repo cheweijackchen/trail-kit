@@ -687,21 +687,21 @@
       "day": "Day {day}",
       "dragHandle": "Drag to reorder {name}",
       "more": "More options for {name}",
-      "rename": "Rename",
       "moveUp": "Move up",
       "moveDown": "Move down",
       "delete": "Delete",
       "renameTitle": "Segment name",
       "renameHint": "Leave it empty for the default name.",
-      "save": "Save",
-      "cancel": "Cancel",
-      "ascent": "Ascent {ascent} m",
       "dragRole": "sortable segment",
       "dragInstructions": "Press space or enter to pick up a segment, move it with the up and down arrows, press again to drop it, or escape to cancel.",
       "dragStart": "Picked up {name}, position {position} of {count}.",
       "dragOver": "{name} is at position {position} of {count}.",
       "dragEnd": "{name} was dropped at position {position} of {count}.",
-      "dragCancel": "Moving {name} was cancelled."
+      "dragCancel": "Moving {name} was cancelled.",
+      "followTrack": "Same as the video",
+      "travelSeconds": "Segment length",
+      "autoSeconds": "Auto, {value}",
+      "useAutoSeconds": "Set automatically"
     },
     "time": {
       "total": "Total length",
@@ -722,7 +722,8 @@
         "distance": "The point advances at an even speed along the route.",
         "time": "The point follows the recorded timing: slower where you were slower, still during stops. Paused time is not counted."
       },
-      "pacingUnavailable": "This route has no time data, so it plays by distance."
+      "pacingUnavailable": "This route has no time data, so it plays by distance.",
+      "totalPicked": "Every segment has its own length, so the total follows from them. Change it in the Route step."
     },
     "style": {
       "template": "Template",
@@ -793,7 +794,9 @@
         "topRight": "Top right",
         "bottomLeft": "Bottom left",
         "bottomRight": "Bottom right"
-      }
+      },
+      "ownColors": "{count, plural, one {# segment has its} other {# segments have their}} own color.",
+      "resetColors": "Use one color for all"
     },
     "map": {
       "baseMap": "Basemap",

@@ -98,6 +98,21 @@ describe('createTransition', () => {
     })
   })
 
+  it('points out the next route during a flight only, easing in and out', () => {
+    const at = setup('fly', 30_000)
+    const strengths = STEPS.map(u => at(u).segment!.upcoming?.strength ?? 0)
+    expect(strengths[0]).toBe(0)
+    expect(strengths[strengths.length - 1]).toBe(0)
+    expect(strengths[100]).toBe(1)
+    expect(Math.max(...strengths.slice(1).map((strength, i) => Math.abs(strength - strengths[i])))).toBeLessThan(0.07)
+    // Still the same route after the change of segment halfway.
+    expect(new Set(STEPS.slice(1, -1).map(u => at(u).segment!.upcoming?.index))).toEqual(new Set([3]))
+    for (const kind of ['pan', 'fade'] as const) {
+      const other = setup(kind, 1500)
+      expect(STEPS.every(u => other(u).segment!.upcoming === undefined)).toBe(true)
+    }
+  })
+
   it.each([[5000, 9 / 16], [30_000, 9 / 16], [100_000, 1], [100_000, 16 / 9]])('sees both ends halfway through a flight of %i m (aspect %f)', (northM, aspect) => {
     for (const bearingDeg of [0, 45, 90]) {
       const from = frameAt(0, { bearingDeg })

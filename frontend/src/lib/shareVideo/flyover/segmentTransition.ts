@@ -1,17 +1,28 @@
 import {
-  FLYOVER_BLACKOUT, FLYOVER_FLIGHT_MARGIN, FLYOVER_FLIGHT_PITCH, FLYOVER_TRANSITION_CLEARANCE_M, FLYOVER_TRANSITION_MARKER_FADE,
-  FLYOVER_TRANSITION_MAX_DISTANCE_M, type FlyoverTransitionKind, MAP_VERTICAL_FOV_RAD,
+  FLYOVER_BLACKOUT, FLYOVER_FLIGHT_HIGHLIGHT, FLYOVER_FLIGHT_MARGIN, FLYOVER_FLIGHT_PITCH, FLYOVER_TRANSITION_CLEARANCE_M, FLYOVER_TRANSITION_MARKER_FADE,
+  FLYOVER_TRANSITION_MAX_DISTANCE_M, FLYOVER_TRANSITION_MAX_LIFT_M, type FlyoverTransitionKind, MAP_VERTICAL_FOV_RAD,
 } from './constants'
 import type { ElevationSampler } from './demSampler'
 import type { FlyoverCameraState, FlyoverFrame } from './flyoverCamera'
 import { distanceBetweenM, lerp, lerpLog, normalizeDegrees } from './geo'
-import { toCameraPose } from './mapCamera'
+import { type FlyoverCameraPose, toCameraPose } from './mapCamera'
 import { clamp01, easeInOutCubic } from '../timeline'
 
 const DEG = Math.PI / 180
 const TAN_HALF_V = Math.tan(MAP_VERTICAL_FOV_RAD / 2)
-/** Moments of a transition at which its height above the ground is checked. */
-const CLEARANCE_STEPS = 120
+/** Moments of a transition at which the way is checked. */
+const CLEARANCE_STEPS = 60
+/** Slack for rounding when a moment is compared with the ends. */
+const TOLERANCE = 1e-6
+const LIFT_STEP_M = 50
+/** The way is only checked where the rise has reached this share of its height. */
+const LIFT_SHAPE_MIN = 0.1
+/** Where the frame is checked for ground, as shares of its half width / height from the middle. */
+const VIEW_COLUMNS = [-1, 0, 1]
+const VIEW_ROWS = [-1, -0.5, 0, 0.5, 1]
+const VIEW_DEPTH_STEPS = 8
+const NEAR_PLANE_ROOM = 1.5
+const METERS_PER_DEG = DEG * 6_371_008.8
 
 /** How to get to a segment that starts `distanceM` from where the one before it ended. */
 export function transitionKindFor(distanceM: number): FlyoverTransitionKind {
@@ -43,6 +54,44 @@ function turnBetween(from: number, to: number): number {
 /** 0 at both ends, 1 halfway, with no slope at either. */
 function bump(u: number): number {
   return Math.sin(Math.PI * u) ** 2
+}
+
+/** The rise over the terrain: as `bump`, but up sooner, as mountains near the ends would ask for a far higher one. */
+function liftShape(u: number): number {
+  return easeInOutCubic(clamp01(Math.min(u, 1 - u) / 0.4))
+}
+
+/** Depth (meters) of MapLibre's near plane, 1 / 75 of the way to the map center, which lies at sea level (see `render`). */
+function nearPlaneM({ altitudeM, pitchDeg }: FlyoverCameraPose): number {
+  return Math.max(0, altitudeM) / Math.cos(Math.min(pitchDeg, 85) * DEG) / 75
+}
+
+/** Depth of the nearest ground anywhere in the frame, at most `reachM`. */
+function nearestGroundM(pose: FlyoverCameraPose, aspect: number, groundAt: ElevationSampler, reachM: number): number {
+  const sinPitch = Math.sin(pose.pitchDeg * DEG)
+  const cosPitch = Math.cos(pose.pitchDeg * DEG)
+  const sinBearing = Math.sin(pose.bearingDeg * DEG)
+  const cosBearing = Math.cos(pose.bearingDeg * DEG)
+  const lngScale = METERS_PER_DEG * Math.cos(pose.lat * DEG)
+  for (let i = 1; i <= VIEW_DEPTH_STEPS; i++) {
+    const depth = (reachM * i) / VIEW_DEPTH_STEPS
+    for (const row of VIEW_ROWS) {
+      const up = row * TAN_HALF_V
+      const along = depth * (sinPitch + (up * cosPitch))
+      const altitudeM = pose.altitudeM + (depth * ((up * sinPitch) - cosPitch))
+      for (const column of VIEW_COLUMNS) {
+        const right = depth * column * TAN_HALF_V * aspect
+        const ground = groundAt(
+          pose.lng + (((along * sinBearing) + (right * cosBearing)) / lngScale),
+          pose.lat + (((along * cosBearing) - (right * sinBearing)) / METERS_PER_DEG),
+        )
+        if (ground !== null && altitudeM < ground) {
+          return (reachM * (i - 1)) / VIEW_DEPTH_STEPS
+        }
+      }
+    }
+  }
+  return reachM
 }
 
 /** Camera distance at which two points `apartM` from each other fit the frame whichever way they lie. */
@@ -96,29 +145,51 @@ export function createTransition({ kind, index, from, to, aspect, groundAt }: Pa
     }
   }
 
-  /** Height of the camera above the ground right under it; null where that is unknown. */
-  function heightAt(u: number): number | null {
-    const camera = moveAt(u)
+  /** Whether anything stands in the way of the camera at `u` when it is raised by `liftM`, compared with both ends. */
+  function measure(u: number, liftM: number) {
+    const camera = lifted(moveAt(u), liftM * liftShape(u))
     const pose = toCameraPose(camera, camera.target.altM)
     const ground = groundAt(pose.lng, pose.lat)
-    return ground === null ? null : pose.altitudeM - ground
+    // Whatever comes closer than MapLibre's near plane is cut open. Hills farther away may briefly hide the view.
+    const viewM = nearPlaneM(pose) * NEAR_PLANE_ROOM
+    return {
+      heightM: Math.min(ground === null ? Infinity : pose.altitudeM - ground, FLYOVER_TRANSITION_CLEARANCE_M),
+      /** 0..1: how much of the depth that should be free is. */
+      view: nearestGroundM(pose, aspect, groundAt, viewM) / viewM,
+    }
   }
 
   /**
-   * One smooth rise and fall over the whole transition, as high as its worst moment needs. The clearance asked for
-   * never exceeds that of the two ends, so the rise can start from nothing there.
+   * One smooth rise and fall over the whole transition, as low as keeps the picture whole. What is asked for never
+   * exceeds what the two ends have. Where nothing up to the limit is enough, the height that misses least.
    */
   function neededLift(): number {
-    const [startM, endM] = [heightAt(0), heightAt(1)].map(height => Math.min(height ?? Infinity, FLYOVER_TRANSITION_CLEARANCE_M))
-    let liftM = 0
-    for (let i = 1; i < CLEARANCE_STEPS; i++) {
-      const u = i / CLEARANCE_STEPS
-      const height = heightAt(u)
-      if (height !== null) {
-        liftM = Math.max(liftM, (lerp(startM, endM, easeInOutCubic(u)) - height) / bump(u))
+    const start = measure(0, 0)
+    const end = measure(1, 0)
+    /** 0 = nothing is in the way. */
+    const missing = (liftM: number) => {
+      let sum = 0
+      for (let i = 1; i < CLEARANCE_STEPS; i++) {
+        const u = i / CLEARANCE_STEPS
+        // Next to the ends the camera has hardly moved yet, and hardly risen.
+        if (liftShape(u) >= LIFT_SHAPE_MIN) {
+          const { heightM, view } = measure(u, liftM)
+          const e = easeInOutCubic(u)
+          sum += Math.max(0, 1 - (heightM / lerp(start.heightM, end.heightM, e))) + Math.max(0, lerp(start.view, end.view, e) - view)
+        }
+      }
+      return sum
+    }
+    let best = 0
+    let least = Infinity
+    for (let liftM = 0; liftM <= FLYOVER_TRANSITION_MAX_LIFT_M && least > TOLERANCE; liftM += LIFT_STEP_M) {
+      const now = missing(liftM)
+      if (now < least) {
+        best = liftM
+        least = now
       }
     }
-    return liftM
+    return best
   }
 
   const liftM = kind === 'fade' ? 0 : neededLift()
@@ -131,13 +202,19 @@ export function createTransition({ kind, index, from, to, aspect, groundAt }: Pa
     const fromEnd = Math.min(u, 1 - u)
     return {
       ...near,
-      camera: kind === 'fade' || fromEnd === 0 ? near.camera : lifted(moveAt(u), liftM * bump(u)),
+      camera: kind === 'fade' || fromEnd === 0 ? near.camera : lifted(moveAt(u), liftM * liftShape(u)),
       groundFromTerrain: from.groundFromTerrain && to.groundFromTerrain,
       markerAlpha: near.markerAlpha * (1 - easeInOutCubic(fromEnd / FLYOVER_TRANSITION_MARKER_FADE)),
       segment: {
         index: arrived ? index + 1 : index,
         inTransition: true,
         blackout: kind === 'fade' ? clamp01(Math.min(u / blackStart, (1 - u) / (1 - blackEnd))) : 0,
+        ...(kind === 'fly' && {
+          upcoming: {
+            index: index + 1,
+            strength: easeInOutCubic(clamp01(Math.min(u / FLYOVER_FLIGHT_HIGHLIGHT.fadeIn, (1 - u) / FLYOVER_FLIGHT_HIGHLIGHT.fadeOut))),
+          },
+        }),
       },
     }
   }

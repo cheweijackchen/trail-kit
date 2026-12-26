@@ -78,6 +78,8 @@ export interface FlyoverFrameSegment {
   inTransition: boolean;
   /** 0..1: how far the picture has faded to black. */
   blackout: number;
+  /** The route a flight heads for and how much (0..1) it stands out; absent outside flights. */
+  upcoming?: { index: number; strength: number; };
 }
 
 export interface FlyoverFrame {
@@ -126,6 +128,11 @@ export interface FlyoverCameraParams {
   terrainExaggeration?: number;
   /** Terrain heights for occlusion avoidance and aiming; absent = no avoidance (e.g. while the terrain is loading). */
   terrain?: ElevationSampler | null;
+  /**
+   * Never lets the damped height stray so far from the ground that the moving point leaves the frame. For segments, whose
+   * travel can be a few seconds; a single route keeps the plain damping it has always had.
+   */
+  keepsPointInFrame?: boolean;
   /** Custom views laid over the automatic camera during the travel; ignored by 'overhead'. */
   views?: readonly FlyoverCameraView[];
 }
@@ -188,6 +195,11 @@ const FLYOVER_VIEW_SIGHT_SAMPLES = 80
 const FLYOVER_PULL_BACK_MIN_RATIO = 0.1
 /** A view shown this much (degrees) below its pitch counts as raised. */
 const FLYOVER_VIEW_RAISED_DEG = 1
+/** Farthest the look-at height may be from the ground with `keepsPointInFrame`, as a share of the follow distance. */
+const FLYOVER_HEIGHT_LIMIT_RATIO = 0.2
+/** The damping is sped up in steps of this factor, down to this share of its usual time. */
+const FLYOVER_DAMP_SHARE_STEP = 0.85
+const FLYOVER_DAMP_MIN_SHARE = 0.02
 
 const TAN_HALF_V = Math.tan(MAP_VERTICAL_FOV_RAD / 2)
 const DEG = Math.PI / 180
@@ -363,9 +375,10 @@ function limitPitchRate(values: readonly number[], gridMs: number): number[] {
 /**
  * Damped version of a height signal: Gaussian smoothing over time, then a follower with limited speed and
  * acceleration (so even a cliff can not make the camera jump). Deterministic: runs once over the whole grid.
+ * `timeShare` < 1 does the same in that share of the time, with the caps raised to match.
  */
-function dampHeights(values: readonly number[], gridMs: number): number[] {
-  const dt = gridMs / 1000
+function dampHeights(values: readonly number[], gridMs: number, timeShare = 1): number[] {
+  const dt = gridMs / 1000 / timeShare
   const smooth = smoothGaussian(values, FLYOVER_ALTITUDE_DAMP_SIGMA_SECONDS / dt)
   const out: number[] = [values[0]]
   let velocity = 0
@@ -379,6 +392,21 @@ function dampHeights(values: readonly number[], gridMs: number): number[] {
     out.push(previous + (velocity * dt))
   }
   return out
+}
+
+/**
+ * `dampHeights`, reacting faster where it would otherwise stray more than `limitM` from `heights`: a short travel over
+ * high mountains climbs far quicker than the usual caps allow. As slow as that permits, so a calm route is unchanged.
+ */
+function dampHeightsWithin(heights: readonly number[], gridMs: number, limitM: number): number[] {
+  let damped = dampHeights(heights, gridMs)
+  for (let share = FLYOVER_DAMP_SHARE_STEP; share > FLYOVER_DAMP_MIN_SHARE; share *= FLYOVER_DAMP_SHARE_STEP) {
+    if (damped.every((height, i) => Math.abs(height - heights[i]) <= limitM)) {
+      break
+    }
+    damped = dampHeights(heights, gridMs, share)
+  }
+  return damped
 }
 
 export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params: FlyoverCameraParams): FlyoverCamera {
@@ -697,7 +725,9 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   const dampCount = Math.max(2, Math.ceil((travelEnd - introEnd) / FLYOVER_ALTITUDE_DAMP_GRID_MS) + 1)
   const dampGridMs = (travelEnd - introEnd) / (dampCount - 1)
   const rawHeights = Array.from({ length: dampCount }, (_, i) => rawFrameAt(introEnd + (i * dampGridMs)).camera.target.altM)
-  const dampedHeights = dampHeights(rawHeights, dampGridMs)
+  const dampedHeights = params.keepsPointInFrame
+    ? dampHeightsWithin(rawHeights, dampGridMs, followDistanceM * FLYOVER_HEIGHT_LIMIT_RATIO)
+    : dampHeights(rawHeights, dampGridMs)
   const offsetAtTravelEnd = dampedHeights[dampCount - 1] - rawHeights[dampCount - 1]
   const offsetFadeEnd = hasOutro ? outroEnd : (hasFlat ? flatTransitionEnd : null)
 

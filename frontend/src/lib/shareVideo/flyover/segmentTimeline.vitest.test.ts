@@ -189,3 +189,45 @@ describe('segmentExtent', () => {
     })
   })
 })
+
+describe('picked travel lengths', () => {
+  const picked = (...list: (number | undefined)[]) => extents([10, 20, 30]).map((extent, i) => ({
+    ...extent,
+    ...(list[i] !== undefined && { travelSeconds: list[i] }),
+  }))
+
+  it('keeps a picked length and shares the rest among the others', () => {
+    const { travels, parts } = computeSegmentTimeline({
+      durationMs: 60_000,
+      segments: picked(undefined, 12),
+    })
+    // 60 - 9 (parts) - 4 (transitions) - 12 = 35, of which 27 beyond the minimum are shared 10 : 30.
+    expect(travels.map(seconds)).toEqual([expect.closeTo(10.75, 6), expect.closeTo(12, 6), expect.closeTo(24.25, 6)])
+    expect(travels[2].endMs).toBe(parts.travelEnd)
+  })
+
+  it('counts picked lengths in the shortest video', () => {
+    expect(getMinimumDurationMs(picked(undefined, 12, 20))).toBe((9 + 4 + 4 + 12 + 20) * 1000)
+  })
+
+  it('spreads what is left by length when every segment is picked', () => {
+    const { travels } = computeSegmentTimeline({
+      durationMs: 53_000,
+      segments: picked(10, 10, 16),
+    })
+    expect(travels.map(seconds)).toEqual([expect.closeTo(11.111, 2), expect.closeTo(11.111, 2), expect.closeTo(17.778, 2)])
+  })
+
+  it('leaves segments without a distance an equal share', () => {
+    const { travels } = computeSegmentTimeline({
+      durationMs: 60_000,
+      segments: extents([0, 0, 5]).map((extent, i) => (i === 2
+        ? {
+          ...extent,
+          travelSeconds: 7,
+        }
+        : extent)),
+    })
+    expect(travels.map(seconds)).toEqual([expect.closeTo(20, 6), expect.closeTo(20, 6), expect.closeTo(7, 6)])
+  })
+})

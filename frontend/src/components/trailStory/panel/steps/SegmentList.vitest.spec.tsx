@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDemoTrailRoute } from '@/lib/routeFile/demoRoute'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
@@ -7,7 +7,7 @@ import { renderWithProviders } from '../../testUtils'
 
 const store = () => useTrailStoryStore.getState()
 const order = () => store().segments.map(s => s.route.name)
-const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
+const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name })
 
 const onRemove = vi.fn()
 
@@ -19,6 +19,12 @@ function setup({ disabled = false } = {}) {
       onRemove={onRemove}
     />,
   )
+}
+
+/** Opens the settings of a segment. */
+function unfold(segment: string) {
+  fireEvent.click(button(new RegExp(`^${segment}`)))
+  return within(button(`More options for ${segment}`).closest('li')!)
 }
 
 async function choose(segment: string, item: string) {
@@ -84,25 +90,63 @@ describe('SegmentList', () => {
     expect((await screen.findByRole<HTMLButtonElement>('menuitem', { name: 'Move up' })).disabled).toBe(true)
   })
 
-  it('renames a segment, keeping the data object', async () => {
+  it('renames a segment in its settings, keeping the data object', () => {
     setup()
     const { data } = store()
-    await choose('a', 'Rename')
-    const field = await screen.findByRole('textbox', { name: 'Segment name' })
+    const field = unfold('a').getByRole('textbox', { name: 'Segment name' })
     fireEvent.change(field, { target: { value: 'Ridge' } })
-    fireEvent.click(button('Save'))
+    fireEvent.blur(field)
 
     expect(store().segments[0].customName).toBe('Ridge')
     expect(store().data).toBe(data)
     expect(button('More options for Ridge')).toBeTruthy()
   })
 
-  it('does not freeze a default name saved unchanged', async () => {
+  it('does not freeze a default name left unchanged, and brings it back when emptied', () => {
     setup()
-    await choose('a', 'Rename')
-    fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
-
+    const field = unfold('a').getByRole<HTMLInputElement>('textbox', { name: 'Segment name' })
+    fireEvent.blur(field)
     expect(store().segments[0].customName).toBeNull()
+
+    fireEvent.change(field, { target: { value: '' } })
+    fireEvent.blur(field)
+    expect(store().segments[0].customName).toBeNull()
+    expect(field.value).toBe('a')
+  })
+
+  it('shows the settings of a segment only once it is unfolded', () => {
+    setup()
+    expect(screen.queryByRole('textbox', { name: 'Segment name' })).toBeNull()
+
+    const settings = unfold('b')
+    expect(settings.getByText('Same as the video')).toBeTruthy()
+    expect(screen.getAllByRole('textbox', { name: 'Segment name' })).toHaveLength(1)
+    expect(button(/^b/).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('gives one segment its own color, and takes it back', () => {
+    setup()
+    const settings = unfold('b')
+    fireEvent.click(settings.getByRole('button', { name: 'White' }))
+    expect(store().segments.map(s => s.color)).toEqual([null, {
+      kind: 'preset',
+      id: 'white',
+    }, null])
+
+    fireEvent.click(settings.getByRole('button', { name: 'Same as the video' }))
+    expect(store().segments[1].color).toBeNull()
+  })
+
+  it('picks the length of one segment from the length it has, and sets it free again', () => {
+    setup()
+    const settings = unfold('b')
+    const slider = settings.getByRole('slider', { name: 'Segment length' })
+    const before = Number(slider.getAttribute('aria-valuenow'))
+    fireEvent.keyDown(slider, { key: 'ArrowRight' })
+    expect(store().segments[1].travelSeconds).toBe(before + 1)
+
+    fireEvent.click(settings.getByRole('button', { name: 'Set automatically' }))
+    expect(store().segments[1].travelSeconds).toBeNull()
   })
 
   it('asks for the removal of the chosen segment', async () => {

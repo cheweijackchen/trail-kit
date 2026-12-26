@@ -1,12 +1,13 @@
 import type { JumpToOptions, LayerSpecification, Map as MapLibreMap, SkySpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl'
-import { FLYOVER_LINE_REFERENCE_HEIGHT as REFERENCE_HEIGHT_PX, FLYOVER_SKY, MAP_VERTICAL_FOV_RAD } from './constants'
+import { FLYOVER_FLIGHT_HIGHLIGHT, FLYOVER_LINE_REFERENCE_HEIGHT as REFERENCE_HEIGHT_PX, FLYOVER_SKY, MAP_VERTICAL_FOV_RAD } from './constants'
 import { BASE_PREFIX, type VectorBaseStyle } from './flyoverBaseMap'
 import type { FlyoverFrame } from './flyoverCamera'
 import {
   CONTOUR_INDEX_WIDTH, CONTOUR_LINE_WIDTH, contourLayers, contourPaint, contourSource, LAYER_CONTOUR_LINE, loadContourTiles,
   SOURCE_CONTOUR,
 } from './flyoverContours'
-import { lineWidthScale, toCameraPose } from './mapCamera'
+import { lerp } from './geo'
+import { type FlyoverCameraPose, lineWidthScale, toCameraPose } from './mapCamera'
 import { watchMapErrors } from './mapErrors'
 import { settleMap } from './mapSettle'
 import { withTerrainFallback } from './terrainFallback'
@@ -47,6 +48,10 @@ function satelliteSource(exaggeration: number): SourceSpecification {
 const STANDARD_FRAME_CSS_HEIGHT = 960
 /** A basemap or terrain change shows after this long even if some of its tiles are still on their way. */
 const HOLD_TIMEOUT_MS = 6000
+/** No sea is deeper than this. */
+const DEEPEST_SEA_M = 11_000
+/** The far plane is only moved while the top edge of the map looks down at least this steeply (from straight down). */
+const FAR_PLANE_MAX_TOP_RAD = 65 * Math.PI / 180
 
 function pixelRatioFor(baseMap: FlyoverBaseMap, lineHeight: number): number {
   return baseMap === 'standard' ? Math.min(2, Math.max(0.5, lineHeight / STANDARD_FRAME_CSS_HEIGHT)) : 1
@@ -77,6 +82,11 @@ export interface FlyoverRouteStyle {
   widthScale: number;
   /** false hides the faint full route, leaving only the travelled part. */
   showRemaining: boolean;
+}
+
+const NO_UPCOMING = {
+  index: 0,
+  strength: 0,
 }
 
 const DEFAULT_ROUTE_STYLE: FlyoverRouteStyle = {
@@ -150,6 +160,8 @@ export interface FlyoverMapHandle {
   render: (frame: FlyoverFrame) => void;
   /** Re-renders until all tiles and terrain are loaded, or `timeoutMs` passed. Resolves either way. */
   settle: (timeoutMs: number) => Promise<void>;
+  /** false while tiles or terrain of the last render are missing. */
+  isComplete?: () => boolean;
   /** Screen position (map canvas pixels) of a coordinate, terrain-aware. */
   project: (lng: number, lat: number) => { x: number; y: number; };
   canvas: HTMLCanvasElement;
@@ -321,27 +333,42 @@ export function buildStyle({
 }
 
 /**
- * Keeps the near plane where a map covering only the video frame has it. Returns how to undo that, or null when nothing
- * was changed.
+ * Keeps the near plane where a map covering only the video frame has it, and moves the far plane `farScale` times as far
+ * away (see farPlaneScale). Returns how to undo that, or null when nothing was changed.
  *
  * MapLibre (5.22) puts the near plane at `height / 50` pixels whatever the field of view. The preview widens the view to
  * cover the whole stage, which moves that plane several times farther from the camera and cuts away the terrain close to
  * it. There is no public setting for it, so this uses the internal `map.transform`; without it the map is left as it is.
  * The override freezes the far plane too: it has to be undone before the camera moves.
  */
-export function overrideFrameNearPlane(transform: unknown, fovRad: number): (() => void) | null {
+export function overrideFrameNearPlane(transform: unknown, fovRad: number, farScale = 1): (() => void) | null {
   const t = transform as Partial<{
     height: number;
     farZ: number;
     overrideNearFarZ: (nearZ: number, farZ: number) => void;
     clearNearFarZOverride: () => void;
   }> | undefined
-  if (fovRad <= MAP_VERTICAL_FOV_RAD || !t?.height || !t.farZ || typeof t.overrideNearFarZ !== 'function' || typeof t.clearNearFarZOverride !== 'function') {
+  if ((fovRad <= MAP_VERTICAL_FOV_RAD && farScale <= 1) || !t?.height || !t.farZ || typeof t.overrideNearFarZ !== 'function' || typeof t.clearNearFarZOverride !== 'function') {
     return null
   }
   const nearZ = (t.height / 50) * (Math.tan(MAP_VERTICAL_FOV_RAD / 2) / Math.tan(fovRad / 2))
-  t.overrideNearFarZ(nearZ, t.farZ)
+  t.overrideNearFarZ(nearZ, t.farZ * farScale)
   return () => t.clearNearFarZOverride?.()
+}
+
+/**
+ * How much farther than MapLibre's the far plane has to be for the sea floor to show, 1 = as it is.
+ *
+ * MapLibre (5.22) puts it just behind the ground at sea level. The terrain tiles hold the depth of the sea too, which the
+ * map draws, stretched like the mountains: from high up the far edge of the frame then lies behind the far plane and
+ * shows as a hole. Only for videos of several segments, whose transitions fly that high. With the horizon in or near the
+ * frame the plane stays, as it also limits how many tiles are loaded.
+ */
+function farPlaneScale({ segment }: FlyoverFrame, { altitudeM, pitchDeg }: FlyoverCameraPose, fovRad: number, exaggeration: number): number {
+  const topRad = (pitchDeg * Math.PI / 180) + (fovRad / 2)
+  return segment && exaggeration > 0 && altitudeM > 0 && topRad < FAR_PLANE_MAX_TOP_RAD
+    ? 1 + (DEEPEST_SEA_M * exaggeration / altitudeM)
+    : 1
 }
 
 function waitForLoad(map: MapLibreMap, timeoutMs: number, signal?: AbortSignal): Promise<void> {
@@ -427,6 +454,8 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   const routeCount = params.withoutRoute ? 0 : (params.routes?.length ?? 1)
   /** Travelled share last given to each route's progress line. */
   const lastProgress: number[] = []
+  /** The route that stands out during a flight; strength 0 = none. */
+  let upcoming = NO_UPCOMING
   let altitudeScale = 1
   const disposal = new AbortController()
   let colors = params.colors
@@ -460,7 +489,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   let appliedCamera: JumpToOptions = {}
   /** Ground height at the target of the last render, for lookups MapLibre cannot answer yet. */
   let lastGroundM = 0
-  /** Set while the near plane is overridden (see overrideFrameNearPlane). */
+  /** Set while the near and far planes are overridden (see overrideFrameNearPlane). */
   let restoreNearPlane: (() => void) | null = null
 
   function releaseNearPlane() {
@@ -513,11 +542,30 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     map.setLayoutProperty(LAYER_CONTOUR_LINE, 'visibility', contoursVisible ? 'visible' : 'none')
   }
 
+  const highlightOf = (index: number) => (index === upcoming.index ? upcoming.strength : 0)
+
+  function applyBaseOpacity(index: number) {
+    const plain = routeStyle.showRemaining ? BASE_LINE_OPACITY : 0
+    map.setPaintProperty(forRoute(LAYER_BASE, index), 'line-opacity', lerp(plain, FLYOVER_FLIGHT_HIGHLIGHT.opacity, highlightOf(index)))
+  }
+
+  /** Makes the route a flight heads for stand out, and puts back the one that did before. */
+  function applyUpcoming({ segment }: FlyoverFrame) {
+    const previous = upcoming
+    const next = segment?.upcoming ?? NO_UPCOMING
+    if (routeCount === 0 || (next.strength === previous.strength && (next.index === previous.index || next.strength === 0))) {
+      return
+    }
+    upcoming = next
+    applyLineWidths()
+    new Set([previous.index, next.index]).forEach(applyBaseOpacity)
+  }
+
   function applyLineWidths() {
     applyContourSizes()
     const scale = (lineHeight / REFERENCE_HEIGHT_PX) * altitudeScale * routeStyle.widthScale / pixelRatio
     for (let i = 0; i < routeCount; i++) {
-      map.setPaintProperty(forRoute(LAYER_BASE, i), 'line-width', BASE_LINE_WIDTH * scale)
+      map.setPaintProperty(forRoute(LAYER_BASE, i), 'line-width', BASE_LINE_WIDTH * scale * lerp(1, FLYOVER_FLIGHT_HIGHLIGHT.widthScale, highlightOf(i)))
       map.setPaintProperty(forRoute(LAYER_PROGRESS, i), 'line-width', PROGRESS_LINE_WIDTH * scale)
     }
   }
@@ -637,12 +685,13 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     releaseNearPlane()
     lastGroundM = ground
     jumpTo(options)
-    restoreNearPlane = overrideFrameNearPlane((map as unknown as { transform?: unknown; }).transform, fovRad)
+    restoreNearPlane = overrideFrameNearPlane((map as unknown as { transform?: unknown; }).transform, fovRad, farPlaneScale(frame, pose, fovRad, exaggeration))
     const nextAltitudeScale = lineWidthScale(pose.altitudeM, ground)
     if (nextAltitudeScale !== altitudeScale) {
       altitudeScale = nextAltitudeScale
       applyLineWidths()
     }
+    applyUpcoming(frame)
     applyProgress(frame)
     map.redraw()
     // After the redraw, which is what requests the new tiles.
@@ -697,7 +746,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       }
       if (visibilityChanged) {
         for (let i = 0; i < routeCount; i++) {
-          map.setPaintProperty(forRoute(LAYER_BASE, i), 'line-opacity', next.showRemaining ? BASE_LINE_OPACITY : 0)
+          applyBaseOpacity(i)
         }
       }
     },
@@ -815,6 +864,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     },
     groundAt,
     render,
+    isComplete: () => map.loaded() && map.areTilesLoaded(),
     async settle(timeoutMs) {
       // Layers still being set up count as loading.
       await contoursPending

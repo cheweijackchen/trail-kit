@@ -3,10 +3,10 @@
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type Announcements, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useTranslations } from 'next-intl'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useSegmentNames } from '@/hooks/trailStory/useSegmentNames'
+import { getMaxTravelSeconds, getTravelSeconds } from '@/lib/trailStory/segments'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
-import { RenameSegmentModal } from './RenameSegmentModal'
 import { SegmentItem } from './SegmentItem'
 
 interface Props {
@@ -20,8 +20,11 @@ export function SegmentList({ labelledBy, disabled, onRemove }: Props) {
   const t = useTranslations('trail-story.route')
   const segments = useTrailStoryStore.use.segments()
   const names = useSegmentNames(segments)
-  const { moveSegment, renameSegment } = useTrailStoryActions()
-  const [renamingId, setRenamingId] = useState<string | null>(null)
+  const trackColor = useTrailStoryStore.use.trackColor()
+  const durationMs = useTrailStoryStore.use.durationMs()
+  const timelineParts = useTrailStoryStore.use.timelineParts()
+  const { moveSegment, renameSegment, updateSegment } = useTrailStoryActions()
+  const travelSeconds = getTravelSeconds(segments, durationMs, timelineParts)
   /** The place last announced, so picking a segment up is not followed by "moved to where it was". */
   const overRef = useRef<string | number | null>(null)
   const sensors = useSensors(
@@ -30,7 +33,6 @@ export function SegmentList({ labelledBy, disabled, onRemove }: Props) {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
   const indexOf = (id: string | number) => segments.findIndex(segment => segment.id === id)
-  const renamingIndex = renamingId === null ? -1 : indexOf(renamingId)
 
   const describe = (key: 'dragStart' | 'dragOver' | 'dragEnd', activeId: string | number, overId: string | number) => t(key, {
     name: names[indexOf(activeId)] ?? '',
@@ -59,60 +61,46 @@ export function SegmentList({ labelledBy, disabled, onRemove }: Props) {
     }
   }
 
-  function handleSave(name: string) {
-    // Saving the default name unchanged must not freeze it: "Day N" still follows the order.
-    if (renamingIndex >= 0 && name !== names[renamingIndex]) {
-      renameSegment(segments[renamingIndex].id, name)
-    }
-    setRenamingId(null)
-  }
-
   return (
-    <>
-      <DndContext
-        id="trail-story-segments"
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        accessibility={{
-          announcements,
-          screenReaderInstructions: { draggable: t('dragInstructions') },
-        }}
-        onDragEnd={handleDragEnd}
+    <DndContext
+      id="trail-story-segments"
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      accessibility={{
+        announcements,
+        screenReaderInstructions: { draggable: t('dragInstructions') },
+      }}
+      onDragEnd={handleDragEnd}
+    >
+      <SortableContext
+        items={segments.map(segment => segment.id)}
+        strategy={verticalListSortingStrategy}
       >
-        <SortableContext
-          items={segments.map(segment => segment.id)}
-          strategy={verticalListSortingStrategy}
+        <ul
+          aria-labelledby={labelledBy}
+          className="m-0 flex list-none flex-col gap-2 p-0"
         >
-          <ul
-            aria-labelledby={labelledBy}
-            className="m-0 flex list-none flex-col gap-2 p-0"
-          >
-            {segments.map((segment, i) => (
-              <SegmentItem
-                key={segment.id}
-                id={segment.id}
-                number={i + 1}
-                name={names[i]}
-                stats={segment.route.data.stats}
-                isFirst={i === 0}
-                isLast={i === segments.length - 1}
-                disabled={disabled}
-                onRename={() => setRenamingId(segment.id)}
-                onMoveUp={() => moveSegment(segment.id, i - 1)}
-                onMoveDown={() => moveSegment(segment.id, i + 1)}
-                onDelete={() => onRemove(segment.id)}
-              />
-            ))}
-          </ul>
-        </SortableContext>
-      </DndContext>
-      {renamingIndex >= 0 && !disabled && (
-        <RenameSegmentModal
-          name={names[renamingIndex]}
-          onSave={handleSave}
-          onClose={() => setRenamingId(null)}
-        />
-      )}
-    </>
+          {segments.map((segment, i) => (
+            <SegmentItem
+              key={segment.id}
+              segment={segment}
+              number={i + 1}
+              name={names[i]}
+              trackColor={trackColor}
+              effectiveSeconds={travelSeconds[i]}
+              maxSeconds={getMaxTravelSeconds(segments, segment.id, timelineParts)}
+              isFirst={i === 0}
+              isLast={i === segments.length - 1}
+              disabled={disabled}
+              onRename={name => renameSegment(segment.id, name)}
+              onChange={patch => updateSegment(segment.id, patch)}
+              onMoveUp={() => moveSegment(segment.id, i - 1)}
+              onMoveDown={() => moveSegment(segment.id, i + 1)}
+              onDelete={() => onRemove(segment.id)}
+            />
+          ))}
+        </ul>
+      </SortableContext>
+    </DndContext>
   )
 }

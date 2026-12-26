@@ -14,7 +14,7 @@ import {
 interface Params {
   /** The element itself (keep it in state via a callback ref), so a late-mounted canvas is picked up. */
   canvas: HTMLCanvasElement | null;
-  renderer: Pick<VideoFrameRenderer, 'durationMs' | 'drawStage' | 'viewAt'> | null;
+  renderer: Pick<VideoFrameRenderer, 'durationMs' | 'drawStage' | 'isStageComplete' | 'viewAt'> | null;
   /** Template size in pixels. */
   size: { width: number; height: number; } | null;
   /** Where the frame and the map canvas sit on screen. */
@@ -70,6 +70,7 @@ export function useTrailStoryPlayer({ canvas, renderer, size, layout, resetKey, 
     controller.setTarget({
       durationMs: renderer.durationMs,
       viewAt: renderer.viewAt,
+      isComplete: renderer.isStageComplete,
       draw(tMs, { playing, view, adjust }) {
         const current = layoutRef.current
         const stage = current && computeVideoStage(current, {

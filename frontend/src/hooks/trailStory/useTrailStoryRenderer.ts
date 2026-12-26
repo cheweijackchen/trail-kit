@@ -13,7 +13,7 @@ import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
 import type { MapLabelLanguage, VideoFrameRenderer, VideoTemplate } from '@/lib/shareVideo/types'
 import { FRAME_SIZES, getOutputSize } from '@/lib/shareVideo/videoSize'
 import { createIdleStageRenderer } from '@/lib/trailStory/idleStageRenderer'
-import { resolveSegmentsTravelPacing } from '@/lib/trailStory/segments'
+import { resolveSegmentsTravelPacing, type TrailSegment } from '@/lib/trailStory/segments'
 import {
   MARKER_SCALES,
   resolvePartSeconds,
@@ -25,6 +25,14 @@ import {
 } from '@/lib/trailStory/settings'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { useTrailStoryFontsReady } from './useTrailStoryFontsReady'
+
+/** What a segment has of its own, as the video takes it. */
+function segmentStyle({ color, travelSeconds }: TrailSegment) {
+  return {
+    ...(color && { trackColor: resolveShareColor(color) }),
+    ...(travelSeconds !== null && { travelSeconds }),
+  }
+}
 
 /** Typing and slider drags rebuild the renderer only once they settle. */
 export const RENDERER_DEBOUNCE_MS = 200
@@ -120,6 +128,7 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
         id,
         name,
         data: byId.get(id)!.route.data,
+        ...segmentStyle(byId.get(id)!),
       }))
       : undefined
   }, [videoSegmentsKey, current.segments])

@@ -3,15 +3,19 @@ import type { TrailRoute } from '@/lib/routeFile/buildRoute'
 import type { LoadedSegment } from '@/lib/routeFile/loadSegments'
 import { sanitizeRouteName } from '@/lib/routeFile/sanitizeRoute'
 import type { ShareRenderData } from '@/lib/shareImage/types'
+import { FLYOVER_SEGMENT_MIN_SECONDS } from '@/lib/shareVideo/flyover/constants'
 import { getFlyoverDefaultDurationMs } from '@/lib/shareVideo/flyover/flyoverTimeline'
 import { limitStatKeys } from '@/lib/shareVideo/statSelection'
 import { repaceCameraViews } from '@/lib/trailStory/cameraTimeline'
 import {
   addSegments,
+  getMaxTravelSeconds,
   getTrailMinimumDurationMs,
+  hasPickedLength,
   mergeSegmentData,
   moveSegment,
   type TrailSegment,
+  type TrailSegmentStyle,
 } from '@/lib/trailStory/segments'
 import {
   clampCameraPitchDeg,
@@ -58,6 +62,10 @@ export interface TrailStorySlice extends TrailStorySettings {
     moveSegment: (id: string, toIndex: number) => void;
     /** A blank name brings the default one back. */
     renameSegment: (id: string, name: string) => void;
+    /** Color and length of one segment; the video grows when the lengths no longer fit. */
+    updateSegment: (id: string, patch: Partial<TrailSegmentStyle>) => void;
+    /** Every segment is drawn in the color of the video again. */
+    clearSegmentColors: () => void;
     /** Drops every segment and the title they brought; every other setting stays. */
     removeRoute: () => void;
     setActiveStep: (step: TrailStoryStep | null) => void;
@@ -113,10 +121,15 @@ function toSegment({ route, trackName }: LoadedSegment): TrailSegment {
     route,
     ...(trackName && { trackName }),
     customName: null,
+    color: null,
+    travelSeconds: null,
   }
 }
 
-/** The length in effect: the default of the total distance until one was picked, never below the minimum. */
+/**
+ * The length in effect: the default of the total distance until one was picked, never below the minimum, and exactly
+ * that once every segment has a length of its own.
+ */
 function fitDurationMs(
   { durationMs, durationPicked, timelineParts }: Pick<TrailStorySlice, 'durationMs' | 'durationPicked' | 'timelineParts'>,
   segments: readonly TrailSegment[],
@@ -126,7 +139,8 @@ function fitDurationMs(
     return durationMs
   }
   const wanted = durationPicked ? durationMs : getFlyoverDefaultDurationMs(data.stats.distanceKm)
-  return clampDurationMs(Math.max(wanted, getTrailMinimumDurationMs(segments, timelineParts)))
+  const needed = getTrailMinimumDurationMs(segments, timelineParts)
+  return clampDurationMs(hasPickedLength(segments) ? needed : Math.max(wanted, needed))
 }
 
 const REMOVED: Partial<TrailStoryData> = {
@@ -210,6 +224,31 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
           customName: sanitizeRouteName(name) || null,
         }
         : segment)),
+    })),
+    updateSegment: (id, patch) => set((state) => {
+      const { travelSeconds } = patch
+      const style = travelSeconds
+        ? {
+          ...patch,
+          travelSeconds: Math.min(getMaxTravelSeconds(state.segments, id, state.timelineParts), Math.max(FLYOVER_SEGMENT_MIN_SECONDS, travelSeconds)),
+        }
+        : patch
+      const segments = state.segments.map(segment => (segment.id === id
+        ? {
+          ...segment,
+          ...style,
+        }
+        : segment))
+      return {
+        segments,
+        ...(travelSeconds !== undefined && { durationMs: fitDurationMs(state, segments, state.data) }),
+      }
+    }),
+    clearSegmentColors: () => set(state => ({
+      segments: state.segments.map(segment => ({
+        ...segment,
+        color: null,
+      })),
     })),
     removeRoute: () => set(REMOVED),
     setActiveStep: activeStep => set({ activeStep }),

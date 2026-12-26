@@ -104,7 +104,7 @@ export function TrailStoryApp() {
     layout,
     resetKey: data,
     // Without a route there is no video camera, so settings must not move the map back.
-    cameraKey: data ? `${aspect} ${cameraMode} ${cameraDistance} ${cameraPitchDeg} ${travelPacing} ${JSON.stringify(timelineParts)}` : '',
+    cameraKey: data ? `${aspect} ${cameraMode} ${cameraDistance} ${cameraPitchDeg} ${travelPacing} ${JSON.stringify(timelineParts)} ${segments.map(segment => segment.travelSeconds).join()}` : '',
     disabled: making,
   })
 
@@ -138,6 +138,7 @@ export function TrailStoryApp() {
     ? segments.map((segment, i) => ({
       name: interfaceNames[i],
       data: segment.route.data,
+      travelSeconds: segment.travelSeconds ?? undefined,
     }))
     : undefined), [segments, interfaceNames])
 
@@ -395,7 +396,8 @@ export function TrailStoryApp() {
         activateOnKeyboard={false}
         useFsAccessApi={false}
         classNames={{
-          root: 'flex min-h-0 flex-1 flex-col rounded-none! border-0! bg-transparent! p-0! cursor-default!',
+          // While files are dragged over it Mantine recolors the text of the whole page: only the upload areas react here.
+          root: 'group/drop flex min-h-0 flex-1 flex-col rounded-none! border-0! bg-transparent! p-0! cursor-default! text-(--mantine-color-text)!',
           inner: 'flex min-h-0 flex-1 max-lg:flex-col',
         }}
         onDrop={handleDrop}

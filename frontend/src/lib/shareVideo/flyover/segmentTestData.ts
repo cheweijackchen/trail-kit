@@ -56,6 +56,8 @@ export function makeTestVideo(specs: readonly TestSegmentSpec[], options: Partia
       data,
     } as never,
     customName: null,
+    color: null,
+    travelSeconds: null,
   })))
   return {
     data,

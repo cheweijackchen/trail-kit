@@ -22,6 +22,8 @@ function segment(id: string, { start, stats, data, trackName, customName }: Segm
     id,
     trackName,
     customName: customName ?? null,
+    color: null,
+    travelSeconds: null,
     route: {
       name: `file-${id}`,
       ...(start ? { startTimeMs: Date.parse(start) } : {}),

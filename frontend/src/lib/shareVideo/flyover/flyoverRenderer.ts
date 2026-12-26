@@ -25,7 +25,7 @@ import type { FlyoverTrackPoint } from './route'
 import { drawRouteThumbnail } from './routeThumbnail'
 import { createSegmentCamera, preloadStops } from './segmentCamera'
 import { withSegmentNames } from './segmentNameOverlay'
-import { computeSegmentTimeline, segmentExtent } from './segmentTimeline'
+import { computeSegmentTimeline, timedExtent } from './segmentTimeline'
 import { freeViewCamera, isAheadOfCamera, stageVerticalFovRad } from './stageView'
 import { createTravelPacing } from './travelPacing'
 import { TERRAIN_EXAGGERATION } from '../../mapTiles'
@@ -100,7 +100,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     ? computeSegmentTimeline({
       durationMs: options.durationMs,
       parts: options.flyoverParts,
-      segments: routes.map(segmentExtent),
+      segments: (options.segments ?? []).map(timedExtent),
     })
     : null
   const exaggeration = options.terrainExaggeration ?? TERRAIN_EXAGGERATION
@@ -173,6 +173,8 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     ...(timeline && { routes: routeLines }),
   }
 
+  /** One per route. */
+  const trackColors = routes.map((_, i) => (timeline && options.segments?.[i].trackColor) || options.trackColor)
   const colors = {
     track: options.trackColor,
     // The standard map is light, where the white line used over imagery would disappear.
@@ -182,8 +184,13 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     widthScale: options.trackWidthScale ?? 1,
     showRemaining: options.showRemainingRoute ?? true,
   }
-  /** One entry per route when there are several, so that they can differ later; all the same for now. */
-  const perRoute = (color: FlyoverMapColors): FlyoverRouteColors => (timeline ? routes.map(() => color) : color)
+  /** One entry per route when there are several. */
+  const perRoute = (color: FlyoverMapColors): FlyoverRouteColors => (timeline
+    ? trackColors.map(track => ({
+      ...color,
+      track,
+    }))
+    : color)
   const followPitchDeg = options.cameraPitchDeg ?? FLYOVER_PITCH.follow
   // A template that lets the user pick the pitch always gets the sky: far away the horizon shows at the default pitch
   // too, as a black band. Without that setting the picture is left as it was. A flat map has no mountains to hide its
@@ -405,7 +412,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       height: size.height,
       routes: lines,
       background: options.backgroundColors.dark,
-      routeColor: options.trackColor,
+      routeColors: trackColors,
       lineWidth: Math.min(size.width, size.height) * 0.012 * routeStyle.widthScale,
     })
   }
@@ -428,7 +435,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       scale: markerScale,
       headingRad: markerStyle === 'arrow' ? arrowHeading(map.project, frame, frame.camera.bearingDeg) : 0,
       fill: options.markerColor,
-      ring: options.trackColor,
+      ring: trackColors[frame.segment?.index ?? 0],
     })
     ctx.restore()
   }
@@ -570,9 +577,9 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     ctx.lineWidth = THUMBNAIL_LINE_WIDTH * routeStyle.widthScale
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
-    ctx.strokeStyle = options.trackColor
-    ctx.beginPath()
-    for (const line of routeLines) {
+    routeLines.forEach((line, index) => {
+      ctx.strokeStyle = trackColors[index]
+      ctx.beginPath()
       line.forEach(([lng, lat], i) => {
         const p = lngLatToViewPixel(thumbnailView, lng, lat)
         if (i === 0) {
@@ -581,8 +588,8 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
           ctx.lineTo(p.x * toCanvas, p.y * toCanvas)
         }
       })
-    }
-    ctx.stroke()
+      ctx.stroke()
+    })
     ctx.restore()
     const project = (lng: number, lat: number) => {
       const p = lngLatToViewPixel(thumbnailView, lng, lat)
@@ -603,7 +610,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       headingRad: markerStyle === 'arrow' ? arrowHeading(project, camera.frameAt(camera.durationMs), 0) : 0,
       fill: options.markerColor,
       // The dot keeps the context's stroke style, as this thumbnail always has.
-      ring: markerStyle === 'arrow' ? options.trackColor : undefined,
+      ring: markerStyle === 'arrow' ? trackColors[trackColors.length - 1] : undefined,
     })
     ctx.restore()
   }
@@ -718,6 +725,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       }
       return true
     },
+    isStageComplete: () => lease?.handle?.isComplete?.() ?? true,
     subscribeCamera(listener) {
       cameraListeners.add(listener)
       return () => {

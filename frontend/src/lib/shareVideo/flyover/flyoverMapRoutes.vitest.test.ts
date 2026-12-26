@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { FLYOVER_FLIGHT_HIGHLIGHT } from './constants'
 import type { FlyoverFrame } from './flyoverCamera'
 import { buildStyle, createFlyoverMap, type FlyoverMapParams, progressGradient } from './flyoverMap'
 
@@ -131,6 +132,40 @@ describe('several routes on the map', () => {
       ['flyover-route-base-1', 'line-color', 'pink-base'],
       ['flyover-route-progress-1', 'line-gradient', progressGradient(0, 'pink')],
     ])
+    map.dispose()
+  })
+
+  it.each([true, false])('makes the next route stand out during a flight and puts it back (remaining route shown: %s)', async (showRemaining) => {
+    const map = await createFlyoverMap(PARAMS)
+    map.setRouteStyle({
+      widthScale: 1,
+      showRemaining,
+    })
+    const paintOf = (layer: string, name: string) => setPaintProperty.mock.calls.filter(call => call[0] === layer && call[1] === name).at(-1)?.[2] as number
+    const flying = (strength: number) => ({
+      ...frameOf(0, 1),
+      segment: {
+        index: 0,
+        inTransition: true,
+        blackout: 0,
+        upcoming: {
+          index: 1,
+          strength,
+        },
+      },
+    })
+    const plain = showRemaining ? 0.55 : 0
+    const width = paintOf('flyover-route-base-1', 'line-width')
+    map.render(flying(1))
+    expect(paintOf('flyover-route-base-1', 'line-width')).toBeCloseTo(width * FLYOVER_FLIGHT_HIGHLIGHT.widthScale)
+    expect(paintOf('flyover-route-base-1', 'line-opacity')).toBe(FLYOVER_FLIGHT_HIGHLIGHT.opacity)
+    expect(paintOf('flyover-route-base-2', 'line-width')).toBe(width)
+    map.render(flying(0.5))
+    expect(paintOf('flyover-route-base-1', 'line-opacity')).toBeCloseTo((plain + FLYOVER_FLIGHT_HIGHLIGHT.opacity) / 2)
+    // Also when seeking out of the flight.
+    map.render(frameOf(1, 0))
+    expect(paintOf('flyover-route-base-1', 'line-width')).toBe(width)
+    expect(paintOf('flyover-route-base-1', 'line-opacity')).toBe(plain)
     map.dispose()
   })
 

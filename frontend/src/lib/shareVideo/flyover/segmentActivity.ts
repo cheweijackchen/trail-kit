@@ -1,6 +1,6 @@
 import { createOverlaySampler, interpolateElevation, type OverlaySampler, projectTrack } from './flyoverOverlayKit'
 import { getClosingWindow } from './flyoverTimeline'
-import { computeSegmentTimeline, locateOnTimeline, segmentExtent, type SegmentTimeline, type TimelinePosition } from './segmentTimeline'
+import { computeSegmentTimeline, locateOnTimeline, timedExtent, type SegmentTimeline, type TimelinePosition } from './segmentTimeline'
 import { createTravelPacing } from './travelPacing'
 import type { ShareRenderData, TrackTimelinePoint } from '../../shareImage/types'
 import { type ActivitySample, type ActivitySeries, createActivitySeries } from '../activitySeries'
@@ -131,7 +131,7 @@ export function createSegmentActivity({ segments, durationMs, flyoverParts, trav
   const timeline = computeSegmentTimeline({
     durationMs,
     parts: flyoverParts,
-    segments: segments.map(({ data }) => segmentExtent(data)),
+    segments: segments.map(timedExtent),
   })
   const routes = segments.map(({ data }) => prepareRoute(data, travelPacing))
   const before = totalsBefore(routes)

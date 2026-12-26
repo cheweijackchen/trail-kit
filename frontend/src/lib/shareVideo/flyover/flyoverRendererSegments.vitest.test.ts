@@ -180,6 +180,20 @@ describe('flyover renderer with several segments', () => {
     renderer.dispose?.()
   })
 
+  it('draws a segment in its own color, and the others in that of the video', async () => {
+    const segments = makeSegments().map((segment, i) => (i === 1
+      ? {
+        ...segment,
+        trackColor: '#ff0000',
+      }
+      : segment))
+    const { renderer } = setup(segments)
+    await renderer.prepareFrame?.(0)
+    const track = OVERLAY_TEST_OPTIONS.trackColor
+    expect(handle.setColors.mock.lastCall?.[0]).toMatchObject([{ track }, { track: '#ff0000' }, { track }, { track }])
+    renderer.dispose?.()
+  })
+
   it('tells the map and the overlay which segment is shown', async () => {
     const { renderer, timeline } = setup()
     await renderer.prepareFrame?.(0)

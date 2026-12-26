@@ -6,7 +6,7 @@ import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useRef } from 'react'
 import type { ShareRenderData } from '@/lib/shareImage/types'
-import { segmentExtent } from '@/lib/shareVideo/flyover/segmentTimeline'
+import { timedExtent } from '@/lib/shareVideo/flyover/segmentTimeline'
 import type { FlyoverTravelPacing } from '@/lib/shareVideo/types'
 import { computeElevationProfile, computePlaybarSections, computeSegmentProfiles } from '@/lib/trailStory/playbar'
 import { resolvePartSeconds, resolveTrailTravelPacing, type TrailStoryTimelineParts } from '@/lib/trailStory/settings'
@@ -26,6 +26,8 @@ const KEY_DIRECTIONS: Record<string, number> = {
 export interface PlaybarSegment {
   name: string;
   data: ShareRenderData;
+  /** The picked length of its travel. */
+  travelSeconds?: number;
 }
 
 interface Props {
@@ -59,7 +61,7 @@ export function Playbar({
   const sections = useMemo(() => computePlaybarSections(durationMs, {
     compact,
     parts,
-    segments: segments?.map(segment => segmentExtent(segment.data)),
+    segments: segments?.map(timedExtent),
   }), [durationMs, compact, parts, segments])
   /** One per travel block, in order. */
   const profiles = useMemo(() => {
