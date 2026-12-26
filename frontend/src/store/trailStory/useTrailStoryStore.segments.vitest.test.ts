@@ -215,13 +215,18 @@ describe('the style of one segment', () => {
     expect(get().durationMs).toBeGreaterThanOrEqual(68_000)
   })
 
+  it('limits a single segment to two minutes', () => {
+    actions().updateSegment(ids()[0], { travelSeconds: 150 })
+    expect(get().segments[0].travelSeconds).toBe(120)
+  })
+
   it('never lets the lengths exceed the longest video', () => {
     for (const id of ids()) {
       actions().updateSegment(id, { travelSeconds: 60 })
     }
     const total = get().segments.reduce((sum, s) => sum + s.travelSeconds!, 0)
-    expect(get().durationMs).toBe(120_000)
-    expect(total).toBeLessThan(120)
+    expect(get().durationMs).toBe(180_000)
+    expect(total).toBeLessThan(180)
     expect(Math.min(...get().segments.map(s => s.travelSeconds!))).toBeGreaterThanOrEqual(4)
   })
 

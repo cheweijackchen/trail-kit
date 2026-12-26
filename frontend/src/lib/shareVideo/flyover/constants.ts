@@ -48,9 +48,9 @@ export const FLYOVER_CLOSING_REST_SECONDS = 0.5
 /** Video length range (seconds) the user can pick. */
 export const FLYOVER_DURATION_SECONDS = {
   min: 15,
-  max: 120,
+  max: 180,
   step: 1,
-  marks: [15, 30, 60, 90, 120],
+  marks: [15, 60, 120, 180],
 } as const
 
 /** Default length = fixed parts + route distance (km) * this many seconds. Tune this to taste. */
@@ -211,7 +211,7 @@ export const FLYOVER_LINE_REFERENCE_HEIGHT = 1920
 /** Several routes in one video: every segment travels at least this long, the rest is shared by distance. */
 export const FLYOVER_SEGMENT_MIN_SECONDS = 4
 /** Longest travel that can be picked for one segment. */
-export const FLYOVER_SEGMENT_MAX_SECONDS = 60
+export const FLYOVER_SEGMENT_MAX_SECONDS = 120
 
 /** How the camera gets from the end of one segment to the start of the next. */
 export type FlyoverTransitionKind = 'pan' | 'fly' | 'fade'
