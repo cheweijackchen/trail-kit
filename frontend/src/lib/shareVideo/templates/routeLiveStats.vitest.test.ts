@@ -24,6 +24,7 @@ const data: ShareRenderData = {
   stats: {
     distanceKm: 4,
     ascentM: 90,
+    descentM: 90,
     durationSec: 2400,
     maxElevationM: 1080,
     avgHeartRate: 95,
@@ -57,6 +58,7 @@ const options: ShareVideoOptions = {
   labels: {
     distance: 'Distance',
     ascent: 'Ascent',
+    descent: 'Ascent-down',
     time: 'Time',
     avgPace: 'Avg pace',
     avgSpeed: 'Avg speed',

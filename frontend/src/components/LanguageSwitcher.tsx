@@ -1,10 +1,9 @@
 'use client'
 
-import { Button, Menu } from '@mantine/core'
+import { ActionIcon, Menu } from '@mantine/core'
 import { IconWorld } from '@tabler/icons-react'
-import { useLocale } from 'next-intl'
-import { useState, useEffect } from 'react'
-import { usePathname, useRouter } from '@/i18n/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { useSwitchLocale } from '@/hooks/useSwitchLocale'
 import { LOCALES, type Locale } from '@/i18n/routing'
 
 const LOCALE_LABELS: Record<Locale, string> = {
@@ -12,39 +11,25 @@ const LOCALE_LABELS: Record<Locale, string> = {
   'zh-TW': '中文（繁體）',
 }
 
-const LOCALE_STORAGE_KEY = 'locale'
-
 export function LanguageSwitcher() {
+  const t = useTranslations('landing')
   const locale = useLocale() as Locale
-  const router = useRouter()
-  const pathname = usePathname()
-  const [pendingLocale, setPendingLocale] = useState<Locale | null>(null)
-
-  useEffect(() => {
-    if (pendingLocale === null) {
-      return
-    }
-    localStorage.setItem(LOCALE_STORAGE_KEY, pendingLocale)
-    document.cookie = `NEXT_LOCALE=${pendingLocale}; path=/; max-age=${60 * 60 * 24 * 7}`
-  }, [pendingLocale])
-
-  function switchLocale(target: Locale) {
-    setPendingLocale(target)
-    router.push(pathname, { locale: target })
-  }
+  const switchLocale = useSwitchLocale()
 
   return (
     <Menu>
       <Menu.Target>
-        <Button
+        <ActionIcon
           variant="subtle"
           color="bright"
-          leftSection={<IconWorld size={16} />}
-          size="sm"
-          className="light-hover-effect"
+          size={44}
+          aria-label={t('header.language')}
         >
-          {LOCALE_LABELS[locale]}
-        </Button>
+          <IconWorld
+            size={22}
+            stroke={1.8}
+          />
+        </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
         {LOCALES.map(loc => (

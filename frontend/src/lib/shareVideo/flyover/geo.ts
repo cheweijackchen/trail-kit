@@ -96,3 +96,11 @@ export function bearingToOffset(bearingDeg: number, distanceM: number): { east: 
     north: Math.cos(bearingDeg * DEG) * distanceM,
   }
 }
+
+/** Great-circle distance in meters. */
+export function distanceBetweenM(a: { lat: number; lng: number; }, b: { lat: number; lng: number; }): number {
+  const sinLat = Math.sin(((b.lat - a.lat) * DEG) / 2)
+  const sinLng = Math.sin(((b.lng - a.lng) * DEG) / 2)
+  const h = (sinLat * sinLat) + (Math.cos(a.lat * DEG) * Math.cos(b.lat * DEG) * sinLng * sinLng)
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)))
+}

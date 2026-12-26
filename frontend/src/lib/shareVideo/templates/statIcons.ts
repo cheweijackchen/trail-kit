@@ -17,6 +17,7 @@ export const STAT_ICON_NAMES: Record<ShareStatKey, string> = {
   avgHeartRate: 'heartbeat',
   maxElevation: 'mountain',
   ascent: 'trending-up',
+  descent: 'trending-down',
 }
 
 export const STAT_ICON_PATHS: Record<ShareStatKey, readonly string[]> = {
@@ -64,6 +65,11 @@ export const STAT_ICON_PATHS: Record<ShareStatKey, readonly string[]> = {
   ascent: [
     'M3 17l6 -6l4 4l8 -8',
     'M14 7l7 0l0 7',
+  ],
+  // trending-down
+  descent: [
+    'M3 7l6 6l4 -4l8 8',
+    'M21 10l0 7l-7 0',
   ],
 }
 

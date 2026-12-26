@@ -119,6 +119,19 @@ export function createElevationSampler(
   }
 }
 
+/** One lookup over several areas: the first sampler that knows a place answers. */
+export function combineSamplers(samplers: readonly ElevationSampler[]): ElevationSampler {
+  return (lng, lat) => {
+    for (const sampler of samplers) {
+      const meters = sampler(lng, lat)
+      if (meters !== null) {
+        return meters
+      }
+    }
+    return null
+  }
+}
+
 export interface LoadedElevation {
   sampler: ElevationSampler;
   zoom: number;
@@ -158,7 +171,10 @@ async function loadTile(zoom: number, x: number, y: number): Promise<Float32Arra
  * Fetches the terrain around the track (the same Terrarium tiles the map uses) and returns a sampler.
  * All-or-nothing: a missing tile would make the camera depend on where the data happens to be, so any failure rejects.
  */
-export async function loadElevationSampler(points: readonly { lat: number; lng: number; }[]): Promise<LoadedElevation> {
+export async function loadElevationSampler(
+  points: readonly { lat: number; lng: number; }[],
+  exaggeration = TERRAIN_EXAGGERATION,
+): Promise<LoadedElevation> {
   const range = chooseDemZoom(boundsAround(points, FLYOVER_DEM_MARGIN_M))
   const jobs: Promise<[string, Float32Array]>[] = []
   for (let y = range.y0; y <= range.y1; y++) {
@@ -168,7 +184,7 @@ export async function loadElevationSampler(points: readonly { lat: number; lng: 
   }
   const tiles = new Map(await Promise.all(jobs))
   return {
-    sampler: createElevationSampler(tiles, range.zoom),
+    sampler: createElevationSampler(tiles, range.zoom, exaggeration),
     zoom: range.zoom,
     tileCount: tiles.size,
   }

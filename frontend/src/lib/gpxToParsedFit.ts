@@ -75,7 +75,11 @@ function findExtensionNumber(extensions: Extensions | null | undefined, name: st
   return undefined
 }
 
-function collectPoints(gpx: ParsedGPX): Point[] {
+function collectPoints(gpx: ParsedGPX, trackIndex?: number): Point[] {
+  if (trackIndex !== undefined) {
+    return gpx.tracks[trackIndex]?.points ?? []
+  }
+
   const trackPoints = gpx.tracks.flatMap(track => track.points)
   if (trackPoints.length > 0) {
     return trackPoints
@@ -119,9 +123,10 @@ function validTime(point: Point): Date | undefined {
  * Convert a parsed GPX file into the `ParsedFit` shape consumed by the FIT File Viewer.
  * Units follow the FitParser config: km, km/h, seconds (see constants/fitData.ts).
  * Fields that cannot be derived (e.g. time-based values for a route file) are left undefined.
+ * With `trackIndex` only that `trk` is converted (no fallback to routes or waypoints).
  */
-export function gpxToParsedFit(gpx: ParsedGPX): ParsedFit {
-  const points = collectPoints(gpx).filter(isValidCoordinate)
+export function gpxToParsedFit(gpx: ParsedGPX, trackIndex?: number): ParsedFit {
+  const points = collectPoints(gpx, trackIndex).filter(isValidCoordinate)
   if (points.length === 0) {
     throw new GpxNoPointsError()
   }

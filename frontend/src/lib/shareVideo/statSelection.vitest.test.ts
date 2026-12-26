@@ -6,6 +6,7 @@ function stats(overrides: Partial<ShareStats> = {}): ShareStats {
   return {
     distanceKm: 10,
     ascentM: 100,
+    descentM: null,
     durationSec: 3600,
     maxElevationM: 500,
     avgHeartRate: 140,
@@ -38,6 +39,25 @@ describe('isHikingActivity', () => {
   })
 })
 
+describe('descent', () => {
+  it('is offered right after ascent when known, including a measured 0', () => {
+    const keys = getAvailableStatKeys(stats({ descentM: 0 }))
+    expect(keys.indexOf('descent')).toBe(keys.indexOf('ascent') + 1)
+  })
+
+  it('is hidden without a value', () => {
+    expect(getAvailableStatKeys(stats({ descentM: null }))).not.toContain('descent')
+  })
+
+  it('is not selected by default', () => {
+    expect(getDefaultStatKeys(stats({
+      ascentM: 900,
+      descentM: 900 
+    }))).not.toContain('descent')
+    expect(getDefaultStatKeys(stats({ descentM: 100 }))).not.toContain('descent')
+  })
+})
+
 describe('getDefaultStatKeys', () => {
   it('hiking: distance, ascent, duration', () => {
     expect(getDefaultStatKeys(stats({ ascentM: 900 }))).toEqual(['distance', 'ascent', 'duration'])
@@ -56,7 +76,7 @@ describe('getDefaultStatKeys', () => {
       distanceKm: 0,
       durationSec: 0,
       avgPaceSecPerKm: null,
-      ascentM: 0 
+      ascentM: null 
     })
     expect(getDefaultStatKeys(only)).toEqual(['speed', 'avgHeartRate', 'maxElevation'])
   })
@@ -65,7 +85,7 @@ describe('getDefaultStatKeys', () => {
     const none = stats({
       distanceKm: 0,
       durationSec: 0,
-      ascentM: 0,
+      ascentM: null,
       avgPaceSecPerKm: null,
       avgSpeedKmh: null,
       avgHeartRate: null,
@@ -83,12 +103,16 @@ describe('getDefaultStatKeys', () => {
 describe('getAvailableStatKeys', () => {
   it('lists only keys with values', () => {
     expect(getAvailableStatKeys(stats({
-      ascentM: 0,
+      ascentM: null,
       avgHeartRate: null,
       avgSpeedKmh: null,
       maxElevationM: null 
     })))
       .toEqual(['distance', 'duration', 'pace'])
+  })
+
+  it('offers a measured 0 m ascent', () => {
+    expect(getAvailableStatKeys(stats({ ascentM: 0 }))).toContain('ascent')
   })
 })
 

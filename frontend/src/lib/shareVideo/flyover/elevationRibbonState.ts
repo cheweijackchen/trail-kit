@@ -1,5 +1,7 @@
-import { createOverlaySampler, interpolateElevation } from './flyoverOverlayKit'
+import { interpolateElevation } from './flyoverOverlayKit'
+import { createVideoSampler } from './segmentActivity'
 import type { ElevationSample, ShareRenderData } from '../../shareImage/types'
+import type { ShareVideoOptions } from '../types'
 
 export interface RibbonReading {
   /** Distance walked at this point of the flight, km (clamped to the total). */
@@ -21,23 +23,31 @@ export function ribbonTotalKm(data: ShareRenderData): number {
 }
 
 /** Reads walked distance, altitude and elapsed time at a route progress; falls back to progress × total without a timeline. */
-export function createRibbonReader(data: ShareRenderData, durationMs: number) {
-  const sampler = createOverlaySampler(data, durationMs)
+export function createRibbonReader(
+  data: ShareRenderData,
+  durationMs: number,
+  timing?: Pick<ShareVideoOptions, 'flyoverParts' | 'travelPacing' | 'segments'>,
+) {
+  const sampler = createVideoSampler(data, durationMs, timing)
   const totalKm = ribbonTotalKm(data)
   const samples: readonly ElevationSample[] = data.elevationSamples
   const { durationSec } = data.stats
   return {
     totalKm,
-    /** Video time at which the walk ends and the outro starts. */
+    activity: sampler.activity,
+    /** Video time at which the walk ends. */
     travelEndMs: sampler.segments.travelEnd,
-    readAt(progress: number): RibbonReading {
+    /** When the live values turn into the closing ones. */
+    closing: sampler.closing,
+    readAt(progress: number, tMs?: number): RibbonReading {
       const p = Math.min(1, Math.max(0, progress))
-      const sample = sampler.sampleAt(p)
+      const sample = sampler.sampleAt(p, tMs)
       const walkedKm = Math.min(totalKm, Math.max(0, sample ? sample.distanceKm : p * totalKm))
       return {
         walkedKm,
-        elevationM: sample?.altitudeM ?? interpolateElevation(samples, walkedKm),
-        elapsedSec: sample ? sample.elapsedSec : (durationSec > 0 ? p * durationSec : null),
+        // Several segments: the current one's altitude or nothing, never one read off their joined profiles.
+        elevationM: sampler.activity ? sample?.altitudeM ?? null : sample?.altitudeM ?? interpolateElevation(samples, walkedKm),
+        elapsedSec: durationSec > 0 ? (sample?.elapsedSec ?? (p * durationSec)) : null,
       }
     },
   }

@@ -9,6 +9,7 @@ import type { ShareStatKey } from '@/lib/shareVideo/types'
 const LABEL_KEYS: Record<ShareStatKey, keyof ShareLabels> = {
   distance: 'distance',
   ascent: 'ascent',
+  descent: 'descent',
   duration: 'time',
   pace: 'avgPace',
   speed: 'avgSpeed',

@@ -82,16 +82,28 @@ function instantItem(input: LiveStatInput, sample: ActivitySample, started: bool
         ...item,
         value: formatShareMeters(sample.ascentM) 
       }
+    case 'descent':
+      return {
+        ...item,
+        value: formatShareMeters(sample.descentM) 
+      }
     case 'duration':
       return {
         ...item,
         value: formatShareDuration(sample.elapsedSec) 
       }
     case 'maxElevation':
-      return sample.maxElevationM === null ? item : {
-        ...item,
-        value: formatShareMeters(sample.maxElevationM) 
+      if (sample.maxElevationM !== null) {
+        return {
+          ...item,
+          value: formatShareMeters(sample.maxElevationM) 
+        }
       }
+      return sample.maxElevationUnknown ? {
+        ...item,
+        value: NO_VALUE,
+        unit: undefined 
+      } : item
     case 'pace': {
       const pace = started ? sample.paceSecPerKm : null
       return {

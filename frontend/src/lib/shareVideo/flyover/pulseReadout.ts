@@ -37,6 +37,8 @@ export function buildPulseReadout(
   sample: ActivitySample | null,
   finished: boolean,
   heartView: boolean,
+  /** While flying, show only the live reading: no average in its place (several segments). */
+  liveOnly = false,
 ): PulseReadout {
   if (!heartView) {
     const pace = finished ? data.stats.avgPaceSecPerKm : sample?.paceSecPerKm ?? null
@@ -54,7 +56,7 @@ export function buildPulseReadout(
   }
   const average = roundedHeartRate(data.stats.avgHeartRate)
   const live = roundedHeartRate(sample?.heartRate)
-  const shown = finished ? average ?? live : live ?? average
+  const shown = finished ? average ?? live : (liveOnly ? live : live ?? average)
   return {
     value: shown === null ? NO_PULSE_VALUE : String(shown),
     unit: shown === null ? '' : 'bpm',

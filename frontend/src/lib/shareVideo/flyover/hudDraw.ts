@@ -103,7 +103,7 @@ function drawCompass({ ctx, layout, bearingDeg, options, frameWidth }: HudDrawPa
 }
 
 function drawAltitudeTape({ ctx, layout, readings, options, frameWidth }: HudDrawParams, alpha: number) {
-  if (readings.altitudeM === null) {
+  if (readings.altitudeM === null && !readings.holdAltitude) {
     return
   }
   const { tape, readout, pxPerMeter, stepM, labelEvery } = layout.altitude
@@ -130,7 +130,8 @@ function drawAltitudeTape({ ctx, layout, readings, options, frameWidth }: HudDra
   ctx.lineWidth = 1.2 * unit
   ctx.textAlign = 'left'
   setFont(ctx, 500, AUX_FONT * unit, options.fonts.numeric)
-  for (const tick of altitudeTicks(readings.altitudeM, (tape.height / 2) / pxPerMeter, stepM, labelEvery)) {
+  const ticks = readings.altitudeM === null ? [] : altitudeTicks(readings.altitudeM, (tape.height / 2) / pxPerMeter, stepM, labelEvery)
+  for (const tick of ticks) {
     const y = centerY - (tick.offsetM * pxPerMeter)
     if (Math.abs(y - centerY) < (readout.height / 2) + (TAPE_READOUT_CLEARANCE * unit)) {
       continue
@@ -166,16 +167,20 @@ function drawAltitudeTape({ ctx, layout, readings, options, frameWidth }: HudDra
   ctx.fillStyle = accent
   ctx.textAlign = 'left'
   setFont(ctx, 700, 15 * unit, options.fonts.numeric)
-  fillFixedTextRight(ctx, String(Math.round(readings.altitudeM)), readout.x + (52 * unit), readout.y + (readout.height * 0.66))
+  const altitudeText = readings.altitudeM === null ? '--' : String(Math.round(readings.altitudeM))
+  fillFixedTextRight(ctx, altitudeText, readout.x + (52 * unit), readout.y + (readout.height * 0.66))
   ctx.restore()
 }
 
 function drawDistanceBar({ ctx, layout, readings, options, frameWidth }: HudDrawParams, alpha: number) {
+  if (readings.totalKm <= 0) {
+    return
+  }
   const { bar, unitLabelBaseline } = layout.distance
   const { unit } = layout
   const accent = options.trackColor
   const white = overlayTextColor(options)
-  const share = readings.totalKm > 0 ? Math.max(0, Math.min(1, readings.distanceKm / readings.totalKm)) : 0
+  const share = Math.max(0, Math.min(1, readings.distanceKm / readings.totalKm))
   const fillHeight = bar.height * share
   const fillTop = bar.y + bar.height - fillHeight
   ctx.save()
@@ -276,26 +281,31 @@ function drawReadouts({ ctx, layout, readings, options, frameWidth }: HudDrawPar
   ctx.save()
   applyTextShadow(ctx, options, frameWidth)
   ctx.textAlign = 'left'
-  readings.cells.forEach((cell, i) => {
+  readings.cells.forEach((layers, i) => {
     const rect = cells[i]
     const left = rect.x + (10 * unit)
-    ctx.fillStyle = accent
-    setFont(ctx, 500, AUX_FONT * unit, options.fonts.text)
-    ctx.fillText(truncateText(cell.label, rect.width - (20 * unit), value => ctx.measureText(value).width), left, rect.y + (18 * unit))
-    ctx.fillStyle = white
-    setFont(ctx, 700, 15 * unit, options.fonts.numeric)
-    const baseline = rect.y + (40 * unit)
-    const valueWidth = measureFixedText(ctx, cell.value)
-    if (/\d/.test(cell.value)) {
-      fillFixedTextRight(ctx, cell.value, left + valueWidth, baseline)
-    } else {
-      ctx.fillText(cell.value, left, baseline)
-    }
-    if (cell.unit) {
-      setFont(ctx, 500, AUX_FONT * unit, options.fonts.numeric)
+    for (const { item, alpha: layerAlpha } of layers) {
       ctx.save()
-      ctx.globalAlpha *= DIM_TEXT_ALPHA
-      ctx.fillText(` ${cell.unit}`, left + valueWidth, baseline)
+      ctx.globalAlpha *= layerAlpha
+      ctx.fillStyle = accent
+      setFont(ctx, 500, AUX_FONT * unit, options.fonts.text)
+      ctx.fillText(truncateText(item.label, rect.width - (20 * unit), value => ctx.measureText(value).width), left, rect.y + (18 * unit))
+      ctx.fillStyle = white
+      setFont(ctx, 700, 15 * unit, options.fonts.numeric)
+      const baseline = rect.y + (40 * unit)
+      const valueWidth = measureFixedText(ctx, item.value)
+      if (/\d/.test(item.value)) {
+        fillFixedTextRight(ctx, item.value, left + valueWidth, baseline)
+      } else {
+        ctx.fillText(item.value, left, baseline)
+      }
+      if (item.unit) {
+        setFont(ctx, 500, AUX_FONT * unit, options.fonts.numeric)
+        ctx.save()
+        ctx.globalAlpha *= DIM_TEXT_ALPHA
+        ctx.fillText(` ${item.unit}`, left + valueWidth, baseline)
+        ctx.restore()
+      }
       ctx.restore()
     }
   })

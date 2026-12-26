@@ -9,10 +9,12 @@
     },
     "header": {
       "brand": "TrailKit",
-      "tools": "工具",
+      "groups": {
+        "plan": "規劃",
+        "track": "紀錄",
+        "share": "分享"
+      },
       "about": "關於",
-      "blog": "部落格",
-      "community": "社群",
       "getStarted": "立即開始",
       "navigation": "導覽",
       "language": "語言",
@@ -22,7 +24,6 @@
         "dark": "深色"
       },
       "toolsDropdown": {
-        "title": "工具",
         "fitFileViewer": {
           "title": "FIT 檔案檢視器",
           "description": "分析你的 Garmin FIT 活動檔案"
@@ -38,6 +39,14 @@
         "trailMap": {
           "title": "登山地圖",
           "description": "在互動式地圖上檢視並探索你的 GPX 軌跡"
+        },
+        "trailStory": {
+          "title": "山行映像",
+          "description": "把路線做成 3D 動畫影片"
+        },
+        "trailRecap": {
+          "title": "足跡回顧",
+          "description": "把路線做成可分享的圖片或影片"
         }
       }
     },
@@ -63,6 +72,12 @@
           "title": "3D 路線地圖",
           "description": "在互動式 3D 地圖上視覺化你的登山路線，支援地形、衛星影像、等高線與軌跡動畫播放。",
           "linkText": "開啟路線地圖"
+        },
+        "trail-story": {
+          "badgeText": "影片",
+          "title": "山行映像",
+          "description": "把走過的路線做成 3D 飛越影片，加上數據與喜歡的樣式，再輸出成 MP4。",
+          "linkText": "開啟山行映像"
         }
       }
     },
@@ -72,7 +87,7 @@
       "description": "從出發前的路線規劃，到下山後的數據回顧，登山所需都在這裡。",
       "stats": {
         "tools": {
-          "value": "4 種",
+          "value": "5 種",
           "label": "核心工具一站整合"
         },
         "peaks": {
@@ -99,7 +114,8 @@
             "peaksTracker": "百岳登頂紀錄",
             "fitFileViewer": "FIT 檔案檢視器",
             "interactiveDemo": "互動示範",
-            "gpxConverter": "GPX 轉換器"
+            "trailStory": "山行映像",
+            "trailRecap": "足跡回顧"
           }
         },
         "resources": {
@@ -127,29 +143,6 @@
       "description": "規劃你的下一次登山冒險——整理路線、追蹤進度、與夥伴分享每一條山徑。",
       "ctaPrimary": "開始探險",
       "ctaSecondary": "查看示範"
-    },
-    "coming-soon": {
-      "badge": "即將推出",
-      "title": "更多工具陸續上線",
-      "description": "我們正在打造更多工具，讓每一次登山體驗更完整。",
-      "cards": {
-        "trail-planner": {
-          "title": "路線規劃器",
-          "description": "規劃路線、估算時間，出發前與朋友分享行程。"
-        },
-        "elevation-analyzer": {
-          "title": "海拔分析器",
-          "description": "詳細的爬升/下降圖表，附帶坡度分析，評估路線難度。"
-        },
-        "weather-overlay": {
-          "title": "天氣疊加層",
-          "description": "將歷史天氣資料疊加在登山時間軸與 GPS 軌跡上。"
-        },
-        "gpx-converter": {
-          "title": "GPX 轉換器",
-          "description": "在 FIT、GPX、KML 格式之間轉換，輕鬆合併或分割軌跡檔案。"
-        }
-      }
     }
   },
   "hiking-trail-planner": {
@@ -202,7 +195,8 @@
     },
     "yourTrips": {
       "heading": "你的旅程",
-      "newTrip": "新旅程"
+      "newTrip": "新旅程",
+      "empty": "還沒有旅程，點「新旅程」開始規劃第一趟。"
     },
     "tripCard": {
       "days": "{count} 天",
@@ -213,6 +207,11 @@
       }
     },
     "planDetail": {
+      "loading": "正在載入行程",
+      "loadError": {
+        "title": "無法讀取行程資料",
+        "description": "已儲存的資料沒有被更動，請重新整理頁面再試一次。"
+      },
       "myTrips": "我的旅程",
       "edit": "編輯",
       "cancelEdit": "取消編輯",
@@ -358,12 +357,12 @@
     "upload": {
       "parsingError": "解析錯誤",
       "instruction": "上傳您的 .fit 或 .gpx 檔案",
-      "hint": "拖曳檔案至此或點擊選取，每個檔案不得超過 5MB。支援 Garmin FIT 與 GPX 檔案；沒有時間資料的 GPX（例如事先規劃的路線）只會顯示檔案內有的資料。",
+      "hint": "拖曳檔案至此或點擊選取，每個檔案不得超過 {maxSize}MB。支援 Garmin FIT 與 GPX 檔案；沒有時間資料的 GPX（例如事先規劃的路線）只會顯示檔案內有的資料。",
       "unsupportedFormat": "僅支援 .fit 與 .gpx 檔案。",
       "gpxNoPoints": "此 GPX 檔案中沒有軌跡點資料。",
       "gpxInvalid": "無法讀取此 GPX 檔案。",
       "rejectedTitle": "檔案不符合規定",
-      "rejectedMessage": "請選擇不超過 5MB 的 .fit 或 .gpx 檔案。"
+      "rejectedMessage": "請選擇不超過 {maxSize}MB 的 .fit 或 .gpx 檔案。"
     },
     "altitude": {
       "title": "海拔"
@@ -430,9 +429,26 @@
         "light": "淺色",
         "checker": "透明"
       },
+      "backdropHint": "只影響預覽，下載的圖片仍是透明背景。",
+      "background": {
+        "label": "背景",
+        "options": {
+          "transparent": "透明",
+          "light": "淺色",
+          "dark": "深色",
+          "photo": "照片"
+        },
+        "loading": "正在讀取照片",
+        "replace": "更換",
+        "zoom": "縮放",
+        "blur": "模糊",
+        "reset": "重設",
+        "dragHint": "拖曳移動照片，雙指或滾輪縮放。"
+      },
       "labels": {
         "distance": "距離",
         "ascent": "總爬升",
+        "descent": "總下降",
         "time": "時間",
         "avgPace": "平均配速",
         "avgSpeed": "平均速度",
@@ -446,6 +462,7 @@
       "download": "下載 PNG",
       "systemShare": "分享",
       "hint": "圖片為透明背景，可疊在你的照片上使用。",
+      "hintPhoto": "下載的圖片會包含背景照片。",
       "noData": "此檔案沒有 GPS 軌跡或海拔資料，無法產生分享圖。",
       "errors": {
         "renderFailed": "圖片產生失敗，請稍後再試。",
@@ -505,12 +522,6 @@
         "stats": "顯示的數據（最多 {max} 項）",
         "duration": "影片長度",
         "durationValue": "{seconds} 秒",
-        "background": "背景",
-        "backgrounds": {
-          "light": "淺色",
-          "dark": "深色",
-          "image": "照片"
-        },
         "trackPosition": "軌跡位置",
         "play": "播放預覽",
         "pause": "暫停預覽",
@@ -548,12 +559,6 @@
           "reset": "重設",
           "unit": "單位：影片畫面像素（1080 × 1920）"
         },
-        "image": "背景照片",
-        "chooseImage": "選擇照片",
-        "replaceImage": "更換照片",
-        "zoom": "縮放",
-        "resetImage": "重設",
-        "dragHint": "拖曳移動照片，雙指或滾輪縮放。",
         "hint": "影片會在瀏覽器內逐格產生，需要幾秒鐘；建立後若更改任何設定，需要重新建立。",
         "create": "建立影片",
         "creating": "正在建立影片",
@@ -564,27 +569,597 @@
           "imageFailed": "無法載入這張照片，請選擇其他圖片。"
         }
       }
-    },
-    "sourceGuide": {
-      "prompt": "不知道怎麼取得檔案？",
-      "garmin-connect": {
-        "buttonLabel": "Garmin Connect",
-        "title": "從 Garmin Connect 匯出 FIT 檔",
-        "imageAlt": "Garmin Connect 活動頁面截圖，顯示齒輪選單中的「匯出檔案」選項",
-        "steps": {
-          "1": "用瀏覽器開啟 Garmin Connect 網頁版（connect.garmin.com）並登入。Garmin Connect App 沒有匯出功能。",
-          "2": "打開要查看的活動頁面。",
-          "3": "點活動標題下方的齒輪圖示，選「匯出檔案」。",
-          "4": "下載的會是 .zip 壓縮檔，解壓縮後取出裡面的 .fit 檔（手機可以在「檔案」App 點開 zip 來解壓縮）。",
-          "5": "把 .fit 檔拖進上方上傳區，或點上傳區選擇檔案。"
-        },
-        "tip": "選單裡的「匯出 GPX 檔案」也能上傳，但 FIT 檔的資料最完整，建議優先選「匯出檔案」。"
-      }
+    }
+  },
+  "file-source-guide": {
+    "prompt": "不知道怎麼取得檔案？",
+    "garmin-connect": {
+      "buttonLabel": "Garmin Connect",
+      "title": "從 Garmin Connect 匯出 FIT 檔",
+      "imageAlt": "Garmin Connect 活動頁面截圖，顯示齒輪選單中的「匯出檔案」選項",
+      "steps": {
+        "1": "用瀏覽器開啟 Garmin Connect 網頁版（connect.garmin.com）並登入。Garmin Connect App 沒有匯出功能。",
+        "2": "打開要查看的活動頁面。",
+        "3": "點活動標題下方的齒輪圖示，選「匯出檔案」。",
+        "4": "下載的會是 .zip 壓縮檔，解壓縮後取出裡面的 .fit 檔（手機可以在「檔案」App 點開 zip 來解壓縮）。",
+        "5": "把 .fit 檔拖進上傳區，或在上傳區選擇檔案。"
+      },
+      "tip": "選單裡的「匯出 GPX 檔案」也能上傳，但 FIT 檔的資料最完整，建議優先選「匯出檔案」。"
     }
   },
   "not-found": {
     "title": "這裡沒有東西",
     "description": "你嘗試開啟的頁面不存在。可能是網址輸入錯誤，或頁面已移至其他位置。如果你認為這是錯誤，請聯絡客服。",
     "back": "回到首頁"
+  },
+  "share-labels": {
+    "useInterfaceLanguage": "使用目前語言顯示標籤"
+  },
+  "trail-story": {
+    "title": "山行映像",
+    "description": "把走過的路線做成 3D 動畫影片並輸出 MP4。",
+    "stepsLabel": "製作步驟",
+    "panelLabel": "設定面板",
+    "closePanel": "關閉設定面板",
+    "next": "下一步",
+    "stepperItem": "前往{step}",
+    "seconds": "{value} 秒",
+    "header": {
+      "menu": "主選單",
+      "language": "語言",
+      "colorScheme": "切換深淺色",
+      "info": "操作說明與資訊"
+    },
+    "drawer": {
+      "home": "首頁",
+      "close": "關閉選單"
+    },
+    "leave": {
+      "title": "要離開這個頁面嗎？",
+      "text": "影片還在製作中，現在離開會失去目前的進度。",
+      "stay": "繼續製作",
+      "confirm": "離開"
+    },
+    "steps": {
+      "route": {
+        "name": "路線",
+        "description": "上傳要做成影片的路線檔",
+        "tip": "上傳 FIT 或 GPX 檔後，地圖會自動移到路線範圍。換檔案時，其他步驟的設定會保留。"
+      },
+      "time": {
+        "name": "時間軸",
+        "description": "決定影片長度與段落",
+        "tip": "長路線建議拉長影片，地形變化才看得清楚。行進以外的段落可以調整或關閉，剩下的時間都留給行進。"
+      },
+      "style": {
+        "name": "樣式",
+        "description": "選擇模板，調整畫面上的元素",
+        "tip": "先選模板，再打開下方項目微調路線、標記、字體與統計資訊。"
+      },
+      "map": {
+        "name": "地圖",
+        "description": "底圖、地形與標記",
+        "tip": "衛星影像看得到地貌，標準地圖看得到道路與地名。開啟山峰標記、地名或等高線，看得出路線周圍有什麼。"
+      },
+      "camera": {
+        "name": "鏡頭",
+        "description": "決定鏡頭怎麼跟著路線移動",
+        "tip": "自動會沿路線跟拍，遇到山稜遮擋時抬高鏡頭。想看清路線形狀，改用俯視跟隨。"
+      },
+      "media": {
+        "name": "媒體",
+        "description": "在路線上加入照片、影片或標註",
+        "tip": "加入照片與影片的功能即將推出。"
+      },
+      "export": {
+        "name": "製作輸出",
+        "description": "確認規格並製作影片",
+        "tip": "製作期間請保持頁面開啟。完成後可以下載，或直接分享。"
+      }
+    },
+    "sections": {
+      "intro": "開場",
+      "travel": "行進",
+      "outro": "結尾",
+      "flat": "轉 2D",
+      "hold": "停留",
+      "ending": "收尾"
+    },
+    "route": {
+      "upload": "上傳路線檔",
+      "uploadHint": "FIT / GPX，每檔 {maxSize}MB 以內，可多選，拖放或點擊選擇",
+      "useDemo": "使用示範路線",
+      "demoName": "Formosa Trail 40k",
+      "privacy": "路線檔只在你的瀏覽器裡讀取，不會上傳到伺服器。",
+      "loaded": "已載入的路線",
+      "remove": "刪除路線 {name}",
+      "highest": "最高 {elevation} m",
+      "profileLabel": "海拔剖面",
+      "errors": {
+        "unsupported-format": "不支援這種檔案格式，請選擇 FIT 或 GPX 檔。",
+        "too-large": "檔案太大，請選擇不超過 {maxSize}MB 的檔案。",
+        "too-many-points": "這個 GPX 的軌跡點太多，上限是 {maxPoints, number} 個點。",
+        "parse-failed": "讀不到這個檔案，可能已經損毀。",
+        "no-track": "這個檔案沒有可以做成動畫的 GPS 軌跡。"
+      },
+      "fileError": "{name}：{reason}",
+      "skipped": "最多 {max} 段，有 {count} 段沒有加入。",
+      "segments": "段落（{count}/{max}）",
+      "day": "第 {day} 天",
+      "dragHandle": "拖曳排序：{name}",
+      "more": "{name} 的更多選項",
+      "moveUp": "上移",
+      "moveDown": "下移",
+      "delete": "刪除",
+      "renameTitle": "段落名稱",
+      "renameHint": "清空會恢復預設名稱。",
+      "dragRole": "可排序的段落",
+      "dragInstructions": "按空白鍵或 Enter 拿起段落，用上下鍵移動，再按一次放下，按 Esc 取消。",
+      "dragStart": "已拿起 {name}，目前在第 {position} 段，共 {count} 段。",
+      "dragOver": "{name} 移到第 {position} 段，共 {count} 段。",
+      "dragEnd": "{name} 已放在第 {position} 段，共 {count} 段。",
+      "dragCancel": "已取消移動 {name}。",
+      "followTrack": "跟隨全片",
+      "travelSeconds": "段落秒數",
+      "autoSeconds": "自動，{value}",
+      "useAutoSeconds": "改回自動",
+      "secondsShared": "其他自動段落會跟著縮短或加長，總長度盡量不變。",
+      "secondsAdded": "其他段落都已指定秒數，調整這段會改變總長度。"
+    },
+    "time": {
+      "total": "總長度",
+      "totalHint": "預設依路線距離計算，可調 15–180 秒。",
+      "sections": "段落",
+      "sectionsHint": "各段落可關閉或調整秒數，行進使用總長度的剩餘時間。關閉「轉 2D」時，停留會停在最後的畫面。",
+      "travelRest": "剩餘時間",
+      "shortened": "影片較短，固定段落已按比例縮短，顯示的是實際秒數。",
+      "off": "關閉",
+      "partLength": "{part}秒數",
+      "reset": "恢復預設",
+      "pacing": "行進方式",
+      "pacings": {
+        "distance": "依距離",
+        "time": "依活動時間"
+      },
+      "pacingNotes": {
+        "distance": "移動點沿路線等速前進。",
+        "time": "移動點照活動紀錄的快慢前進：走得慢就慢，休息時停住。暫停紀錄的時間不計。"
+      },
+      "pacingUnavailable": "這條路線沒有時間資料，只能依距離播放。",
+      "totalPicked": "每段都已指定秒數，總長度由各段加總，請到路線步驟調整。"
+    },
+    "style": {
+      "template": "模板",
+      "templates": {
+        "flyover": "空拍飛越",
+        "flyoverStats": "空拍數據",
+        "flyoverElevation": "海拔剖面",
+        "flyoverHud": "空拍儀表",
+        "flyoverPulse": "空拍心跳",
+        "flyoverBroadcast": "空拍轉播"
+      },
+      "noElevation": "海拔剖面模板需要有海拔資料的路線。",
+      "noHeartRate": "空拍心跳模板需要有心率資料的路線。",
+      "track": "路線",
+      "color": "軌跡顏色",
+      "colors": {
+        "brand": "品牌色",
+        "white": "白",
+        "black": "黑",
+        "custom": "自訂顏色"
+      },
+      "width": "線條粗細",
+      "widthLevels": {
+        "1": "最細",
+        "2": "細",
+        "3": "標準",
+        "4": "粗",
+        "5": "最粗"
+      },
+      "showRemaining": "顯示尚未走過的路線",
+      "showSegmentNames": "轉場時顯示段落名稱",
+      "marker": "移動標記",
+      "markerStyles": {
+        "dot": "圓點",
+        "arrow": "箭頭"
+      },
+      "size": "大小",
+      "sizeLevels": {
+        "1": "最小",
+        "2": "小",
+        "3": "標準",
+        "4": "大",
+        "5": "最大"
+      },
+      "font": "字體樣式",
+      "fontLabel": "字體",
+      "fonts": {
+        "default": "預設字體",
+        "serif": "襯線體",
+        "mono": "等寬體"
+      },
+      "stats": "統計資訊",
+      "statsUnused": "這個模板沒有用到",
+      "showTitle": "顯示標題",
+      "titleText": "標題文字",
+      "shownStats": "顯示數據（最多 {max} 項）",
+      "statsNeedRoute": "加入路線後才能選擇數據。",
+      "arrangement": "排列",
+      "arrangements": {
+        "row": "橫列",
+        "column": "直欄"
+      },
+      "position": "位置",
+      "positions": {
+        "top": "上方",
+        "bottom": "下方",
+        "topLeft": "左上",
+        "topRight": "右上",
+        "bottomLeft": "左下",
+        "bottomRight": "右下"
+      },
+      "ownColors": "有 {count} 段使用自己的顏色。",
+      "resetColors": "全部改回相同"
+    },
+    "map": {
+      "baseMap": "底圖",
+      "baseMaps": {
+        "satellite": "衛星",
+        "standard": "標準地圖"
+      },
+      "terrain": "3D 地形",
+      "exaggeration": "地形誇張度",
+      "exaggerationNote": "1.0× 是實際比例，數字越大山看起來越高。",
+      "flatNote": "關閉 3D 地形時，地圖是平面。",
+      "loadFailed": "部分底圖沒有載入，畫面可能缺圖。請檢查網路，或改用另一種底圖。",
+      "peakLabels": "山峰標記",
+      "peakLabelsNote": "顯示路線附近山峰的名稱與海拔。",
+      "placeNames": "地名",
+      "placeNamesBuiltIn": "標準地圖本身就有地名。",
+      "appliesWithRoute": "匯入路線後會套用",
+      "contourLines": "等高線",
+      "contourLinesNote": "每 100 m 一條線（鏡頭很遠時 250 m），在 500 m 的倍數標示高度。",
+      "contourLinesNoRouteNote": "每 100 m 一條線（鏡頭很遠時 250 m），匯入路線後會標示高度。",
+      "overlayFailed": "部分地名或等高線沒有載入，畫面上會缺少或不完整。請檢查網路，再把開關關掉重開。"
+    },
+    "camera": {
+      "control": "鏡頭控制",
+      "modes": {
+        "auto": "自動",
+        "overhead": "俯視跟隨"
+      },
+      "notes": {
+        "auto": "開場俯衝、沿路線跟拍，最後依時間軸的段落收尾。",
+        "overhead": "從正上方俯視，跟著目前位置移動。俯仰角固定為 0°。"
+      },
+      "distance": "距離",
+      "pitch": "俯仰角",
+      "pitchNote": "0° 是正上方俯視，數字越大越接近平視。被地形擋住時鏡頭會自動抬高；想要更接近平視，可以把距離調遠。",
+      "pitchFixed": "俯視跟隨固定為 0°。",
+      "distances": {
+        "near": "近",
+        "standard": "標準",
+        "far": "遠",
+        "extraFar": "超遠"
+      }
+    },
+    "cameraViews": {
+      "tab": "鏡頭視角",
+      "tabTooltip": "在影片的指定時間換鏡頭角度",
+      "tabCount": "已加入 {count} 個視角",
+      "unplaced": "{count} 個放不下",
+      "add": "加入視角",
+      "addNearby": "加在最近空位",
+      "addFull": "沒有空位，請把影片加長",
+      "addPlaying": "暫停後可加入",
+      "hintMouse": "視角 {index}：拖曳旋轉、滾輪縮放",
+      "hintTouch": "視角 {index}：拖曳旋轉、雙指縮放",
+      "hintRaised": "視角 {index}：山擋住移動點，鏡頭已自動抬高",
+      "delete": "刪除",
+      "done": "完成",
+      "intro": "開場",
+      "outro": "結尾",
+      "guide": "移到想換角度的時間，按「加入視角」",
+      "timeline": "鏡頭視角時間軸",
+      "seconds": "{value} 秒",
+      "block": "視角 {index}，停留 {hold} 秒",
+      "startHandle": "視角 {index} 的到位時間",
+      "endHandle": "視角 {index} 的停留時間",
+      "startValue": "到位 {time} 秒，停留 {hold} 秒",
+      "endValue": "停留 {hold} 秒",
+      "trackball": "軌跡球：拖曳或用方向鍵旋轉視角",
+      "panelNote": "在影片的指定時間換鏡頭角度，先在時間軸上選時間。",
+      "panelButton": "到時間軸加入",
+      "kept": "已加入的 {count} 個視角會保留，切回自動就會套用。",
+      "guideCompact": "按「加入視角」開始",
+      "highest": "最高點",
+      "suggestion": "建議視角：{name}，{time} 秒，按下加入",
+      "suggestionFull": "建議視角：{name}，{time} 秒。沒有空位，請把影片加長"
+    },
+    "media": {
+      "title": "即將推出",
+      "text": "之後可以把照片、影片與標註放到路線上。"
+    },
+    "export": {
+      "ratio": "長寬比",
+      "quality": "畫質",
+      "fps": "影格率",
+      "comboUnsupported": "這個瀏覽器無法製作 {ratio}、{quality}、{fps} fps 的影片，請改選其他畫質或影格率。",
+      "someUnsupported": "停用的選項是這個瀏覽器無法製作的組合。",
+      "start": "開始製作影片",
+      "noRoute": "還沒有路線，上傳後才能製作影片。",
+      "goToRoute": "前往上傳路線",
+      "frames": "{done} / {total} 格",
+      "progressLabel": "製作進度",
+      "makingNote": "請保持頁面開啟。製作期間不能修改設定，取消後設定會保留。",
+      "cancel": "取消製作",
+      "megabytes": "約 {value} MB",
+      "download": "下載影片",
+      "share": "分享",
+      "shareFailed": "分享失敗，請改用下載。",
+      "again": "調整設定，再做一支",
+      "failedTitle": "影片沒有製作完成",
+      "failedText": "在 {percent}% 時中斷，設定都還在。可以直接再試一次；如果又中斷，改用 720p、30 fps 或縮短影片長度。",
+      "retry": "重新製作",
+      "adjust": "調整設定",
+      "unsupportedTitle": "這個瀏覽器無法製作影片",
+      "unsupportedText": "預覽和設定仍可使用。要輸出影片，請改用 Chrome 94 或 iOS 16.4 以上的瀏覽器，並重新上傳路線檔。",
+      "insecureText": "製作影片需要安全連線（HTTPS）。預覽和設定仍可使用。",
+      "descriptions": {
+        "making": "正在逐格繪製影片",
+        "done": "影片做好了",
+        "failed": "製作過程中斷了"
+      },
+      "summary": {
+        "title": "輸出摘要",
+        "length": "長度",
+        "size": "尺寸",
+        "format": "格式",
+        "estimate": "預估大小"
+      }
+    },
+    "preview": {
+      "emptyTitle": "上傳路線，開始製作影片",
+      "emptyHint": "把 FIT 或 GPX 檔拖放到這裡",
+      "chooseFile": "選擇檔案",
+      "close": "關閉",
+      "canvasLabel": "影片預覽",
+      "emptyHintCompact": "選擇手機裡的 FIT 或 GPX 檔",
+      "canvasHelp": "暫停時可用方向鍵平移地圖、加號與減號鍵縮放，不影響輸出的影片。",
+      "adjustHelp": "正在調整鏡頭視角：方向鍵旋轉與俯仰、加號與減號鍵拉近拉遠，會改變輸出的影片。",
+      "controlsLabel": "地圖控制",
+      "zoomIn": "放大",
+      "zoomOut": "縮小",
+      "resetNorth": "拖曳旋轉視角，點一下回正北",
+      "exitFreeView": "回到影片視角",
+      "unlockRange": "解除範圍限制",
+      "lockRange": "限制在路線附近",
+      "fullscreen": "全螢幕",
+      "exitFullscreen": "結束全螢幕",
+      "idleMapLabel": "台灣地圖",
+      "idleCanvasHelp": "可用方向鍵平移地圖、加號與減號鍵縮放。",
+      "attributionToggle": "顯示或收合圖資來源",
+      "sources": {
+        "satellite": "影像 © Esri, Vantor, Earthstar Geographics, GIS User Community",
+        "standard": "地圖 © OpenStreetMap contributors・© OpenMapTiles・OpenFreeMap",
+        "terrain": "地形 Mapzen / AWS, USGS",
+        "names": "© OpenStreetMap contributors · © OpenMapTiles · OpenFreeMap"
+      },
+      "shortSources": {
+        "satellite": "© Esri",
+        "standard": "© OpenStreetMap",
+        "names": "© OpenStreetMap"
+      },
+      "sourceSeparator": "・"
+    },
+    "playbar": {
+      "play": "播放",
+      "pause": "暫停",
+      "position": "播放位置",
+      "profileLabel": "行進段的海拔剖面",
+      "segmentProfileLabel": "{name} 海拔剖面",
+      "transition": "從 {from} 到 {to} 的轉場"
+    },
+    "info": {
+      "title": "操作說明與資訊",
+      "close": "關閉說明",
+      "howTo": "{step}：怎麼做",
+      "startTitle": "從哪裡開始",
+      "startTip": "從路線開始，依序完成七個步驟，也可以直接跳到想調整的項目。",
+      "previewTitle": "預覽操作",
+      "previewText": "按播放鍵預覽，拖曳播放列跳到指定時間。暫停時可以拖曳地圖觀察、用滾輪或雙指縮放，以右鍵（或 Ctrl）拖曳、雙指旋轉或拖曳指北針改變方位與俯仰，不影響輸出的影片。",
+      "routeTitle": "路線資訊",
+      "routeDistance": "全長 {distance} km",
+      "routeElevation": "最高點 {elevation} m",
+      "routeSeparator": "，",
+      "formatsTitle": "支援格式",
+      "formatsText": "路線檔支援 FIT 與 GPX（或壓縮的 FIT）。製作影片需要 Chrome 94 或 iOS 16.4 以上的瀏覽器。",
+      "attributionTitle": "圖資來源",
+      "attribution": {
+        "satellite": "衛星影像：Powered by Esri，來源為 Esri, Vantor, Earthstar Geographics, and the GIS User Community。",
+        "standard": "標準地圖：© OpenStreetMap contributors、© OpenMapTiles，由 OpenFreeMap 提供。",
+        "terrain": "地形：AWS Terrain Tiles（Mapzen），高程資料來自美國地質調查局（USGS）等單位。",
+        "names": "山峰與地名：© OpenStreetMap contributors、© OpenMapTiles，由 OpenFreeMap 提供。"
+      },
+      "sourceSeparator": ""
+    },
+    "labels": {
+      "distance": "距離",
+      "ascent": "爬升",
+      "time": "時間",
+      "descent": "下降",
+      "avgPace": "平均配速",
+      "avgSpeed": "平均速度",
+      "avgHeartRate": "平均心率",
+      "maxElevation": "最高海拔",
+      "pace": "配速",
+      "speed": "速度",
+      "heartRate": "心率"
+    }
+  },
+  "trail-recap": {
+    "title": "足跡回顧",
+    "description": "上傳路線，挑一款模板，做成可以分享的圖片或影片。",
+    "upload": {
+      "heading": "地圖上的一條線，\n是你<highlight>一步步走出來</highlight>的",
+      "tagline": "把這一趟做成圖片或影片，留在看得見的地方。",
+      "choose": "選擇路線檔",
+      "drop": "拖放路線檔，或點這裡選擇",
+      "formats": "FIT 或 GPX，{maxSize} MB 以內",
+      "useDemo": "用示範路線試試看",
+      "privacy": "檔案只在你的瀏覽器裡讀取，不會上傳",
+      "demoName": "Formosa Trail 40k",
+      "showcaseAlt": "「空拍儀表」影片模板的畫面：衛星地形上的 Formosa Trail 40k 路線，搭配海拔與總計數據",
+      "errors": {
+        "unsupported-format": "不支援這種檔案格式，請選擇 FIT 或 GPX 檔。",
+        "too-large": "檔案太大，請選擇不超過 {maxSize} MB 的檔案。",
+        "too-many-points": "這個 GPX 的軌跡點太多，上限是 {maxPoints, number} 個點。",
+        "parse-failed": "讀不到這個檔案，可能已經損毀。",
+        "no-track": "這個檔案沒有 GPS 軌跡，請換一個 FIT 或 GPX 檔。"
+      }
+    },
+    "route": {
+      "change": "換檔案"
+    },
+    "wall": {
+      "filterLabel": "篩選模板",
+      "filters": {
+        "all": "全部",
+        "image": "圖片",
+        "video": "影片"
+      },
+      "groups": {
+        "video3d": "3D 地圖影片",
+        "video": "動畫影片",
+        "image": "圖片"
+      },
+      "mapFailed": "衛星圖沒有載入",
+      "hidden": {
+        "elevation": "這條路線沒有海拔資料，已收起需要它的 {count} 款模板。",
+        "heartRate": "這條路線沒有心率資料，已收起需要它的 {count} 款模板。",
+        "both": "這條路線沒有海拔與心率資料，已收起需要它們的 {count} 款模板。",
+        "other": "這條路線缺少資料，已收起 {count} 款模板。"
+      }
+    },
+    "columns": {
+      "resize": "調整左右欄寬度",
+      "hint": "拖曳調整寬度，按兩下回到預設"
+    },
+    "preview": {
+      "back": "回到模板列表",
+      "backToPreview": "回到預覽",
+      "previous": "上一個模板",
+      "next": "下一個模板",
+      "step": "{current} / {total}",
+      "position": "播放位置",
+      "sheet": {
+        "low": "縮小面板，放大預覽",
+        "half": "面板調到一半高度",
+        "tall": "拉高面板，顯示更多設定"
+      },
+      "adjust": "調整",
+      "done": "完成",
+      "make": "製作影片",
+      "making": "正在製作影片",
+      "made": "影片完成",
+      "finish": "完成",
+      "mapFailed": "3D 地圖無法載入，請檢查網路連線後再試一次。",
+      "mapIncomplete": "部分地圖沒有載入，畫面可能會有缺漏。請檢查網路連線後再試一次。",
+      "retry": "再試一次"
+    },
+    "toTrailStory": {
+      "link": "到「山行映像」細調鏡頭",
+      "title": "要取代山行映像的路線嗎？",
+      "text": "山行映像裡已經有一條路線（{name}）。繼續的話會換成目前這條，原本設定的鏡頭視角會清除。",
+      "cancel": "取消",
+      "confirm": "取代",
+      "textSegments": "山行映像裡的 {count} 段路線會換成目前這條，原本設定的鏡頭視角會清除。"
+    }
+  },
+  "about": {
+    "title": "為什麼做 TrailKit",
+    "paragraphs": {
+      "intro": "市面上已經有很多很厲害的登山軟體，只是用著用著，總會碰到一些限制，有些想用的功能也要付費或訂閱。於是我想，不如來做一個自己的工具箱。",
+      "origin": "裡面的工具，都是從我和山友的日常長出來的。",
+      "peaks": "像是約爬山的時候，常常搞不清楚誰爬過哪些百岳。大家通常對自己還沒爬過的山比較有興趣，所以我做了一個簡單的百岳紀錄，可以分享成圖片，討論時有個依據，也順便記下自己爬到哪了。",
+      "share": "又像是爬完一條路線，想分享到社群，卻在現有的 App 裡找不到喜歡的模板，乾脆自己做一個可以隨手微調的。",
+      "listening": "TrailKit 會繼續聽山友們的意見，慢慢變成更貼近大家需要的樣子。"
+    },
+    "feedback": {
+      "title": "有想法嗎？",
+      "body": "用起來卡卡的，或想到什麼好用的功能，都歡迎告訴我。",
+      "button": "到 GitHub 留言"
+    }
+  },
+  "tools": {
+    "title": "從出發前到下山後，都有工具陪你",
+    "intro": "不知道從哪個開始？看看哪個情境最像你現在的狀況。",
+    "jumpTo": "跳到分組",
+    "start": "開始使用",
+    "startLabel": "開始使用{tool}",
+    "closing": "有想要的工具嗎？",
+    "closingLink": "到 GitHub 告訴我",
+    "items": {
+      "hikingTrailPlanner": {
+        "title": "這條路線要排幾天？",
+        "summary": "把多天行程排好，先知道每天要走多久。",
+        "points": {
+          "first": "逐點選擇路點，排出每天的路線",
+          "second": "依自己的步速估算時間",
+          "third": "行程存在瀏覽器裡，隨時回來改"
+        },
+        "imageAlt": "多天行程中每天的路點與估算時間"
+      },
+      "trailMap": {
+        "title": "出發前，先看看地形",
+        "summary": "把 GPX 放上 3D 地圖，陡坡和稜線一眼就懂。",
+        "points": {
+          "first": "切換地形與衛星影像",
+          "second": "上傳 GPX 查看軌跡",
+          "third": "播放路線動畫"
+        },
+        "imageAlt": "衛星影像地圖上的登山軌跡"
+      },
+      "fitFileViewer": {
+        "title": "昨天那趟，到底有多硬？",
+        "summary": "打開手錶的紀錄，回頭看看身體和路線的變化。",
+        "points": {
+          "first": "心率區間與趨勢",
+          "second": "海拔變化",
+          "third": "GPS 軌跡"
+        },
+        "imageAlt": "一趟紀錄的數據、心率區間與軌跡地圖"
+      },
+      "peaksTracker": {
+        "title": "下一座，大家都還沒爬過的是？",
+        "summary": "記下爬過的百岳，約山友時有個依據。",
+        "points": {
+          "first": "在地圖和清單上勾選",
+          "second": "看看自己的完成進度",
+          "third": "分享成圖片給山友"
+        },
+        "imageAlt": "百岳完成進度清單與台灣地圖"
+      },
+      "trailStory": {
+        "title": "把整條路線飛一遍",
+        "summary": "把走過的路線做成 3D 動畫影片。",
+        "points": {
+          "first": "調整鏡頭與樣式",
+          "second": "加上這趟的數據",
+          "third": "輸出 MP4"
+        },
+        "imageAlt": "山行映像的樣式設定與影片預覽"
+      },
+      "trailRecap": {
+        "title": "這一趟，做成圖片或影片",
+        "summary": "上傳路線，每款模板都直接套上你的紀錄。",
+        "points": {
+          "first": "圖片和影片一次看完再選",
+          "second": "換上自己的照片、顏色和數據",
+          "third": "下載或直接分享"
+        },
+        "imageAlt": "足跡回顧的模板列表與影片預覽"
+      }
+    }
   }
 }

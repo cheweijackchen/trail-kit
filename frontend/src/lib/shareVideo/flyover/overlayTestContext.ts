@@ -74,6 +74,7 @@ export const OVERLAY_TEST_OPTIONS = {
   labels: {
     distance: 'Distance',
     ascent: 'Ascent',
+    descent: 'Ascent-down',
     heartRate: 'HR',
     pace: 'Pace',
     speed: 'Speed',
@@ -109,6 +110,7 @@ export function makeOverlayTestData({ timeline, heartRate, elevation = true }: D
     stats: {
       distanceKm: 4,
       ascentM: 300,
+      descentM: 300,
       durationSec: 2400,
       maxElevationM: 1300,
       avgHeartRate: heartRate ? 138 : null,

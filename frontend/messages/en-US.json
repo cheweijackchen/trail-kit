@@ -9,10 +9,12 @@
     },
     "header": {
       "brand": "TrailKit",
-      "tools": "Tools",
+      "groups": {
+        "plan": "Plan",
+        "track": "Track",
+        "share": "Share"
+      },
       "about": "About",
-      "blog": "Blog",
-      "community": "Community",
       "getStarted": "Get Started",
       "navigation": "Navigation",
       "language": "Language",
@@ -22,7 +24,6 @@
         "dark": "Dark"
       },
       "toolsDropdown": {
-        "title": "Tools",
         "fitFileViewer": {
           "title": "FIT File Viewer",
           "description": "Analyze your Garmin FIT activity files"
@@ -38,6 +39,14 @@
         "trailMap": {
           "title": "Trail Map",
           "description": "View and explore your GPX tracks on an interactive map"
+        },
+        "trailStory": {
+          "title": "Trail Story",
+          "description": "Turn your route into a 3D animated video"
+        },
+        "trailRecap": {
+          "title": "Trail Recap",
+          "description": "Turn a route into an image or video to share"
         }
       }
     },
@@ -63,6 +72,12 @@
           "title": "3D Trail Map",
           "description": "Visualize your hiking routes on an interactive 3D map with terrain, satellite imagery, contour lines, and animated track playback.",
           "linkText": "Open Trail Map"
+        },
+        "trail-story": {
+          "badgeText": "Video",
+          "title": "Trail Story",
+          "description": "Turn a recorded route into a 3D flyover video with stats and your own style, then export it as an MP4.",
+          "linkText": "Open Trail Story"
         }
       }
     },
@@ -72,7 +87,7 @@
       "description": "From planning the route to reviewing your data after the hike — everything a hiker needs in one place.",
       "stats": {
         "tools": {
-          "value": "4",
+          "value": "5",
           "label": "Tools in One Toolkit"
         },
         "peaks": {
@@ -99,7 +114,8 @@
             "peaksTracker": "Peaks Tracker",
             "fitFileViewer": "FIT File Viewer",
             "interactiveDemo": "Interactive Demo",
-            "gpxConverter": "GPX Converter"
+            "trailStory": "Trail Story",
+            "trailRecap": "Trail Recap"
           }
         },
         "resources": {
@@ -127,29 +143,6 @@
       "description": "Plan your next hiking adventure — organize your routes, track your progress, and share every trail with your crew.",
       "ctaPrimary": "Start an Adventure",
       "ctaSecondary": "View Example Trails"
-    },
-    "coming-soon": {
-      "badge": "COMING SOON",
-      "title": "More Tools on the Way",
-      "description": "We're adding more tools to make every hike better.",
-      "cards": {
-        "trail-planner": {
-          "title": "Trail Planner",
-          "description": "Plan routes, estimate time, and share trails with friends before you go."
-        },
-        "elevation-analyzer": {
-          "title": "Elevation Analyzer",
-          "description": "Detailed elevation gain/loss charts with gradient analysis for trail difficulty."
-        },
-        "weather-overlay": {
-          "title": "Weather Overlay",
-          "description": "See historical weather conditions overlaid on your hike timeline and GPS track."
-        },
-        "gpx-converter": {
-          "title": "GPX Converter",
-          "description": "Convert between FIT, GPX, and KML formats. Merge or split track files effortlessly."
-        }
-      }
     }
   },
   "hiking-trail-planner": {
@@ -202,7 +195,8 @@
     },
     "yourTrips": {
       "heading": "Your Trips",
-      "newTrip": "New Trip"
+      "newTrip": "New Trip",
+      "empty": "No trips yet. Select “New Trip” to plan your first one."
     },
     "tripCard": {
       "days": "{count, plural, one {# day} other {# days}}",
@@ -213,6 +207,11 @@
       }
     },
     "planDetail": {
+      "loading": "Loading your trip",
+      "loadError": {
+        "title": "Could not load your trips",
+        "description": "Your saved data has not been changed. Reload the page to try again."
+      },
       "myTrips": "My Trips",
       "edit": "Edit",
       "cancelEdit": "Cancel Edit",
@@ -358,12 +357,12 @@
     "upload": {
       "parsingError": "Parsing Error",
       "instruction": "Upload your .fit or .gpx file",
-      "hint": "Drag file here or click to select files, each file should not exceed 5mb. Supports Garmin FIT and GPX files; GPX files without timestamps (e.g. planned routes) show only the data they contain.",
+      "hint": "Drag file here or click to select files, each file should not exceed {maxSize}MB. Supports Garmin FIT and GPX files; GPX files without timestamps (e.g. planned routes) show only the data they contain.",
       "unsupportedFormat": "Only .fit and .gpx files are supported.",
       "gpxNoPoints": "No track points were found in this GPX file.",
       "gpxInvalid": "Unable to read this GPX file.",
       "rejectedTitle": "File Rejected",
-      "rejectedMessage": "Please choose a .fit or .gpx file no larger than 5MB."
+      "rejectedMessage": "Please choose a .fit or .gpx file no larger than {maxSize}MB."
     },
     "altitude": {
       "title": "Altitude"
@@ -430,9 +429,26 @@
         "light": "Light",
         "checker": "Transparent"
       },
+      "backdropHint": "Preview only. The downloaded image stays transparent.",
+      "background": {
+        "label": "Background",
+        "options": {
+          "transparent": "Transparent",
+          "light": "Light",
+          "dark": "Dark",
+          "photo": "Photo"
+        },
+        "loading": "Reading photo",
+        "replace": "Replace",
+        "zoom": "Zoom",
+        "blur": "Blur",
+        "reset": "Reset",
+        "dragHint": "Drag to move the photo; pinch or scroll to zoom."
+      },
       "labels": {
         "distance": "DISTANCE",
         "ascent": "ELEVATION GAIN",
+        "descent": "ELEVATION LOSS",
         "time": "TIME",
         "avgPace": "AVG PACE",
         "avgSpeed": "AVG SPEED",
@@ -446,6 +462,7 @@
       "download": "Download PNG",
       "systemShare": "Share",
       "hint": "The image has a transparent background. Place it over your photo.",
+      "hintPhoto": "The downloaded image includes the background photo.",
       "noData": "This file has no GPS track or elevation data, so no share image can be created.",
       "errors": {
         "renderFailed": "Failed to create the image. Please try again.",
@@ -505,12 +522,6 @@
         "stats": "Stats to show (up to {max})",
         "duration": "Video length",
         "durationValue": "{seconds} s",
-        "background": "Background",
-        "backgrounds": {
-          "light": "Light",
-          "dark": "Dark",
-          "image": "Photo"
-        },
         "trackPosition": "Route position",
         "play": "Play preview",
         "pause": "Pause preview",
@@ -548,12 +559,6 @@
           "reset": "Reset",
           "unit": "Units: video pixels (1080 × 1920)"
         },
-        "image": "Background photo",
-        "chooseImage": "Choose photo",
-        "replaceImage": "Replace photo",
-        "zoom": "Zoom",
-        "resetImage": "Reset",
-        "dragHint": "Drag to reposition the photo; pinch or scroll to zoom.",
         "hint": "The video is rendered frame by frame in your browser. Creating it takes a few seconds; changing any option afterwards means creating it again.",
         "create": "Create video",
         "creating": "Creating video",
@@ -564,27 +569,597 @@
           "imageFailed": "Could not load this photo. Please choose another image."
         }
       }
-    },
-    "sourceGuide": {
-      "prompt": "Not sure how to get your file?",
-      "garmin-connect": {
-        "buttonLabel": "Garmin Connect",
-        "title": "Export a FIT file from Garmin Connect",
-        "imageAlt": "Screenshot of the Garmin Connect activity page showing the gear menu with the Export Original option",
-        "steps": {
-          "1": "Open the Garmin Connect website (connect.garmin.com) in a browser and sign in. The Garmin Connect app has no export option.",
-          "2": "Open the activity you want to view.",
-          "3": "Click the gear icon below the activity title and choose “Export Original”.",
-          "4": "You will download a .zip archive. Unzip it and take out the .fit file inside (on a phone, tap the zip in the Files app to unzip it).",
-          "5": "Drag the .fit file onto the upload area above, or click the area to pick the file."
-        },
-        "tip": "“Export to GPX” files can also be uploaded, but FIT files contain the most complete data, so “Export Original” is recommended."
-      }
+    }
+  },
+  "file-source-guide": {
+    "prompt": "Not sure how to get your file?",
+    "garmin-connect": {
+      "buttonLabel": "Garmin Connect",
+      "title": "Export a FIT file from Garmin Connect",
+      "imageAlt": "Screenshot of the Garmin Connect activity page showing the gear menu with the Export Original option",
+      "steps": {
+        "1": "Open the Garmin Connect website (connect.garmin.com) in a browser and sign in. The Garmin Connect app has no export option.",
+        "2": "Open the activity you want to view.",
+        "3": "Click the gear icon below the activity title and choose “Export Original”.",
+        "4": "You will download a .zip archive. Unzip it and take out the .fit file inside (on a phone, tap the zip in the Files app to unzip it).",
+        "5": "Drag the .fit file onto the upload area, or choose the file from there."
+      },
+      "tip": "“Export to GPX” files can also be uploaded, but FIT files contain the most complete data, so “Export Original” is recommended."
     }
   },
   "not-found": {
     "title": "Nothing to see here",
     "description": "Page you are trying to open does not exist. You may have mistyped the address, or the page has been moved to another URL. If you think this is an error contact support.",
     "back": "Take me back to home page"
+  },
+  "share-labels": {
+    "useInterfaceLanguage": "Use current language for labels"
+  },
+  "trail-story": {
+    "title": "Trail Story",
+    "description": "Turn your hiking route into a 3D animated video and export it as MP4.",
+    "stepsLabel": "Steps",
+    "panelLabel": "Settings",
+    "closePanel": "Close settings",
+    "next": "Next",
+    "stepperItem": "Go to {step}",
+    "seconds": "{value} s",
+    "header": {
+      "menu": "Main menu",
+      "language": "Language",
+      "colorScheme": "Toggle light / dark",
+      "info": "Instructions and info"
+    },
+    "drawer": {
+      "home": "Home",
+      "close": "Close menu"
+    },
+    "leave": {
+      "title": "Leave this page?",
+      "text": "The video is still being made. Leaving now loses the progress.",
+      "stay": "Keep making",
+      "confirm": "Leave"
+    },
+    "steps": {
+      "route": {
+        "name": "Route",
+        "description": "Upload the route to turn into a video",
+        "tip": "Upload a FIT or GPX file and the map moves to your route. Settings in other steps are kept when you change files."
+      },
+      "time": {
+        "name": "Timeline",
+        "description": "Set the video length and parts",
+        "tip": "Give long routes a longer video so the terrain changes are easy to see. The other parts can be changed or switched off; the travel takes the rest."
+      },
+      "style": {
+        "name": "Style",
+        "description": "Pick a template and adjust what is on screen",
+        "tip": "Pick a template first, then open the items below to adjust the route, marker, font and stats."
+      },
+      "map": {
+        "name": "Map",
+        "description": "Basemap, terrain and markers",
+        "tip": "Satellite imagery shows the terrain itself; the standard map shows roads and place names. Turn on peaks, place names or contour lines to show what is around the route."
+      },
+      "camera": {
+        "name": "Camera",
+        "description": "Choose how the camera follows the route",
+        "tip": "Auto trails the route and rises when a ridge is in the way. To see the shape of the route, use the overhead follow."
+      },
+      "media": {
+        "name": "Media",
+        "description": "Photos, videos and notes on the route",
+        "tip": "Adding photos and videos is coming soon."
+      },
+      "export": {
+        "name": "Export",
+        "description": "Check the format and make the video",
+        "tip": "Keep this page open while the video is being made. You can download or share it afterwards."
+      }
+    },
+    "sections": {
+      "intro": "Intro",
+      "travel": "Travel",
+      "outro": "Outro",
+      "flat": "To 2D",
+      "hold": "Hold",
+      "ending": "Ending"
+    },
+    "route": {
+      "upload": "Upload a route file",
+      "uploadHint": "FIT / GPX up to {maxSize}MB each, drop or click to choose",
+      "useDemo": "Use the demo route",
+      "demoName": "Formosa Trail 40k",
+      "privacy": "Your route file is read only in your browser and is never uploaded to a server.",
+      "loaded": "Loaded routes",
+      "remove": "Remove route {name}",
+      "highest": "Highest {elevation} m",
+      "profileLabel": "Elevation profile",
+      "errors": {
+        "unsupported-format": "This file type is not supported. Choose a FIT or GPX file.",
+        "too-large": "This file is too large. Choose a file no larger than {maxSize}MB.",
+        "too-many-points": "This GPX has too many track points. The limit is {maxPoints, number}.",
+        "parse-failed": "This file could not be read. It may be damaged.",
+        "no-track": "This file has no GPS track to animate."
+      },
+      "fileError": "{name}: {reason}",
+      "skipped": "The limit is {max} segments. {count, plural, one {# segment was} other {# segments were}} not added.",
+      "segments": "Segments ({count}/{max})",
+      "day": "Day {day}",
+      "dragHandle": "Drag to reorder {name}",
+      "more": "More options for {name}",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "delete": "Delete",
+      "renameTitle": "Segment name",
+      "renameHint": "Leave it empty for the default name.",
+      "dragRole": "sortable segment",
+      "dragInstructions": "Press space or enter to pick up a segment, move it with the up and down arrows, press again to drop it, or escape to cancel.",
+      "dragStart": "Picked up {name}, position {position} of {count}.",
+      "dragOver": "{name} is at position {position} of {count}.",
+      "dragEnd": "{name} was dropped at position {position} of {count}.",
+      "dragCancel": "Moving {name} was cancelled.",
+      "followTrack": "Same as the video",
+      "travelSeconds": "Segment length",
+      "autoSeconds": "Auto, {value}",
+      "useAutoSeconds": "Set automatically",
+      "secondsShared": "Other automatic segments get shorter or longer to keep the total length where possible.",
+      "secondsAdded": "All other segments have a set length, so changing this one changes the total length."
+    },
+    "time": {
+      "total": "Total length",
+      "totalHint": "The default follows the route distance. Adjustable from 15 to 180 seconds.",
+      "sections": "Parts",
+      "sectionsHint": "Switch a part off or change its length; the travel takes the rest of the total. With “To 2D” off, the hold stays on the last view.",
+      "travelRest": "remaining time",
+      "shortened": "The video is short, so these parts are shortened proportionally. The lengths shown are the ones used.",
+      "off": "Off",
+      "partLength": "{part} length",
+      "reset": "Restore defaults",
+      "pacing": "Travel pacing",
+      "pacings": {
+        "distance": "By distance",
+        "time": "By activity time"
+      },
+      "pacingNotes": {
+        "distance": "The point advances at an even speed along the route.",
+        "time": "The point follows the recorded timing: slower where you were slower, still during stops. Paused time is not counted."
+      },
+      "pacingUnavailable": "This route has no time data, so it plays by distance.",
+      "totalPicked": "Every segment has its own length, so the total follows from them. Change it in the Route step."
+    },
+    "style": {
+      "template": "Template",
+      "templates": {
+        "flyover": "Flyover",
+        "flyoverStats": "Stats",
+        "flyoverElevation": "Elevation",
+        "flyoverHud": "HUD",
+        "flyoverPulse": "Pulse",
+        "flyoverBroadcast": "Broadcast"
+      },
+      "noElevation": "The elevation template needs a route with altitude data.",
+      "noHeartRate": "The pulse template needs a route with heart rate data.",
+      "track": "Route",
+      "color": "Track color",
+      "colors": {
+        "brand": "Brand",
+        "white": "White",
+        "black": "Black",
+        "custom": "Custom color"
+      },
+      "width": "Line width",
+      "widthLevels": {
+        "1": "Thinnest",
+        "2": "Thin",
+        "3": "Standard",
+        "4": "Thick",
+        "5": "Thickest"
+      },
+      "showRemaining": "Show the route ahead",
+      "showSegmentNames": "Show segment names during transitions",
+      "marker": "Moving marker",
+      "markerStyles": {
+        "dot": "Dot",
+        "arrow": "Arrow"
+      },
+      "size": "Size",
+      "sizeLevels": {
+        "1": "Smallest",
+        "2": "Small",
+        "3": "Standard",
+        "4": "Large",
+        "5": "Largest"
+      },
+      "font": "Font style",
+      "fontLabel": "Font",
+      "fonts": {
+        "default": "Default",
+        "serif": "Serif",
+        "mono": "Monospace"
+      },
+      "stats": "Stats",
+      "statsUnused": "Not used by this template",
+      "showTitle": "Show title",
+      "titleText": "Title text",
+      "shownStats": "Shown stats (up to {max})",
+      "statsNeedRoute": "Add a route to pick stats.",
+      "arrangement": "Arrangement",
+      "arrangements": {
+        "row": "Row",
+        "column": "Column"
+      },
+      "position": "Position",
+      "positions": {
+        "top": "Top",
+        "bottom": "Bottom",
+        "topLeft": "Top left",
+        "topRight": "Top right",
+        "bottomLeft": "Bottom left",
+        "bottomRight": "Bottom right"
+      },
+      "ownColors": "{count, plural, one {# segment has its} other {# segments have their}} own color.",
+      "resetColors": "Use one color for all"
+    },
+    "map": {
+      "baseMap": "Basemap",
+      "baseMaps": {
+        "satellite": "Satellite",
+        "standard": "Standard"
+      },
+      "terrain": "3D terrain",
+      "exaggeration": "Terrain exaggeration",
+      "exaggerationNote": "1.0× is true to scale; higher makes the mountains taller.",
+      "flatNote": "The map is flat while 3D terrain is off.",
+      "loadFailed": "Part of the basemap did not load, so the picture may have gaps. Check your connection or switch to the other basemap.",
+      "peakLabels": "Peak markers",
+      "peakLabelsNote": "Names and elevations of the peaks around the route.",
+      "placeNames": "Place names",
+      "placeNamesBuiltIn": "The standard map already shows place names.",
+      "appliesWithRoute": "Applies once you add a route.",
+      "contourLines": "Contour lines",
+      "contourLinesNote": "A line every 100 m (250 m when zoomed far out), with elevations at every 500 m.",
+      "contourLinesNoRouteNote": "A line every 100 m (250 m when zoomed far out). Elevations appear once you add a route.",
+      "overlayFailed": "Some map names or contour lines did not load, so they are missing or incomplete. Check your connection, then switch them off and on again."
+    },
+    "camera": {
+      "control": "Camera control",
+      "modes": {
+        "auto": "Auto",
+        "overhead": "Overhead"
+      },
+      "notes": {
+        "auto": "Swoops in, trails the route, then ends with the parts set in the timeline.",
+        "overhead": "Looks straight down and follows the current position. The pitch is fixed at 0°."
+      },
+      "distance": "Distance",
+      "pitch": "Pitch",
+      "pitchNote": "0° looks straight down; higher is closer to level. The camera rises where terrain would block the view; pick a farther distance for a more level view.",
+      "pitchFixed": "Overhead is fixed at 0°.",
+      "distances": {
+        "near": "Near",
+        "standard": "Standard",
+        "far": "Far",
+        "extraFar": "Farthest"
+      }
+    },
+    "cameraViews": {
+      "tab": "Camera views",
+      "tabTooltip": "Change the camera angle at a chosen time of the video",
+      "tabCount": "{count, plural, one {# view added} other {# views added}}",
+      "unplaced": "{count} won't fit",
+      "add": "Add view",
+      "addNearby": "Add nearby",
+      "addFull": "No room: lengthen the video",
+      "addPlaying": "Pause to add",
+      "hintMouse": "View {index}: drag to turn, scroll to zoom",
+      "hintTouch": "View {index}: drag to turn, pinch to zoom",
+      "hintRaised": "View {index}: raised to see past terrain",
+      "delete": "Delete",
+      "done": "Done",
+      "intro": "Intro",
+      "outro": "Ending",
+      "guide": "Move to a time, then press Add view",
+      "timeline": "Camera view timeline",
+      "seconds": "{value}s",
+      "block": "View {index}, held for {hold} seconds",
+      "startHandle": "Arrival time of view {index}",
+      "endHandle": "Hold time of view {index}",
+      "startValue": "Arrives at {time} seconds, held for {hold} seconds",
+      "endValue": "Held for {hold} seconds",
+      "trackball": "Trackball: drag or use the arrow keys to turn the view",
+      "panelNote": "Change the camera angle at a chosen time of the video. Pick the time on the timeline first.",
+      "panelButton": "Add on timeline",
+      "kept": "{count, plural, one {# view is kept and applies again in Auto.} other {# views are kept and apply again in Auto.}}",
+      "guideCompact": "Press Add view to start",
+      "highest": "Highest point",
+      "suggestion": "Suggested view: {name} at {time}s, press to add",
+      "suggestionFull": "Suggested view: {name} at {time}s. No room: lengthen the video"
+    },
+    "media": {
+      "title": "Coming soon",
+      "text": "You will be able to place photos, videos and notes along the route."
+    },
+    "export": {
+      "ratio": "Aspect ratio",
+      "quality": "Quality",
+      "fps": "Frame rate",
+      "comboUnsupported": "This browser cannot make a {ratio}, {quality}, {fps} fps video. Choose another quality or frame rate.",
+      "someUnsupported": "Options that are turned off cannot be made by this browser.",
+      "start": "Make video",
+      "noRoute": "No route yet. Upload one to make a video.",
+      "goToRoute": "Go to route upload",
+      "frames": "{done} / {total} frames",
+      "progressLabel": "Video progress",
+      "makingNote": "Keep this page open. Settings cannot be changed while the video is being made; cancelling keeps them.",
+      "cancel": "Cancel",
+      "megabytes": "about {value} MB",
+      "download": "Download",
+      "share": "Share",
+      "shareFailed": "Sharing failed. Download the video instead.",
+      "again": "Adjust settings and make another",
+      "failedTitle": "The video was not finished",
+      "failedText": "It stopped at {percent}%. Your settings are kept. Try again; if it stops again, choose 720p, 30 fps or a shorter length.",
+      "retry": "Try again",
+      "adjust": "Adjust settings",
+      "unsupportedTitle": "This browser cannot make videos",
+      "unsupportedText": "Preview and settings still work. To export, use Chrome 94 or later, or iOS 16.4 or later, and upload the route again.",
+      "insecureText": "Video export needs a secure (HTTPS) connection. Preview and settings still work.",
+      "descriptions": {
+        "making": "Drawing the video frame by frame",
+        "done": "Your video is ready",
+        "failed": "Video making was interrupted"
+      },
+      "summary": {
+        "title": "Output summary",
+        "length": "Length",
+        "size": "Dimensions",
+        "format": "Format",
+        "estimate": "Estimated size"
+      }
+    },
+    "preview": {
+      "emptyTitle": "Upload a route to make a video",
+      "emptyHint": "Drop a FIT or GPX file here",
+      "chooseFile": "Choose file",
+      "close": "Close",
+      "canvasLabel": "Video preview",
+      "emptyHintCompact": "Choose a FIT or GPX file from your phone",
+      "canvasHelp": "While paused, arrow keys pan the map and the plus and minus keys zoom. This does not change the video.",
+      "adjustHelp": "Adjusting a camera view: arrow keys turn and tilt, plus and minus keys zoom. This changes the video.",
+      "controlsLabel": "Map controls",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "resetNorth": "Drag to rotate, click to face north",
+      "exitFreeView": "Back to video view",
+      "unlockRange": "Unlock map range",
+      "lockRange": "Keep map near route",
+      "fullscreen": "Full screen",
+      "exitFullscreen": "Exit full screen",
+      "idleMapLabel": "Map of Taiwan",
+      "idleCanvasHelp": "Arrow keys pan the map and the plus and minus keys zoom.",
+      "attributionToggle": "Show or hide map data sources",
+      "sources": {
+        "satellite": "Imagery © Esri, Vantor, Earthstar Geographics, GIS User Community",
+        "standard": "Map © OpenStreetMap contributors · © OpenMapTiles · OpenFreeMap",
+        "terrain": "Terrain: Mapzen / AWS, USGS",
+        "names": "© OpenStreetMap contributors · © OpenMapTiles · OpenFreeMap"
+      },
+      "shortSources": {
+        "satellite": "© Esri",
+        "standard": "© OpenStreetMap",
+        "names": "© OpenStreetMap"
+      },
+      "sourceSeparator": " · "
+    },
+    "playbar": {
+      "play": "Play",
+      "pause": "Pause",
+      "position": "Playback position",
+      "profileLabel": "Elevation profile of the travel part",
+      "segmentProfileLabel": "Elevation profile of {name}",
+      "transition": "Transition from {from} to {to}"
+    },
+    "info": {
+      "title": "Instructions and info",
+      "close": "Close instructions",
+      "howTo": "{step}: how to",
+      "startTitle": "Where to start",
+      "startTip": "Start with the route, then work through the seven steps, or jump straight to what you want to change.",
+      "previewTitle": "Preview",
+      "previewText": "Press play to preview, and drag the playback bar to jump to a time. While paused, drag the map to look around, scroll or pinch to zoom, and right-drag (or Ctrl-drag, or two fingers) or drag the compass, to rotate and tilt. This does not change the video.",
+      "routeTitle": "Route",
+      "routeDistance": "Length {distance} km",
+      "routeElevation": "highest point {elevation} m",
+      "routeSeparator": ", ",
+      "formatsTitle": "Supported formats",
+      "formatsText": "Route files: FIT and GPX (or a zipped FIT). Making a video needs Chrome 94 or later, or iOS 16.4 or later.",
+      "attributionTitle": "Map data",
+      "attribution": {
+        "satellite": "Satellite imagery: Powered by Esri. Sources: Esri, Vantor, Earthstar Geographics, and the GIS User Community.",
+        "standard": "Standard map: © OpenStreetMap contributors, © OpenMapTiles, served by OpenFreeMap.",
+        "terrain": "Terrain: AWS Terrain Tiles (Mapzen), with elevation data courtesy of the U.S. Geological Survey and others.",
+        "names": "Peak and place names: © OpenStreetMap contributors, © OpenMapTiles, served by OpenFreeMap."
+      },
+      "sourceSeparator": " "
+    },
+    "labels": {
+      "distance": "Distance",
+      "ascent": "Ascent",
+      "time": "Time",
+      "descent": "Descent",
+      "avgPace": "Avg pace",
+      "avgSpeed": "Avg speed",
+      "avgHeartRate": "Avg HR",
+      "maxElevation": "Max elevation",
+      "pace": "Pace",
+      "speed": "Speed",
+      "heartRate": "Heart rate"
+    }
+  },
+  "trail-recap": {
+    "title": "Trail Recap",
+    "description": "Upload a route, pick a template and get an image or a video to share.",
+    "upload": {
+      "heading": "That line on the map?\nYou earned <highlight>every step</highlight>",
+      "tagline": "Turn it into an image or a video, and keep it where you can see it.",
+      "choose": "Choose a route file",
+      "drop": "Drop a route file, or click to choose",
+      "formats": "FIT or GPX, up to {maxSize} MB",
+      "useDemo": "Try the demo route",
+      "privacy": "Your file is read only in your browser and is never uploaded",
+      "demoName": "Formosa Trail 40k",
+      "showcaseAlt": "A frame of the HUD flyover video template: the Formosa Trail 40k route on satellite terrain, with altitude and totals",
+      "errors": {
+        "unsupported-format": "This file type is not supported. Choose a FIT or GPX file.",
+        "too-large": "This file is too large. Choose a file no larger than {maxSize} MB.",
+        "too-many-points": "This GPX has too many track points. The limit is {maxPoints, number}.",
+        "parse-failed": "This file could not be read. It may be damaged.",
+        "no-track": "This file has no GPS track. Choose another FIT or GPX file."
+      }
+    },
+    "route": {
+      "change": "Change file"
+    },
+    "wall": {
+      "filterLabel": "Filter templates",
+      "filters": {
+        "all": "All",
+        "image": "Images",
+        "video": "Videos"
+      },
+      "groups": {
+        "video3d": "3D map videos",
+        "video": "Animated videos",
+        "image": "Images"
+      },
+      "mapFailed": "Map could not load",
+      "hidden": {
+        "elevation": "This route has no elevation data, so {count, plural, one {# template that needs it is} other {# templates that need it are}} hidden.",
+        "heartRate": "This route has no heart rate data, so {count, plural, one {# template that needs it is} other {# templates that need it are}} hidden.",
+        "both": "This route has no elevation or heart rate data, so {count, plural, one {# template that needs them is} other {# templates that need them are}} hidden.",
+        "other": "{count, plural, one {# template is} other {# templates are}} hidden because this route lacks the data."
+      }
+    },
+    "columns": {
+      "resize": "Resize the columns",
+      "hint": "Drag to resize, double-click for the default width"
+    },
+    "preview": {
+      "back": "Back to templates",
+      "backToPreview": "Back to preview",
+      "previous": "Previous template",
+      "next": "Next template",
+      "step": "{current} / {total}",
+      "position": "Playback position",
+      "sheet": {
+        "low": "Lower the panel for a larger preview",
+        "half": "Set the panel to half height",
+        "tall": "Raise the panel for more settings"
+      },
+      "adjust": "Adjust",
+      "done": "Done",
+      "make": "Make video",
+      "making": "Making the video",
+      "made": "Video ready",
+      "finish": "Done",
+      "mapFailed": "The 3D map could not load. Check your connection and try again.",
+      "mapIncomplete": "Part of the map did not load, so the picture may have gaps. Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "toTrailStory": {
+      "link": "Fine-tune the camera in Trail Story",
+      "title": "Replace the route in Trail Story?",
+      "text": "Trail Story already has a route ({name}). Continuing replaces it with this one and clears its camera views.",
+      "cancel": "Cancel",
+      "confirm": "Replace",
+      "textSegments": "This replaces the {count} segments in Trail Story and clears its camera views."
+    }
+  },
+  "about": {
+    "title": "Why I made TrailKit",
+    "paragraphs": {
+      "intro": "There are plenty of great hiking apps out there. But I kept running into limits, and some of the features I wanted sat behind a paywall or subscription. So I decided to build a toolbox of my own.",
+      "origin": "Everything in it started with something my hiking friends and I ran into.",
+      "peaks": "When we plan a trip, we can never remember who has climbed which of Taiwan's 100 Peaks, and people are usually keener on one they haven't done yet. So I made a simple peak tracker you can share as an image. It gives us something to plan around, and it shows me how far I've come.",
+      "share": "Or I'd finish a trail, want to post it, and not find a template I liked in the apps I already had. So I made my own, with a look I can easily adjust.",
+      "listening": "I'll keep listening to fellow hikers and shaping TrailKit around what we actually need."
+    },
+    "feedback": {
+      "title": "Got an idea?",
+      "body": "If something feels clunky, or there's a tool you wish existed, I'd love to hear about it.",
+      "button": "Open an issue on GitHub"
+    }
+  },
+  "tools": {
+    "title": "A tool for every part of the hike",
+    "intro": "Not sure where to start? Pick the situation that sounds most like yours.",
+    "jumpTo": "Jump to a group",
+    "start": "Get started",
+    "startLabel": "Get started with {tool}",
+    "closing": "Wish there was a tool for something?",
+    "closingLink": "Tell me on GitHub",
+    "items": {
+      "hikingTrailPlanner": {
+        "title": "How many days will this trail take?",
+        "summary": "Lay out a multi-day trip and see how long each day will be.",
+        "points": {
+          "first": "Pick each day's route point by point",
+          "second": "Estimate times at your own pace",
+          "third": "Trips stay in your browser, ready to edit"
+        },
+        "imageAlt": "Waypoints and estimated times for each day of a multi-day trip"
+      },
+      "trailMap": {
+        "title": "See the terrain before you go",
+        "summary": "Put a GPX on a 3D map and spot the steep parts and ridgelines.",
+        "points": {
+          "first": "Switch between terrain and satellite",
+          "second": "Upload a GPX to view the track",
+          "third": "Play the route as an animation"
+        },
+        "imageAlt": "A hiking track on a satellite map"
+      },
+      "fitFileViewer": {
+        "title": "Just how hard was yesterday's hike?",
+        "summary": "Open the recording from your watch and see how you and the trail changed along the way.",
+        "points": {
+          "first": "Heart rate zones and trends",
+          "second": "Elevation changes",
+          "third": "GPS track"
+        },
+        "imageAlt": "Stats, heart rate zones and track map for one activity"
+      },
+      "peaksTracker": {
+        "title": "Which peak has nobody climbed yet?",
+        "summary": "Keep track of the 100 Peaks you've done, so planning with friends is easier.",
+        "points": {
+          "first": "Tick peaks off on the map or list",
+          "second": "See how far along you are",
+          "third": "Share your progress as an image"
+        },
+        "imageAlt": "100 Peaks progress list beside a map of Taiwan"
+      },
+      "trailStory": {
+        "title": "Fly over the whole route",
+        "summary": "Turn a route you've hiked into a 3D animated video.",
+        "points": {
+          "first": "Adjust the camera and style",
+          "second": "Add stats from your hike",
+          "third": "Export as MP4"
+        },
+        "imageAlt": "Trail Story style settings and video preview"
+      },
+      "trailRecap": {
+        "title": "Your route, as an image or a video",
+        "summary": "Upload a route and see every template with your own activity in it.",
+        "points": {
+          "first": "Browse images and videos side by side",
+          "second": "Use your own photo, colors and stats",
+          "third": "Download or share right away"
+        },
+        "imageAlt": "Trail Recap templates and video preview"
+      }
+    }
   }
 }

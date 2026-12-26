@@ -3,6 +3,7 @@
 import { Card, Center, Container, Loader, Stack, useMantineTheme } from '@mantine/core'
 import dynamic from 'next/dynamic'
 import { AltitudeTrendCard } from '@/components/AltitudeTrendCard'
+import { FileSourceGuide } from '@/components/FileSourceGuide'
 import { FitFileUploader } from '@/components/FitFileUploader'
 import { HeartRateZoneCard } from '@/components/HeartRateZoneCard'
 import { RecordsCard } from '@/components/RecordsCard'
@@ -10,7 +11,6 @@ import { type TrackData } from '@/model/map'
 import { useFitDataStore } from '@/store/app/useFitDataStore'
 import { ActivityTitleBar } from './components/ActivityTitleBar'
 import { Banner } from './components/Banner'
-import { FileSourceGuide } from './components/FileSourceGuide'
 import { SummarySection } from './components/SummarySection'
 
 const MapNoSSR = dynamic(() => import('@/components/FitTrackMap').then((mod) => mod.FitTrackMap), {
@@ -78,7 +78,7 @@ export default function FitFileViewerPage() {
             <Center className="pt-6 pb-4 px-6">
               <FitFileUploader className="w-full"></FitFileUploader>
             </Center>
-            <FileSourceGuide className="pb-20 px-6"></FileSourceGuide>
+            <FileSourceGuide className="justify-center pb-20 px-6"></FileSourceGuide>
           </Container>
         )}
     </>

@@ -9,6 +9,7 @@ function makeData(elevationCount: number): ShareRenderData {
     stats: {
       distanceKm: 4,
       ascentM: 90,
+      descentM: 90,
       durationSec: 2400,
       maxElevationM: 1300,
       avgHeartRate: 95,

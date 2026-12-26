@@ -1,11 +1,14 @@
 import type { OverlaySampler } from './flyoverOverlayKit'
 import { type BeatClock, createBeatClock } from './pulseWave'
+import type { VideoSampler } from './segmentActivity'
 import type { ShareRenderData } from '../../shareImage/types'
 
 /**
  * Beat clock of the trace: the heart rate it keeps at video time `t` is the one the readout shows at `t`, i.e. the
  * heart rate at the share of the route the camera has flown by then (not a linear share of the travel time).
  */
-export function createPulseBeatClock(data: ShareRenderData, sampler: OverlaySampler, durationMs: number): BeatClock {
-  return createBeatClock(durationMs, tMs => sampler.sampleAt(sampler.progressAt(tMs))?.heartRate ?? data.stats.avgHeartRate ?? 0)
+export function createPulseBeatClock(data: ShareRenderData, sampler: OverlaySampler & Partial<Pick<VideoSampler, 'activity'>>, durationMs: number): BeatClock {
+  // With several segments, a missing reading stays missing: the average would beat on where nothing was recorded.
+  const fallback = sampler.activity ? 0 : data.stats.avgHeartRate ?? 0
+  return createBeatClock(durationMs, tMs => sampler.sampleAt(sampler.progressAt(tMs), tMs)?.heartRate ?? fallback)
 }

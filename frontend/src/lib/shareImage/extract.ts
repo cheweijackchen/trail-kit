@@ -27,6 +27,10 @@ function isPositiveNumber(value: unknown): value is number {
   return typeof value === 'number' && isFinite(value) && value > 0
 }
 
+function finiteOrNull(value: unknown): number | null {
+  return typeof value === 'number' && isFinite(value) ? value : null
+}
+
 /** Last finite positive `distance` of the records (the final record may lack the field). */
 export function findLastPositiveDistance(records: { distance?: number; }[]): number {
   for (let i = records.length - 1; i >= 0; i--) {
@@ -48,6 +52,17 @@ export function findMaxElevationM(records: { enhanced_altitude?: number; altitud
     }
   }
   return max === null ? null : Math.round(convertFitDataLength(max, 'm'))
+}
+
+/**
+ * A session's total ascent / descent in meters. Never estimated here. Without any altitude a total of 0 only means
+ * "not measured".
+ */
+function sessionClimbM(total: unknown, maxElevationM: number | null): number | null {
+  const value = finiteOrNull(total)
+  return value !== null && (value > 0 || (value === 0 && maxElevationM !== null))
+    ? convertFitDataLength(value, 'm')
+    : null
 }
 
 /** Average speed in km/h from the session value, else from distance and time. Null when unknown or not positive. */
@@ -85,9 +100,9 @@ export function extractShareStats(fitData: ParsedFit, fileName?: string, fallbac
     ? session.total_distance
     : findLastPositiveDistance(records)
 
-  const ascentM = isPositiveNumber(session?.total_ascent)
-    ? convertFitDataLength(session.total_ascent, 'm')
-    : 0
+  const maxElevationM = findMaxElevationM(records)
+  const ascentM = sessionClimbM(session?.total_ascent, maxElevationM)
+  const descentM = sessionClimbM(session?.total_descent, maxElevationM)
 
   const firstTimestamp = toValidDate(records[0]?.timestamp)
   const lastTimestamp = toValidDate(records[records.length - 1]?.timestamp)
@@ -98,15 +113,18 @@ export function extractShareStats(fitData: ParsedFit, fileName?: string, fallbac
       : 0)
 
   const speedKmh = session?.enhanced_avg_speed ?? session?.avg_speed
+  // Pace and speed are derived from time, so they are unknown without it.
+  const hasTime = durationSec > 0
 
   return {
     distanceKm,
     ascentM,
+    descentM,
     durationSec,
-    maxElevationM: findMaxElevationM(records),
+    maxElevationM,
     avgHeartRate: isPositiveNumber(session?.avg_heart_rate) ? Math.round(session.avg_heart_rate) : null,
-    avgPaceSecPerKm: calcPaceSecPerKm(speedKmh, distanceKm, durationSec),
-    avgSpeedKmh: calcAvgSpeedKmh(speedKmh, distanceKm, durationSec),
+    avgPaceSecPerKm: hasTime ? calcPaceSecPerKm(speedKmh, distanceKm, durationSec) : null,
+    avgSpeedKmh: hasTime ? calcAvgSpeedKmh(speedKmh, distanceKm, durationSec) : null,
     activityName: getActivityName(fileName, fallbackName),
   }
 }
@@ -130,10 +148,6 @@ export function extractTrackPoints(fitData: ParsedFit, maxPoints = MAX_TRACK_POI
     lat: records[i].position_lat as number,
     lng: records[i].position_long as number,
   }))
-}
-
-function finiteOrNull(value: unknown): number | null {
-  return typeof value === 'number' && isFinite(value) ? value : null
 }
 
 /**
