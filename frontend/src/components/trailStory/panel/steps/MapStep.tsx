@@ -25,7 +25,7 @@ export function MapStep({ loadFailed = false, overlayFailed = false }: Props) {
   const placeNames = useTrailStoryStore.use.placeNames()
   const contourLines = useTrailStoryStore.use.contourLines()
   // Names and contour figures are only drawn around a route.
-  const hasRoute = useTrailStoryStore(s => !!s.route)
+  const hasRoute = useTrailStoryStore(s => s.segments.length > 0)
   const { updateSettings } = useTrailStoryActions()
   // The standard map always names places.
   const namesBuiltIn = baseMap === 'standard'

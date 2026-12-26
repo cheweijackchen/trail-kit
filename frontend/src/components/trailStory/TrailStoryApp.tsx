@@ -6,8 +6,9 @@ import { useDisclosure, useMediaQuery } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import clsx from 'clsx'
 import { useLocale, useTranslations } from 'next-intl'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useCameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
+import { useSegmentNames } from '@/hooks/trailStory/useSegmentNames'
 import { useTrailStoryCapability } from '@/hooks/trailStory/useTrailStoryCapability'
 import { useTrailStoryExport } from '@/hooks/trailStory/useTrailStoryExport'
 import { useTrailStoryFullscreen } from '@/hooks/trailStory/useTrailStoryFullscreen'
@@ -49,7 +50,10 @@ export function TrailStoryApp() {
   const [guideDismissed, setGuideDismissed] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
 
-  const route = useTrailStoryStore.use.route()
+  const segments = useTrailStoryStore.use.segments()
+  const hasRoute = segments.length > 0
+  // Custom views do not follow several segments yet.
+  const multiSegment = segments.length > 1
   const activeStep = useTrailStoryStore.use.activeStep()
   const infoOpen = useTrailStoryStore.use.infoOpen()
   const durationMs = useTrailStoryStore.use.durationMs()
@@ -63,7 +67,7 @@ export function TrailStoryApp() {
   const cameraPitchDeg = useTrailStoryStore.use.cameraPitchDeg()
   const timelineOpen = useTrailStoryStore.use.cameraTimelineOpen()
   const {
-    setActiveStep, toggleStep, setInfoOpen, updateSettings, removeRoute, setCameraTimelineOpen, flashCameraTimeline,
+    setActiveStep, toggleStep, setInfoOpen, updateSettings, removeSegment, setCameraTimelineOpen, flashCameraTimeline,
   } = useTrailStoryActions()
   const [dockHeight, setDockHeight] = useState(72)
   const [tabWidth, setTabWidth] = useState(0)
@@ -71,7 +75,9 @@ export function TrailStoryApp() {
   const loader = useTrailStoryRouteLoader()
   const labels = useTrailStoryLabels()
   const labelLanguage = useLocale().startsWith('zh') ? 'zh' : 'en'
-  const { data, template, renderer, idleRenderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage)
+  const labelsInInterfaceLanguage = useTrailStoryStore.use.labelsInInterfaceLanguage()
+  const segmentNames = useSegmentNames(segments, { english: !labelsInInterfaceLanguage })
+  const { data, template, renderer, idleRenderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage, segmentNames)
   const capability = useTrailStoryCapability({
     aspect,
     quality,
@@ -80,7 +86,7 @@ export function TrailStoryApp() {
   const video = useTrailStoryExport({
     template,
     renderer,
-    activityName: route?.name ?? '',
+    activityName: segments[0]?.route.name ?? '',
   })
   const making = video.state.status === 'making'
   const { ref: fullscreenRef, active: isFullscreen, toggle: toggleFullscreen } = useTrailStoryFullscreen()
@@ -105,13 +111,13 @@ export function TrailStoryApp() {
     durationMs,
     timelineParts,
     travelPacing,
-    data: data ?? null,
+    data: multiSegment ? null : data ?? null,
     onApplied: video.reset,
   })
 
   // Narrow screens start with the panel closed, so it does not cover the upload guide.
   useEffect(() => {
-    if (!window.matchMedia(DESKTOP_QUERY).matches && !useTrailStoryStore.getState().route) {
+    if (!window.matchMedia(DESKTOP_QUERY).matches && useTrailStoryStore.getState().segments.length === 0) {
       setActiveStep(null)
     }
   }, [setActiveStep])
@@ -122,7 +128,15 @@ export function TrailStoryApp() {
   // The overhead camera takes no views; they stay for when it is left.
   const overhead = cameraMode === 'overhead'
   // A sheet leaves no room for the timeline.
-  const timelineShown = timelineOpen && !!data && !sheetOpen && !making && !overhead
+  const timelineShown = timelineOpen && !!data && !sheetOpen && !making && !overhead && !multiSegment
+  // The names of the interface, not those drawn in the video. By value, so the playbar only recomputes on a change.
+  const interfaceNames = useSegmentNames(segments)
+  const playbarSegments = useMemo(() => (segments.length > 1
+    ? segments.map((segment, i) => ({
+      name: interfaceNames[i],
+      data: segment.route.data,
+    }))
+    : undefined), [segments, interfaceNames])
 
   useEffect(() => {
     if (panelStep === 'camera' && isDesktop) {
@@ -142,10 +156,11 @@ export function TrailStoryApp() {
 
   // The route step and the upload guide show the error themselves.
   const notifyLoadError = useEffectEvent((message: string) => {
-    if ((route || guideDismissed) && panelStep !== 'route') {
+    if ((hasRoute || guideDismissed) && panelStep !== 'route') {
       notifications.show({
         color: 'orange',
         message,
+        classNames: { description: 'whitespace-pre-line wrap-anywhere' },
       })
     }
   })
@@ -266,15 +281,18 @@ export function TrailStoryApp() {
     setGuideDismissed(true)
   }
 
-  function handleRemoveRoute() {
+  function handleRemoveSegment(id: string) {
     video.reset()
-    removeRoute()
-    setGuideDismissed(false)
+    removeSegment(id)
+    // An emptied list is a fresh start, guide included.
+    if (useTrailStoryStore.getState().segments.length === 0) {
+      setGuideDismissed(false)
+    }
   }
 
   function handleDrop(files: File[]) {
-    if (!making && files[0]) {
-      void loader.loadFile(files[0])
+    if (!making && files.length > 0) {
+      void loader.loadFiles(files)
     }
   }
 
@@ -286,9 +304,8 @@ export function TrailStoryApp() {
         return (
           <RouteStep
             loader={loader}
-            // A file still being read would land right after the removal.
-            removeDisabled={making || loader.loading}
-            onRemove={handleRemoveRoute}
+            locked={making}
+            onRemove={handleRemoveSegment}
           />
         )
       case 'time':
@@ -305,7 +322,7 @@ export function TrailStoryApp() {
       case 'camera':
         return (
           <CameraStep
-            addViewDisabled={!data || making}
+            addViewDisabled={!data || making || multiSegment}
             onAddView={handleShowTimeline}
           />
         )
@@ -318,7 +335,7 @@ export function TrailStoryApp() {
             support={capability.support}
             unsupportedReason={capability.reason}
             supports={capability.supports}
-            hasRoute={!!route}
+            hasRoute={hasRoute}
             ready={!!renderer && !isPending && !loader.loading}
             durationMs={durationMs}
             aspect={aspect}
@@ -416,7 +433,7 @@ export function TrailStoryApp() {
             <PreviewStage
               shownBaseMap={shownBaseMap}
               className="flex-1"
-              hasRoute={!!route}
+              hasRoute={hasRoute}
               aspect={size.width / size.height}
               compact={!isDesktop}
               routePoints={data?.trackPoints}
@@ -428,7 +445,7 @@ export function TrailStoryApp() {
               subscribeOrientation={player.subscribeOrientation}
               isFullscreen={isFullscreen}
               dockHeight={data ? dockHeight : undefined}
-              tabWidth={data && !overhead ? tabWidth : 0}
+              tabWidth={data && !overhead && !multiSegment ? tabWidth : 0}
               hasTrackball={timelineShown}
               adjusting={!!cameraViews.selected}
               getView={player.getView}
@@ -444,8 +461,9 @@ export function TrailStoryApp() {
                 className="absolute inset-x-2 bottom-2 z-10 max-lg:bottom-[calc(var(--sheet-h)+0.5rem)]"
                 editor={cameraViews}
                 expanded={timelineShown}
-                tabHidden={overhead}
+                tabHidden={overhead || multiSegment}
                 data={data}
+                segments={playbarSegments}
                 durationMs={durationMs}
                 timelineParts={timelineParts}
                 travelPacing={travelPacing}
@@ -473,7 +491,7 @@ export function TrailStoryApp() {
               shownBaseMap={shownBaseMap}
               className={clsx('lg:w-80 lg:shrink-0 lg:border-l', sheetClass)}
               step={activeStep}
-              route={route}
+              data={data}
               compact={!isDesktop}
               onClose={() => setInfoOpen(false)}
             />

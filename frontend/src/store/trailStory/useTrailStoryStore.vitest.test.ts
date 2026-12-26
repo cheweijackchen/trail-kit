@@ -40,7 +40,7 @@ describe('useTrailStoryStore', () => {
     })
     get().actions.removeRoute()
     expect(get()).toMatchObject({
-      route: null,
+      segments: [],
       title: '',
       templateId: 'flyoverHud',
       durationMs: 90_000,
@@ -207,7 +207,7 @@ describe('output settings', () => {
     get().actions.setRoute(createDemoTrailRoute('Demo'))
     get().actions.updateSettings({ cameraViews: [VIEW] })
     get().actions.updateSettings({ travelPacing: 'time' })
-    const { data } = get().route!
+    const data = get().data!
     expect(get().cameraViews).toEqual(repaceCameraViews([VIEW], data, 'distance', 'time'))
     expect(get().cameraViews[0].arrivalShare).not.toBe(VIEW.arrivalShare)
 

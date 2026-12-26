@@ -1,6 +1,9 @@
 import type { TrailRoute } from '@/lib/routeFile/buildRoute'
 import { calcAvgSpeedKmh, calcPaceSecPerKm } from '@/lib/shareImage/extract'
 import type { ShareRenderData, ShareStats, TrackTimelinePoint } from '@/lib/shareImage/types'
+import { getMinimumDurationMs, segmentExtent } from '@/lib/shareVideo/flyover/segmentTimeline'
+import type { FlyoverTravelPacing } from '@/lib/shareVideo/types'
+import { resolvePartSeconds, resolveTrailTravelPacing, type TrailStoryTimelineParts } from './settings'
 
 export const MAX_SEGMENTS = 10
 /** "Day N" is only used while the first and last segment are within this many calendar days. */
@@ -164,4 +167,27 @@ export function mergeSegmentData(segments: readonly TrailSegment[]): ShareRender
     ...(timeline && { timeline }),
     elevationSamples: data.flatMap(d => d.elevationSamples),
   }
+}
+
+/** The segments with the one `id` names moved to `toIndex`; the same list when that changes nothing. */
+export function moveSegment(segments: readonly TrailSegment[], id: string, toIndex: number): readonly TrailSegment[] {
+  const from = segments.findIndex(segment => segment.id === id)
+  if (from < 0 || from === toIndex || toIndex < 0 || toIndex >= segments.length) {
+    return segments
+  }
+  const rest = segments.filter((_, i) => i !== from)
+  return [...rest.slice(0, toIndex), segments[from], ...rest.slice(toIndex)]
+}
+
+/** The shortest video these segments fit in with the picked parts. */
+export function getTrailMinimumDurationMs(segments: readonly TrailSegment[], parts: TrailStoryTimelineParts): number {
+  return getMinimumDurationMs(segments.map(segment => segmentExtent(segment.route.data)), resolvePartSeconds(parts))
+}
+
+/**
+ * The pacing handed to the video and shown in the panel. With several segments "by time" stays as long as one of them
+ * has times: the video falls back to distance on each of the others.
+ */
+export function resolveSegmentsTravelPacing(travelPacing: FlyoverTravelPacing, segments: readonly TrailSegment[]): FlyoverTravelPacing {
+  return segments.some(segment => resolveTrailTravelPacing(travelPacing, segment.route.data) === 'time') ? 'time' : 'distance'
 }

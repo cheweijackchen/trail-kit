@@ -1,8 +1,18 @@
 import type { StateCreator } from 'zustand'
 import type { TrailRoute } from '@/lib/routeFile/buildRoute'
+import type { LoadedSegment } from '@/lib/routeFile/loadSegments'
+import { sanitizeRouteName } from '@/lib/routeFile/sanitizeRoute'
+import type { ShareRenderData } from '@/lib/shareImage/types'
 import { getFlyoverDefaultDurationMs } from '@/lib/shareVideo/flyover/flyoverTimeline'
 import { limitStatKeys } from '@/lib/shareVideo/statSelection'
 import { repaceCameraViews } from '@/lib/trailStory/cameraTimeline'
+import {
+  addSegments,
+  getTrailMinimumDurationMs,
+  mergeSegmentData,
+  moveSegment,
+  type TrailSegment,
+} from '@/lib/trailStory/segments'
 import {
   clampCameraPitchDeg,
   clampDurationMs,
@@ -17,7 +27,18 @@ export const TRAIL_STORY_STEPS = ['route', 'time', 'style', 'map', 'camera', 'me
 export type TrailStoryStep = typeof TRAIL_STORY_STEPS[number]
 
 export interface TrailStorySlice extends TrailStorySettings {
-  route: TrailRoute | null;
+  /** The routes of the video in playing order; change them only through the actions. */
+  segments: readonly TrailSegment[];
+  /** Their total; a new object only when their content or order changes (the map is told apart by it). */
+  data: ShareRenderData | null;
+  /** The order was changed by hand: nothing sorts it any more. */
+  manualOrder: boolean;
+  /** The user picked the video length. */
+  durationPicked: boolean;
+  /** The segment the camera views were made on. */
+  cameraViewOwnerId: string | null;
+  /** Grows when the segments are replaced as a whole: files still being read for the old ones are dropped. */
+  generation: number;
   /** Null = the settings panel is collapsed. */
   activeStep: TrailStoryStep | null;
   infoOpen: boolean;
@@ -28,9 +49,16 @@ export interface TrailStorySlice extends TrailStorySettings {
   /** Counts the requests to point the timeline out; 0 when there is none to show. */
   cameraTimelineFlash: number;
   actions: {
-    /** Keeps the settings; the title and video length become the new route's defaults. */
+    /** Replaces every segment with one route; the title and video length become its defaults. */
     setRoute: (route: TrailRoute) => void;
-    /** Drops the route and the title it brought; every other setting stays. */
+    /** Adds in import order up to the limit; `skippedCount` = how many did not fit. */
+    addRoutes: (loaded: readonly LoadedSegment[]) => { skippedCount: number; };
+    /** Removing the last one is `removeRoute`. */
+    removeSegment: (id: string) => void;
+    moveSegment: (id: string, toIndex: number) => void;
+    /** A blank name brings the default one back. */
+    renameSegment: (id: string, name: string) => void;
+    /** Drops every segment and the title they brought; every other setting stays. */
     removeRoute: () => void;
     setActiveStep: (step: TrailStoryStep | null) => void;
     /** Step icon click: opens that step, or collapses the panel when it is already open. */
@@ -50,7 +78,12 @@ type TrailStoryData = Omit<TrailStorySlice, 'actions'>
 
 const INITIAL_STATE: TrailStoryData = {
   ...DEFAULT_TRAIL_STORY_SETTINGS,
-  route: null,
+  segments: [],
+  data: null,
+  manualOrder: false,
+  durationPicked: false,
+  cameraViewOwnerId: null,
+  generation: 0,
   activeStep: 'route',
   infoOpen: false,
   selectedCameraViewId: null,
@@ -71,31 +104,136 @@ function sanitize(patch: Partial<TrailStorySettings>): Partial<TrailStorySetting
   }
 }
 
-export const createTrailStorySlice: StateCreator<TrailStorySlice> = set => ({
+let segmentCount = 0
+
+function toSegment({ route, trackName }: LoadedSegment): TrailSegment {
+  segmentCount += 1
+  return {
+    id: `segment-${segmentCount}`,
+    route,
+    ...(trackName && { trackName }),
+    customName: null,
+  }
+}
+
+/** The length in effect: the default of the total distance until one was picked, never below the minimum. */
+function fitDurationMs(
+  { durationMs, durationPicked, timelineParts }: Pick<TrailStorySlice, 'durationMs' | 'durationPicked' | 'timelineParts'>,
+  segments: readonly TrailSegment[],
+  data: ShareRenderData | null,
+): number {
+  if (!data) {
+    return durationMs
+  }
+  const wanted = durationPicked ? durationMs : getFlyoverDefaultDurationMs(data.stats.distanceKm)
+  return clampDurationMs(Math.max(wanted, getTrailMinimumDurationMs(segments, timelineParts)))
+}
+
+const REMOVED: Partial<TrailStoryData> = {
+  segments: [],
+  data: null,
+  manualOrder: false,
+  durationPicked: false,
+  title: DEFAULT_TRAIL_STORY_SETTINGS.title,
+  cameraViews: [],
+  cameraViewOwnerId: null,
+  selectedCameraViewId: null,
+}
+
+/** Everything that follows from a new list of segments. */
+function withSegments(state: TrailStorySlice, segments: readonly TrailSegment[]): Partial<TrailStoryData> {
+  if (segments.length === 0) {
+    return REMOVED
+  }
+  const data = mergeSegmentData(segments)
+  const first = state.segments.length === 0
+  // Views belong to the only segment there was when a second one came.
+  const owner = state.segments.length === 1 ? state.segments[0].id : state.cameraViewOwnerId
+  const keepsViews = segments.some(segment => segment.id === owner)
+  return {
+    segments,
+    data,
+    cameraViewOwnerId: keepsViews ? owner : null,
+    ...(!keepsViews && {
+      cameraViews: [],
+      selectedCameraViewId: null,
+    }),
+    ...(first && {
+      title: segments[0].route.name,
+      durationPicked: false,
+    }),
+    durationMs: fitDurationMs(first
+      ? {
+        ...state,
+        durationPicked: false,
+      }
+      : state, segments, data),
+  }
+}
+
+export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) => ({
   ...INITIAL_STATE,
   actions: {
-    setRoute: route => set({
-      route,
-      title: route.name,
-      cameraViews: [],
-      selectedCameraViewId: null,
-      durationMs: getFlyoverDefaultDurationMs(route.data.stats.distanceKm),
+    setRoute: route => set(state => ({
+      ...REMOVED,
+      ...withSegments({
+        ...state,
+        segments: [],
+      }, [toSegment({ route })]),
+      generation: state.generation + 1,
+    })),
+    addRoutes: (loaded) => {
+      const state = get()
+      const { segments, skippedCount } = addSegments(state.segments, loaded.map(toSegment), { keepOrder: state.manualOrder })
+      if (segments.length > state.segments.length) {
+        set(withSegments(state, segments))
+      }
+      return { skippedCount }
+    },
+    removeSegment: id => set((state) => {
+      const segments = state.segments.filter(segment => segment.id !== id)
+      return segments.length === state.segments.length ? state : withSegments(state, segments)
     }),
-    removeRoute: () => set({
-      route: null,
-      title: DEFAULT_TRAIL_STORY_SETTINGS.title,
-      cameraViews: [],
-      selectedCameraViewId: null,
+    moveSegment: (id, toIndex) => set((state) => {
+      const segments = moveSegment(state.segments, id, toIndex)
+      return segments === state.segments
+        ? state
+        : {
+          ...withSegments(state, segments),
+          manualOrder: true,
+        }
     }),
+    renameSegment: (id, name) => set(state => ({
+      segments: state.segments.map(segment => (segment.id === id
+        ? {
+          ...segment,
+          customName: sanitizeRouteName(name) || null,
+        }
+        : segment)),
+    })),
+    removeRoute: () => set(REMOVED),
     setActiveStep: activeStep => set({ activeStep }),
     toggleStep: step => set(state => ({ activeStep: state.activeStep === step ? null : step })),
     setInfoOpen: infoOpen => set({ infoOpen }),
     updateSettings: patch => set((state) => {
-      const next = sanitize(patch)
-      if (next.travelPacing && state.route) {
+      const next: Partial<TrailStoryData> = sanitize(patch)
+      if (next.durationMs !== undefined) {
+        next.durationPicked = true
+      }
+      if (next.durationMs !== undefined || next.timelineParts) {
+        next.durationMs = fitDurationMs({
+          ...state,
+          ...next,
+        }, state.segments, state.data)
+      }
+      // The views are placed on the segment they were made on.
+      const owner = state.segments.length === 1
+        ? state.segments[0]
+        : state.segments.find(segment => segment.id === state.cameraViewOwnerId)
+      if (next.travelPacing && owner) {
         return {
           ...next,
-          cameraViews: repaceCameraViews(next.cameraViews ?? state.cameraViews, state.route.data, state.travelPacing, next.travelPacing),
+          cameraViews: repaceCameraViews(next.cameraViews ?? state.cameraViews, owner.route.data, state.travelPacing, next.travelPacing),
         }
       }
       return next
@@ -110,6 +248,9 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = set => ({
       cameraTimelineFlash: state.cameraTimelineFlash + 1,
     })),
     endCameraTimelineFlash: () => set({ cameraTimelineFlash: 0 }),
-    reset: () => set(INITIAL_STATE),
+    reset: () => set(state => ({
+      ...INITIAL_STATE,
+      generation: state.generation + 1,
+    })),
   },
 })

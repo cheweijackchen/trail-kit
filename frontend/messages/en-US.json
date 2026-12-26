@@ -666,7 +666,7 @@
     },
     "route": {
       "upload": "Upload a route file",
-      "uploadHint": "FIT / GPX up to {maxSize}MB, drop or click to choose",
+      "uploadHint": "FIT / GPX up to {maxSize}MB each, drop or click to choose",
       "useDemo": "Use the demo route",
       "demoName": "Formosa Trail 40k",
       "privacy": "Your route file is read only in your browser and is never uploaded to a server.",
@@ -680,7 +680,28 @@
         "too-many-points": "This GPX has too many track points. The limit is {maxPoints, number}.",
         "parse-failed": "This file could not be read. It may be damaged.",
         "no-track": "This file has no GPS track to animate."
-      }
+      },
+      "fileError": "{name}: {reason}",
+      "skipped": "The limit is {max} segments. {count, plural, one {# segment was} other {# segments were}} not added.",
+      "segments": "Segments ({count}/{max})",
+      "day": "Day {day}",
+      "dragHandle": "Drag to reorder {name}",
+      "more": "More options for {name}",
+      "rename": "Rename",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "delete": "Delete",
+      "renameTitle": "Segment name",
+      "renameHint": "Leave it empty for the default name.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "ascent": "Ascent {ascent} m",
+      "dragRole": "sortable segment",
+      "dragInstructions": "Press space or enter to pick up a segment, move it with the up and down arrows, press again to drop it, or escape to cancel.",
+      "dragStart": "Picked up {name}, position {position} of {count}.",
+      "dragOver": "{name} is at position {position} of {count}.",
+      "dragEnd": "{name} was dropped at position {position} of {count}.",
+      "dragCancel": "Moving {name} was cancelled."
     },
     "time": {
       "total": "Total length",
@@ -846,7 +867,8 @@
       "guideCompact": "Press Add view to start",
       "highest": "Highest point",
       "suggestion": "Suggested view: {name} at {time}s, press to add",
-      "suggestionFull": "Suggested view: {name} at {time}s. No room: lengthen the video"
+      "suggestionFull": "Suggested view: {name} at {time}s. No room: lengthen the video",
+      "multiSegment": "Custom views are not available yet for videos with several segments."
     },
     "media": {
       "title": "Coming soon",
@@ -928,7 +950,9 @@
       "play": "Play",
       "pause": "Pause",
       "position": "Playback position",
-      "profileLabel": "Elevation profile of the travel part"
+      "profileLabel": "Elevation profile of the travel part",
+      "segmentProfileLabel": "Elevation profile of {name}",
+      "transition": "Transition from {from} to {to}"
     },
     "info": {
       "title": "Instructions and info",
@@ -1041,7 +1065,8 @@
       "title": "Replace the route in Trail Story?",
       "text": "Trail Story already has a route ({name}). Continuing replaces it with this one and clears its camera views.",
       "cancel": "Cancel",
-      "confirm": "Replace"
+      "confirm": "Replace",
+      "textSegments": "This replaces the {count} segments in Trail Story and clears its camera views."
     }
   },
   "about": {

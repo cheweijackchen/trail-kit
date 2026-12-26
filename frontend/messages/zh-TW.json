@@ -666,7 +666,7 @@
     },
     "route": {
       "upload": "上傳路線檔",
-      "uploadHint": "FIT / GPX，{maxSize}MB 以內，拖放或點擊選擇",
+      "uploadHint": "FIT / GPX，每檔 {maxSize}MB 以內，可多選，拖放或點擊選擇",
       "useDemo": "使用示範路線",
       "demoName": "Formosa Trail 40k",
       "privacy": "路線檔只在你的瀏覽器裡讀取，不會上傳到伺服器。",
@@ -680,7 +680,28 @@
         "too-many-points": "這個 GPX 的軌跡點太多，上限是 {maxPoints, number} 個點。",
         "parse-failed": "讀不到這個檔案，可能已經損毀。",
         "no-track": "這個檔案沒有可以做成動畫的 GPS 軌跡。"
-      }
+      },
+      "fileError": "{name}：{reason}",
+      "skipped": "最多 {max} 段，有 {count} 段沒有加入。",
+      "segments": "段落（{count}/{max}）",
+      "day": "第 {day} 天",
+      "dragHandle": "拖曳排序：{name}",
+      "more": "{name} 的更多選項",
+      "rename": "改名",
+      "moveUp": "上移",
+      "moveDown": "下移",
+      "delete": "刪除",
+      "renameTitle": "段落名稱",
+      "renameHint": "清空會恢復預設名稱。",
+      "save": "儲存",
+      "cancel": "取消",
+      "ascent": "爬升 {ascent} m",
+      "dragRole": "可排序的段落",
+      "dragInstructions": "按空白鍵或 Enter 拿起段落，用上下鍵移動，再按一次放下，按 Esc 取消。",
+      "dragStart": "已拿起 {name}，目前在第 {position} 段，共 {count} 段。",
+      "dragOver": "{name} 移到第 {position} 段，共 {count} 段。",
+      "dragEnd": "{name} 已放在第 {position} 段，共 {count} 段。",
+      "dragCancel": "已取消移動 {name}。"
     },
     "time": {
       "total": "總長度",
@@ -846,7 +867,8 @@
       "guideCompact": "按「加入視角」開始",
       "highest": "最高點",
       "suggestion": "建議視角：{name}，{time} 秒，按下加入",
-      "suggestionFull": "建議視角：{name}，{time} 秒。沒有空位，請把影片加長"
+      "suggestionFull": "建議視角：{name}，{time} 秒。沒有空位，請把影片加長",
+      "multiSegment": "多段影片目前還不能新增自訂視角。"
     },
     "media": {
       "title": "即將推出",
@@ -928,7 +950,9 @@
       "play": "播放",
       "pause": "暫停",
       "position": "播放位置",
-      "profileLabel": "行進段的海拔剖面"
+      "profileLabel": "行進段的海拔剖面",
+      "segmentProfileLabel": "{name} 海拔剖面",
+      "transition": "從 {from} 到 {to} 的轉場"
     },
     "info": {
       "title": "操作說明與資訊",
@@ -1041,7 +1065,8 @@
       "title": "要取代山行映像的路線嗎？",
       "text": "山行映像裡已經有一條路線（{name}）。繼續的話會換成目前這條，原本設定的鏡頭視角會清除。",
       "cancel": "取消",
-      "confirm": "取代"
+      "confirm": "取代",
+      "textSegments": "山行映像裡的 {count} 段路線會換成目前這條，原本設定的鏡頭視角會清除。"
     }
   },
   "about": {

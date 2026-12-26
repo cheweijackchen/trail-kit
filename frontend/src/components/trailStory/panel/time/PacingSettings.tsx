@@ -13,10 +13,11 @@ const PACINGS: FlyoverTravelPacing[] = ['distance', 'time']
 /** How the point advances during the travel. Without times in the route, 'time' can not be picked. */
 export function PacingSettings() {
   const t = useTranslations('trail-story.time')
-  const route = useTrailStoryStore.use.route()
+  const segments = useTrailStoryStore.use.segments()
   const travelPacing = useTrailStoryStore.use.travelPacing()
   const { updateSettings } = useTrailStoryActions()
-  const timeUnavailable = useMemo(() => route !== null && !hasTravelTimes(route.data), [route])
+  // Unavailable only when no segment has times; the others play by distance.
+  const timeUnavailable = useMemo(() => segments.length > 0 && !segments.some(segment => hasTravelTimes(segment.route.data)), [segments])
   // The pick is kept for the next route; what is shown is what plays.
   const effective: FlyoverTravelPacing = timeUnavailable ? 'distance' : travelPacing
 

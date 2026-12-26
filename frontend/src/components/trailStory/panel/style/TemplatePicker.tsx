@@ -9,9 +9,9 @@ import { TemplateGlyph } from './TemplateGlyph'
 
 export function TemplatePicker({ selected }: { selected: string; }) {
   const t = useTranslations('trail-story.style')
-  const route = useTrailStoryStore.use.route()
+  const data = useTrailStoryStore.use.data()
   const { updateSettings } = useTrailStoryActions()
-  const isDisabled = (id: TrailStoryTemplateId) => !!route && !isTrailTemplateAvailable(id, route.data)
+  const isDisabled = (id: TrailStoryTemplateId) => !!data && !isTrailTemplateAvailable(id, data)
 
   return (
     <div className="flex flex-col gap-2">

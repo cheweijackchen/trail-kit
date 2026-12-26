@@ -13,6 +13,7 @@ import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
 import type { MapLabelLanguage, VideoFrameRenderer, VideoTemplate } from '@/lib/shareVideo/types'
 import { FRAME_SIZES, getOutputSize } from '@/lib/shareVideo/videoSize'
 import { createIdleStageRenderer } from '@/lib/trailStory/idleStageRenderer'
+import { resolveSegmentsTravelPacing } from '@/lib/trailStory/segments'
 import {
   MARKER_SCALES,
   resolvePartSeconds,
@@ -20,7 +21,6 @@ import {
   resolveTrailFonts,
   resolveTrailStatKeys,
   resolveTrailTemplateId,
-  resolveTrailTravelPacing,
   TRACK_WIDTH_SCALES,
 } from '@/lib/trailStory/settings'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
@@ -30,13 +30,14 @@ import { useTrailStoryFontsReady } from './useTrailStoryFontsReady'
 export const RENDERER_DEBOUNCE_MS = 200
 
 /**
- * The template and renderer for the current route and settings. Both are null without a route (the renderer also
+ * The template and renderer for the current routes and settings. Both are null without one (the renderer also
  * until the fonts are loaded), where `idleRenderer` draws the preview instead. Call it once, at page level, and hand
  * the result to the player and export hooks.
  */
-export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLabelLanguage = 'en') {
+export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLabelLanguage = 'en', segmentNames: readonly string[] = []) {
   const input = useTrailStoryStore(useShallow(s => ({
-    route: s.route,
+    data: s.data,
+    segments: s.segments,
     durationMs: s.durationMs,
     timelineParts: s.timelineParts,
     travelPacing: s.travelPacing,
@@ -67,8 +68,8 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
   })))
   const [settled] = useDebouncedValue(input, RENDERER_DEBOUNCE_MS)
   // Picking a route or a frame shape applies at once (the preview frame follows it); only later tweaks wait.
-  const current = settled.route === input.route && settled.aspect === input.aspect ? settled : input
-  const data = current.route?.data ?? null
+  const current = settled.data === input.data && settled.aspect === input.aspect ? settled : input
+  const { data } = current
   const terrainExaggeration = resolveTerrainExaggeration(current)
 
   // Belongs to the basemap and route it happened on: changing either drops it.
@@ -106,6 +107,25 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
     return resolveTrailFonts(current.fontFamily, base, mono)
   }, [data, current.fontFamily])
 
+  // Only several segments are handed over. By value, as the labels: the names follow the live list.
+  const nameById = new Map(input.segments.map((segment, i) => [segment.id, segmentNames[i] ?? segment.route.name]))
+  const videoSegmentsKey = JSON.stringify(current.segments.length > 1
+    ? current.segments.map(segment => [segment.id, nameById.get(segment.id) ?? segment.route.name])
+    : [])
+  const videoSegments = useMemo(() => {
+    const listed = JSON.parse(videoSegmentsKey) as [string, string][]
+    const byId = new Map(current.segments.map(segment => [segment.id, segment]))
+    return listed.length > 0
+      ? listed.map(([id, name]) => ({
+        id,
+        name,
+        data: byId.get(id)!.route.data,
+      }))
+      : undefined
+  }, [videoSegmentsKey, current.segments])
+
+  const travelPacing = useMemo(() => resolveSegmentsTravelPacing(current.travelPacing, current.segments), [current.travelPacing, current.segments])
+
   const title = current.showTitle ? current.title.trim() || null : null
   const sampleText = `${title ?? ''}${Object.values(stableLabels).join('')}`
   const { key: fontsKey, pending: fontsPending } = useTrailStoryFontsReady(fonts, sampleText)
@@ -129,6 +149,7 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
     const placement = resolveStatsPlacement(STATS_LAYOUTS, current.statsArrangement, current.statsPosition)
     return template.createRenderer(data, {
       ...resolveVideoStyle(),
+      ...(videoSegments && { segments: videoSegments }),
       frameSize: template.size,
       fonts,
       trackColor: resolveShareColor(current.trackColor),
@@ -139,7 +160,7 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
       statKeys: limitStatKeys(resolveTrailStatKeys(current.statKeys, data), template.maxStats),
       durationMs: current.durationMs,
       flyoverParts: resolvePartSeconds(current.timelineParts),
-      travelPacing: resolveTrailTravelPacing(current.travelPacing, data),
+      travelPacing,
       statsArrangement: placement.arrangement,
       statsPosition: placement.position,
       cameraMode: current.cameraMode,
@@ -162,8 +183,8 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
     })
     // `fontsKey` is a dependency on purpose: newly loaded fonts need new text measurements.
   }, [
-    data, template, fonts, fontsKey, stableLabels, title,
-    current.trackColor, current.statKeys, current.durationMs, current.timelineParts, current.travelPacing, current.statsArrangement, current.statsPosition,
+    data, videoSegments, template, fonts, fontsKey, stableLabels, title,
+    current.trackColor, current.statKeys, current.durationMs, current.timelineParts, travelPacing, current.statsArrangement, current.statsPosition,
     current.cameraMode, current.cameraDistance, current.cameraPitchDeg, current.trackWidthLevel, current.showRemainingRoute,
     current.markerStyle, current.markerSizeLevel, current.baseMap, terrainExaggeration, handleBaseMapError,
     current.peakLabels, current.placeNames, current.contourLines, labelLanguage, handleOverlayError,

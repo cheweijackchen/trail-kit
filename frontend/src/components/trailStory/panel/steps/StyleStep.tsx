@@ -15,7 +15,7 @@ import { TrackSettings } from '../style/TrackSettings'
 
 export function StyleStep() {
   const t = useTranslations('trail-story.style')
-  const route = useTrailStoryStore.use.route()
+  const data = useTrailStoryStore.use.data()
   const templateId = useTrailStoryStore.use.templateId()
   const trackWidthLevel = useTrailStoryStore.use.trackWidthLevel()
   const markerStyle = useTrailStoryStore.use.markerStyle()
@@ -23,7 +23,7 @@ export function StyleStep() {
 
   const isEnglish = useIsEnglishInterface()
 
-  const shownTemplateId = route ? resolveTrailTemplateId(templateId, route.data) : templateId
+  const shownTemplateId = data ? resolveTrailTemplateId(templateId, data) : templateId
   const template = VIDEO_TEMPLATES[shownTemplateId]
   const hasLabels = hasTrailTemplateLabels(shownTemplateId)
   // A template with only fixed labels has a setting here just when there is a label language to choose.
