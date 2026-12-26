@@ -49,14 +49,14 @@ describe('segment names switch', () => {
     act(() => useTrailStoryStore.getState().actions.reset())
   })
 
-  it('is there only with two or more segments, on by default', () => {
+  it('is there only with two or more segments, off by default', () => {
     renderWith(['a'])
-    expect(screen.queryByRole('switch', { name: 'Show segment names' })).toBeNull()
+    expect(screen.queryByRole('switch', { name: 'Show segment names during transitions' })).toBeNull()
     cleanup()
     renderWith(['a', 'b'])
-    const toggle = screen.getByRole<HTMLInputElement>('switch', { name: 'Show segment names' })
-    expect(toggle.checked).toBe(true)
+    const toggle = screen.getByRole<HTMLInputElement>('switch', { name: 'Show segment names during transitions' })
+    expect(toggle.checked).toBe(false)
     fireEvent.click(toggle)
-    expect(useTrailStoryStore.getState().showSegmentNames).toBe(false)
+    expect(useTrailStoryStore.getState().showSegmentNames).toBe(true)
   })
 })

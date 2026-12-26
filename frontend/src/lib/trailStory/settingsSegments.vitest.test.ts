@@ -20,7 +20,7 @@ describe('settings of several segments', () => {
     expect(resolveTrailStatKeys(['distance', 'duration', 'pace', 'ascent', 'avgHeartRate'], data)).toEqual(['distance', 'avgHeartRate'])
   })
 
-  it('shows segment names unless switched off', () => {
-    expect(DEFAULT_TRAIL_STORY_SETTINGS.showSegmentNames).toBe(true)
+  it('hides segment names unless switched on', () => {
+    expect(DEFAULT_TRAIL_STORY_SETTINGS.showSegmentNames).toBe(false)
   })
 })

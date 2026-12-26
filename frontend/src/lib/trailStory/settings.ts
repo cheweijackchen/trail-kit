@@ -130,7 +130,7 @@ export const DEFAULT_TRAIL_STORY_SETTINGS: TrailStorySettings = {
   showTitle: true,
   title: '',
   labelsInInterfaceLanguage: false,
-  showSegmentNames: true,
+  showSegmentNames: false,
   statKeys: null,
   statsArrangement: 'row',
   statsPosition: 'bottom',

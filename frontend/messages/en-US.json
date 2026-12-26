@@ -757,7 +757,7 @@
         "5": "Thickest"
       },
       "showRemaining": "Show the route ahead",
-      "showSegmentNames": "Show segment names",
+      "showSegmentNames": "Show segment names during transitions",
       "marker": "Moving marker",
       "markerStyles": {
         "dot": "Dot",
