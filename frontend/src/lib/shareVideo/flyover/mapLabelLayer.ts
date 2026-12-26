@@ -1,6 +1,6 @@
 import { MAP_VERTICAL_FOV_RAD } from './constants'
 import type { ElevationSampler } from './demSampler'
-import type { FlyoverCamera, FlyoverFrame } from './flyoverCamera'
+import { type FlyoverCamera, type FlyoverFrame, segmentOfFrame } from './flyoverCamera'
 import { overlayShadeColor, overlayTextColor, setFont } from './flyoverStatsText'
 import { type LabelItem, type LabelRun, type LabelView, placeLabels, planLabels, projectPoint, type Rect, runAlpha, runAt } from './labelLayout'
 import { MAP_ATTRIBUTION_RESERVE } from './mapAttribution'
@@ -116,7 +116,8 @@ export function createMapLabelLayer({ labels, camera, terrain, exaggeration, opt
       }],
       terrain: exaggeration > 0 ? terrain : null,
     }
-    const at = camera.route.pointAt(frame.progress * camera.totalM)
+    const { route, totalM } = segmentOfFrame(camera, frame)
+    const at = route.pointAt(frame.progress * totalM)
     const altM = exaggeration > 0 ? (terrain?.(at.lng, at.lat) ?? (at.altM * exaggeration)) : 0
     const marker = frame.markerAlpha > 0.01 ? projectPoint(view, at.lng, at.lat, altM) : null
     if (marker) {

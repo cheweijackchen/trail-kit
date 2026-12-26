@@ -96,10 +96,24 @@ export type MapLabelLanguage = 'zh' | 'en'
 /** How the moving point advances: evenly along the route, or following the activity's own clock. */
 export type FlyoverTravelPacing = 'distance' | 'time'
 
+/** One of several independent routes played one after another in the same video. */
+export interface ShareVideoSegment {
+  /** Stays the same when the segment is renamed or moved. */
+  id: string;
+  /** Resolved name, ready to draw. */
+  name: string;
+  data: ShareRenderData;
+}
+
 /** Resolved (concrete) colors and fonts, same idea as ShareDrawOptions. */
 export interface ShareVideoOptions {
   /** Flyover templates only: logical size of the frame (see `FRAME_SIZES`); absent = 9:16. */
   frameSize?: VideoSize;
+  /**
+   * Flyover templates only: the routes in playing order, joined by transitions. With two or more, the data given to the
+   * renderer is only their total (never a route to follow); absent or a single one = that data is the route.
+   */
+  segments?: readonly ShareVideoSegment[];
   /** Travelled route, start dot and marker ring/glow. */
   trackColor: string;
   textColor: string;

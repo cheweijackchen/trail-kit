@@ -6,16 +6,18 @@ const PADDING_RATIO = 0.18
 interface Params {
   width: number;
   height: number;
-  samples: readonly LocalPoint[];
+  /** One line per route, all in the same local meters. */
+  routes: readonly (readonly LocalPoint[])[];
   background: string;
   routeColor: string;
   lineWidth: number;
 }
 
 /** Map-free stand-in for carousel thumbnails and the moment before the WebGL map is ready. */
-export function drawRouteThumbnail(ctx: VideoContext2D, { width, height, samples, background, routeColor, lineWidth }: Params): void {
+export function drawRouteThumbnail(ctx: VideoContext2D, { width, height, routes, background, routeColor, lineWidth }: Params): void {
   ctx.fillStyle = background
   ctx.fillRect(0, 0, width, height)
+  const samples = routes.flat()
   if (samples.length < 2) {
     return
   }
@@ -37,16 +39,18 @@ export function drawRouteThumbnail(ctx: VideoContext2D, { width, height, samples
   ctx.lineJoin = 'round'
   ctx.strokeStyle = routeColor
   ctx.beginPath()
-  samples.forEach((p, i) => {
-    const x = offsetX + ((p.x - minX) * scale)
-    // North is up.
-    const y = height - (offsetY + ((p.y - minY) * scale))
-    if (i === 0) {
-      ctx.moveTo(x, y)
-    } else {
-      ctx.lineTo(x, y)
-    }
-  })
+  for (const route of routes) {
+    route.forEach((p, i) => {
+      const x = offsetX + ((p.x - minX) * scale)
+      // North is up.
+      const y = height - (offsetY + ((p.y - minY) * scale))
+      if (i === 0) {
+        ctx.moveTo(x, y)
+      } else {
+        ctx.lineTo(x, y)
+      }
+    })
+  }
   ctx.stroke()
   ctx.restore()
 }

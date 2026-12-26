@@ -1,24 +1,30 @@
 import {
-  FLYOVER_LINE_REFERENCE_HEIGHT, FLYOVER_PITCH, FLYOVER_PRELOAD_POINT_TIMEOUT_MS, FLYOVER_PRELOAD_STEP_MS, FLYOVER_SKY, MAP_VERTICAL_FOV_RAD,
+  FLYOVER_BLACKOUT_COLOR, FLYOVER_LINE_REFERENCE_HEIGHT, FLYOVER_PITCH, FLYOVER_PRELOAD_POINT_TIMEOUT_MS, FLYOVER_PRELOAD_STEP_MS,
+  FLYOVER_PRELOAD_TRANSITION_STEP_MS, FLYOVER_SKY, MAP_VERTICAL_FOV_RAD,
 } from './constants'
-import { type ElevationSampler, type LoadedElevation, loadElevationSampler } from './demSampler'
+import { combineSamplers, type ElevationSampler, type LoadedElevation, loadElevationSampler } from './demSampler'
 import { computeFlatView, lngLatToViewPixel, loadSatelliteBackdrop } from './flatView'
 import { getStandardStyle, loadStandardStyle, type VectorBaseStyle } from './flyoverBaseMap'
-import { createFlyoverCamera, type FlyoverFrame } from './flyoverCamera'
+import { createFlyoverCamera, type FlyoverFrame, segmentOfFrame } from './flyoverCamera'
 import { CONTOUR_LABEL_INTERVAL_M } from './flyoverContours'
-import { createFlyoverMap, type FlyoverMapHandle, type FlyoverMapParams } from './flyoverMap'
+import {
+  createFlyoverMap, type FlyoverMapColors, type FlyoverMapHandle, type FlyoverMapParams, type FlyoverRouteColors,
+} from './flyoverMap'
 import { createMapPool, type MapLease } from './flyoverMapPool'
 import type { FlyoverOverlayFactory } from './flyoverOverlay'
 import { withFrameWidth } from './flyoverOverlayKit'
 import type { FlyoverFramingRule } from './framing'
+import { createLocalFrame, toLocal } from './geo'
 import { publishMapNames } from './loadedMapNames'
 import { drawMapAttribution } from './mapAttribution'
 import { toCameraPose } from './mapCamera'
-import { buildMapLabels, contourMarks, loadOsmFeatures, type OsmFeature } from './mapLabelData'
+import { buildMapLabels, contourMarks, loadOsmFeatures, mergeMapLabels, type OsmFeature } from './mapLabelData'
 import { createMapLabelLayer, type MapLabelLayer } from './mapLabelLayer'
 import { drawMarkerShape, screenHeading } from './markerDraw'
 import type { FlyoverTrackPoint } from './route'
 import { drawRouteThumbnail } from './routeThumbnail'
+import { createSegmentCamera, preloadStops } from './segmentCamera'
+import { computeSegmentTimeline, segmentExtent } from './segmentTimeline'
 import { freeViewCamera, isAheadOfCamera, stageVerticalFovRad } from './stageView'
 import { createTravelPacing } from './travelPacing'
 import { TERRAIN_EXAGGERATION } from '../../mapTiles'
@@ -39,7 +45,7 @@ const flyoverMapPool = createMapPool<FlyoverMapHandle, ShareRenderData, FlyoverM
 const THUMBNAIL_VIEW_SCALE = 0.5
 
 /**
- * Terrain by activity, so rebuilt renderers (option changes) do not fetch it again. Cached unstretched: every renderer
+ * Terrain by route, so rebuilt renderers (option changes) do not fetch it again. Cached unstretched: every renderer
  * applies its own exaggeration, the same one it gives its map and camera.
  */
 const elevationCache = new WeakMap<ShareRenderData, Promise<LoadedElevation>>()
@@ -50,7 +56,7 @@ const elevationCache = new WeakMap<ShareRenderData, Promise<LoadedElevation>>()
  */
 const preloadedPaths = new WeakMap<ShareRenderData, Set<string>>()
 
-/** Named points around an activity, so rebuilt renderers do not fetch them again. */
+/** Named points around a route, so rebuilt renderers do not fetch them again. */
 const namesCache = new WeakMap<ShareRenderData, Promise<OsmFeature[]>>()
 
 /** Backdrops by activity, so rebuilt renderers (option changes) do not fetch the tiles again. */
@@ -78,10 +84,24 @@ function toTrackPoints(data: ShareRenderData): FlyoverTrackPoint[] {
  * Flyover renderer. The camera is a pure function of time (see flyoverCamera); the WebGL map that
  * shows it is created lazily by the first `drawFrame` / `prepareFrame` and freed by `dispose`
  * (the renderer can be drawn again afterwards, which re-creates the map).
+ *
+ * With several `options.segments`, everything that follows a route reads those; `data` (their total) then only
+ * identifies the map and feeds the overlay.
  */
 export function createFlyoverRenderer({ data, options, size, createOverlay, framing }: Params): VideoFrameRenderer {
-  const trackPoints = toTrackPoints(data)
-  const pacing = createTravelPacing(data, options.travelPacing)
+  /** The routes in playing order; a single segment is the same as none. */
+  const routes: readonly ShareRenderData[] = options.segments && options.segments.length > 1
+    ? options.segments.map(segment => segment.data)
+    : [data]
+  const tracks = routes.map(toTrackPoints)
+  const pacings = routes.map(route => createTravelPacing(route, options.travelPacing))
+  const timeline = routes.length > 1
+    ? computeSegmentTimeline({
+      durationMs: options.durationMs,
+      parts: options.flyoverParts,
+      segments: routes.map(segmentExtent),
+    })
+    : null
   const exaggeration = options.terrainExaggeration ?? TERRAIN_EXAGGERATION
   const baseMap = options.baseMap ?? 'satellite'
   const { markerScreenY, safeArea } = framing?.(size, options) ?? {}
@@ -93,20 +113,36 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
   }
   /** Replaced in place by `setCameraViews`, so editing a view never rebuilds the renderer. */
   let cameraViews = options.cameraViews ?? []
-  const buildCamera = (terrain: ElevationSampler | null) => createFlyoverCamera(trackPoints, {
-    durationMs: options.durationMs,
-    cameraDistance: options.cameraDistance,
-    cameraMode: options.cameraMode,
-    followPitchDeg: options.cameraPitchDeg,
-    parts: options.flyoverParts,
-    travelProgressAt: pacing.progressAt,
-    aspect: size.width / size.height,
-    markerScreenY,
-    safeArea,
-    terrainExaggeration: exaggeration,
-    terrain,
-    views: cameraViews,
-  })
+  /** `terrains` = one sampler per route. */
+  const buildCamera = (terrains: readonly ElevationSampler[] | null) => {
+    const shared = {
+      cameraDistance: options.cameraDistance,
+      cameraMode: options.cameraMode,
+      followPitchDeg: options.cameraPitchDeg,
+      aspect: size.width / size.height,
+      markerScreenY,
+      safeArea,
+      terrainExaggeration: exaggeration,
+      views: cameraViews,
+    }
+    return timeline
+      ? createSegmentCamera({
+        ...shared,
+        timeline,
+        segments: tracks.map((points, i) => ({
+          points,
+          travelProgressAt: pacings[i].progressAt,
+          terrain: terrains?.[i],
+        })),
+      })
+      : createFlyoverCamera(tracks[0], {
+        ...shared,
+        durationMs: options.durationMs,
+        parts: options.flyoverParts,
+        travelProgressAt: pacings[0].progressAt,
+        terrain: terrains?.[0] ?? null,
+      })
+  }
   // Starts without terrain data (no occlusion avoidance); swapped for the full camera once the terrain is loaded.
   let camera = buildCamera(null)
   const cameraListeners = new Set<() => void>()
@@ -116,12 +152,20 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     size,
     durationMs: camera.durationMs
   })
+  /** Heights as the map draws them, one sampler per route; `terrain` answers for all of them. */
+  let terrains: readonly ElevationSampler[] | null = null
   let terrain: ElevationSampler | null = null
+  /** The samplers `elevation` was made of. */
+  let loadedSamplers: readonly ElevationSampler[] = []
   /** Real heights, for the contour figures; also loaded for a flat map that has contour lines. */
   let elevation: ElevationSampler | null = null
   let terrainRequested = false
   let terrainFailure: unknown = null
-  const routeLngLat = data.trackPoints.map(p => [p.lng, p.lat] as [number, number])
+  const routeLines = routes.map(route => route.trackPoints.map(p => [p.lng, p.lat] as [number, number]))
+  const mapRoutes = {
+    route: routeLines[0],
+    ...(timeline && { routes: routeLines }),
+  }
 
   const colors = {
     track: options.trackColor,
@@ -132,6 +176,8 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     widthScale: options.trackWidthScale ?? 1,
     showRemaining: options.showRemainingRoute ?? true,
   }
+  /** One entry per route when there are several, so that they can differ later; all the same for now. */
+  const perRoute = (color: FlyoverMapColors): FlyoverRouteColors => (timeline ? routes.map(() => color) : color)
   const followPitchDeg = options.cameraPitchDeg ?? FLYOVER_PITCH.follow
   // A template that lets the user pick the pitch always gets the sky: far away the horizon shows at the default pitch
   // too, as a black band. Without that setting the picture is left as it was. A flat map has no mountains to hide its
@@ -150,30 +196,32 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
   // The standard map names places itself; with peak labels on it is drawn here too, so that nothing overlaps.
   const placeLabels = baseMap === 'satellite' ? (options.placeNames ?? false) : peakLabels
   const wantsNames = peakLabels || placeLabels
-  /** Null until loaded (or failed, which leaves the built-in peaks). */
-  let features: OsmFeature[] | null = null
+  /** One list per route. Null until loaded (or failed, which leaves the built-in peaks). */
+  let features: OsmFeature[][] | null = null
   let namesFailed = false
   let namesRequested: Promise<void> | null = null
   let labelLayer: { camera: typeof camera; elevation: ElevationSampler | null; layer: MapLabelLayer; } | null = null
 
-  /** Loads the names once per activity. Never rejects: a video without some names is better than none. */
+  /** Loads the names once per route. Never rejects: a video without some names is better than none. */
   function ensureNames(): Promise<void> {
     if (!wantsNames) {
       return Promise.resolve()
     }
     namesRequested ??= (() => {
-      let loading = namesCache.get(data)
-      if (!loading) {
-        loading = loadOsmFeatures(data.trackPoints)
-        namesCache.set(data, loading)
-        loading.catch(() => namesCache.delete(data))
-      }
-      return loading.then((loaded) => {
+      const loading = routes.map((route) => {
+        const names = namesCache.get(route) ?? loadOsmFeatures(route.trackPoints)
+        if (!namesCache.has(route)) {
+          namesCache.set(route, names)
+          names.catch(() => namesCache.delete(route))
+        }
+        return names
+      })
+      return Promise.all(loading).then((loaded) => {
         features = loaded
-        publishMapNames(data.trackPoints, loaded)
+        routes.forEach((route, i) => publishMapNames(route.trackPoints, loaded[i]))
       }, (error: unknown) => {
         console.error('Map names could not be loaded', error)
-        features = []
+        features = routes.map(() => [])
         namesFailed = true
         options.onOverlayError?.()
       })
@@ -187,21 +235,21 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       return null
     }
     if (labelLayer?.camera !== camera || labelLayer.elevation !== elevation) {
-      const names = features
-        ? buildMapLabels({
-          route: data.trackPoints,
-          features,
-          language: options.labelLanguage ?? 'en',
-          peaks: peakLabels,
-          places: placeLabels,
-        })
+      const names = features?.map((found, i) => buildMapLabels({
+        route: routes[i].trackPoints,
+        features: found,
+        language: options.labelLanguage ?? 'en',
+        peaks: peakLabels,
+        places: placeLabels,
+      })) ?? []
+      const figures = contours && elevation
+        ? routes.map((route, i) => contourMarks(route.trackPoints, loadedSamplers[i], CONTOUR_LABEL_INTERVAL_M))
         : []
-      const figures = contours && elevation ? contourMarks(data.trackPoints, elevation, CONTOUR_LABEL_INTERVAL_M) : []
       labelLayer = {
         camera,
         elevation,
         layer: createMapLabelLayer({
-          labels: [...names, ...figures],
+          labels: timeline ? mergeMapLabels([...names, ...figures]) : [...names, ...figures].flat(),
           camera,
           terrain,
           exaggeration,
@@ -214,47 +262,68 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     return labelLayer.layer
   }
 
-  /** Screen direction of travel at `distanceM`, for a `project` of the view being drawn. */
-  function arrowHeading(project: (lng: number, lat: number) => { x: number; y: number; }, distanceM: number, cameraBearingDeg: number): number {
+  /** Screen direction of travel at `frame`'s moving point, for a `project` of the view being drawn. */
+  function arrowHeading(project: (lng: number, lat: number) => { x: number; y: number; }, frame: Pick<FlyoverFrame, 'progress' | 'segment'>, cameraBearingDeg: number): number {
+    const { route, totalM, followDistanceM } = segmentOfFrame(camera, frame)
     return screenHeading({
-      route: camera.route,
+      route,
       project,
-      distanceM,
-      stepM: camera.followDistanceM * ARROW_HEADING_STEP_RATIO,
+      distanceM: frame.progress * totalM,
+      stepM: followDistanceM * ARROW_HEADING_STEP_RATIO,
       cameraBearingDeg,
     })
   }
-  /** Loads the terrain once per activity, then rebuilds the camera with it, once. The map is not touched. */
+
+  /** Where the moving point of `frame` is. */
+  function markerPoint(frame: FlyoverFrame) {
+    const { route, totalM } = segmentOfFrame(camera, frame)
+    return route.pointAt(frame.progress * totalM)
+  }
+
+  /** The terrain around one route, loaded once and shared by every renderer. */
+  function loadTerrain(route: ShareRenderData, points: FlyoverTrackPoint[]): Promise<LoadedElevation> {
+    const cached = elevationCache.get(route)
+    if (cached) {
+      return cached
+    }
+    const loading = loadElevationSampler(points, 1)
+    elevationCache.set(route, loading)
+    // A failed load must not be cached.
+    loading.catch(() => elevationCache.delete(route))
+    return loading
+  }
+
+  /** Loads the terrain once per route, then rebuilds the camera with it, once. The map is not touched. */
   function ensureTerrain(): Promise<void> {
     // Flat: the camera stays at height 0 and nothing can hide the route; only contour figures need heights.
     if (exaggeration <= 0 && !(options.contourLines ?? false)) {
       return Promise.resolve()
     }
-    let loading = elevationCache.get(data)
-    if (!loading) {
-      loading = loadElevationSampler(trackPoints, 1)
-      elevationCache.set(data, loading)
-      // A failed load must not be cached.
-      loading.catch(() => elevationCache.delete(data))
-    }
     terrainRequested = true
-    return loading.then(({ sampler }) => {
+    // Each route has its own area and tile budget: one area around all of them would be too coarse.
+    return Promise.all(routes.map((route, i) => loadTerrain(route, tracks[i]))).then((loaded) => {
+      const samplers = loaded.map(({ sampler }) => sampler)
       // Every exported frame asks again: the camera that already has this terrain is not rebuilt.
-      if (elevation === sampler) {
+      if (elevation && samplers.every((sampler, i) => sampler === loadedSamplers[i])) {
         return
       }
+      const real = timeline ? combineSamplers(samplers) : samplers[0]
       if (exaggeration <= 0) {
-        elevation = sampler
+        loadedSamplers = samplers
+        elevation = real
         return
       }
-      const stretched: ElevationSampler = (lng, lat) => {
+      const stretch = (sampler: ElevationSampler): ElevationSampler => (lng, lat) => {
         const meters = sampler(lng, lat)
         return meters === null ? null : meters * exaggeration
       }
+      const stretched = samplers.map(stretch)
       // Recorded only once the camera is built: a build that threw is tried again, not skipped as done.
       camera = buildCamera(stretched)
-      elevation = sampler
-      terrain = stretched
+      loadedSamplers = samplers
+      elevation = real
+      terrains = stretched
+      terrain = timeline ? combineSamplers(stretched) : stretched[0]
       cameraListeners.forEach(listener => listener())
     }, (error: unknown) => {
       terrainFailure = error
@@ -289,8 +358,8 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
   function ensureMap(width: number, height: number): Promise<FlyoverMapHandle> {
     if (!lease) {
       lease = flyoverMapPool.acquire(data, {
-        route: routeLngLat,
-        colors,
+        ...mapRoutes,
+        colors: perRoute(colors),
         routeStyle,
         sky: showSky(),
         baseStyle: baseStyle(),
@@ -316,10 +385,19 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
   }
 
   function drawPlaceholder(ctx: VideoContext2D) {
+    // Every route has local meters of its own: move them all into those of the first.
+    const origin = camera.segments[0].route.center
+    const lines = camera.segments.map(({ route }) => {
+      const by = toLocal(route.center.lat, route.center.lng, createLocalFrame(origin.lat, origin.lng))
+      return route.samples.map(p => ({
+        x: p.x + by.x,
+        y: p.y + by.y,
+      }))
+    })
     drawRouteThumbnail(ctx, {
       width: size.width,
       height: size.height,
-      samples: camera.route.samples,
+      routes: lines,
       background: options.backgroundColors.dark,
       routeColor: options.trackColor,
       lineWidth: Math.min(size.width, size.height) * 0.012 * routeStyle.widthScale,
@@ -333,8 +411,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     if (alpha <= 0.01 || map.isHolding()) {
       return
     }
-    const distanceM = frame.progress * camera.totalM
-    const at = camera.route.pointAt(distanceM)
+    const at = markerPoint(frame)
     const point = map.project(at.lng, at.lat)
     ctx.save()
     ctx.globalAlpha = alpha
@@ -343,19 +420,32 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       y: (point.y - toUnits.y) * toUnits.scale,
       style: markerStyle,
       scale: markerScale,
-      headingRad: markerStyle === 'arrow' ? arrowHeading(map.project, distanceM, frame.camera.bearingDeg) : 0,
+      headingRad: markerStyle === 'arrow' ? arrowHeading(map.project, frame, frame.camera.bearingDeg) : 0,
       fill: options.markerColor,
       ring: options.trackColor,
     })
     ctx.restore()
   }
 
-  function drawOverlay(ctx: VideoContext2D, tMs: number, { progress, markerAlpha, camera: { bearingDeg } }: FlyoverFrame) {
+  function drawOverlay(ctx: VideoContext2D, tMs: number, { progress, markerAlpha, segment, camera: { bearingDeg } }: FlyoverFrame) {
     overlay?.draw(ctx, tMs, {
       progress,
       bearingDeg,
       markerAlpha,
+      ...(segment && { segment }),
     })
+  }
+
+  /** Darkens the map picture (`width` x `height` in the units of `ctx`) while the video fades to another segment. */
+  function drawBlackout(ctx: VideoContext2D, { segment }: FlyoverFrame, width: number, height: number) {
+    if (!segment?.blackout) {
+      return
+    }
+    ctx.save()
+    ctx.globalAlpha = segment.blackout
+    ctx.fillStyle = FLYOVER_BLACKOUT_COLOR
+    ctx.fillRect(0, 0, width, height)
+    ctx.restore()
   }
 
   /** The ready map, or null after making sure the terrain and the map (`width` x `height`) are on their way. */
@@ -381,10 +471,10 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
   function renderMap(map: FlyoverMapHandle, frame: FlyoverFrame, { width, height, lineHeight = height, fovRad = MAP_VERTICAL_FOV_RAD }: { width: number; height: number; lineHeight?: number; fovRad?: number; }) {
     // Without the standard style the imagery stays, and so does its line color.
     const imageryStays = baseMap === 'standard' && !getStandardStyle()
-    map.setColors(imageryStays ? {
+    map.setColors(perRoute(imageryStays ? {
       ...colors,
       base: options.baseRouteColors.image,
-    } : colors)
+    } : colors))
     map.setRouteStyle(routeStyle)
     map.setSky(showSky())
     map.setTerrain(exaggeration)
@@ -427,6 +517,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       progress: video.progress,
       // The video's terrain fade belongs to its own camera.
       markerAlpha: 1,
+      ...(video.segment && { segment: video.segment }),
     }
   }
 
@@ -450,7 +541,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
 
   /** false when the marker is behind a free view's camera (its projection would be meaningless). */
   function isMarkerAhead(map: FlyoverMapHandle, frame: FlyoverFrame): boolean {
-    const at = camera.route.pointAt(frame.progress * camera.totalM)
+    const at = markerPoint(frame)
     const altM = terrain?.(at.lng, at.lat) ?? map.groundAt(at.lng, at.lat) ?? (at.altM * exaggeration)
     return isAheadOfCamera(toCameraPose(frame.camera, frame.camera.target.altM), {
       ...at,
@@ -459,9 +550,9 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
   }
 
   let backdrop: HTMLCanvasElement | null = null
-  const thumbnailView = computeFlatView(camera.route.center.lat, camera.route.center.lng, camera.flatDistanceM, thumbnailSize.width, thumbnailSize.height)
+  const thumbnailView = computeFlatView(camera.flatCenter.lat, camera.flatCenter.lng, camera.flatDistanceM, thumbnailSize.width, thumbnailSize.height)
 
-  /** The final top-down shot without WebGL: satellite tiles, the whole route and its end point. */
+  /** The final top-down shot without WebGL: satellite tiles, the whole routes and the last end point. */
   function drawThumbnail(ctx: VideoContext2D) {
     if (!backdrop) {
       drawPlaceholder(ctx)
@@ -475,14 +566,16 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     ctx.lineJoin = 'round'
     ctx.strokeStyle = options.trackColor
     ctx.beginPath()
-    routeLngLat.forEach(([lng, lat], i) => {
-      const p = lngLatToViewPixel(thumbnailView, lng, lat)
-      if (i === 0) {
-        ctx.moveTo(p.x * toCanvas, p.y * toCanvas)
-      } else {
-        ctx.lineTo(p.x * toCanvas, p.y * toCanvas)
-      }
-    })
+    for (const line of routeLines) {
+      line.forEach(([lng, lat], i) => {
+        const p = lngLatToViewPixel(thumbnailView, lng, lat)
+        if (i === 0) {
+          ctx.moveTo(p.x * toCanvas, p.y * toCanvas)
+        } else {
+          ctx.lineTo(p.x * toCanvas, p.y * toCanvas)
+        }
+      })
+    }
     ctx.stroke()
     ctx.restore()
     const project = (lng: number, lat: number) => {
@@ -492,7 +585,8 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
         y: p.y * toCanvas,
       }
     }
-    const end = routeLngLat[routeLngLat.length - 1]
+    const lastLine = routeLines[routeLines.length - 1]
+    const end = lastLine[lastLine.length - 1]
     const p = project(end[0], end[1])
     ctx.save()
     drawMarkerShape(ctx, {
@@ -500,7 +594,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       y: p.y,
       style: markerStyle,
       scale: markerScale,
-      headingRad: markerStyle === 'arrow' ? arrowHeading(project, camera.totalM, 0) : 0,
+      headingRad: markerStyle === 'arrow' ? arrowHeading(project, camera.frameAt(camera.durationMs), 0) : 0,
       fill: options.markerColor,
       // The dot keeps the context's stroke style, as this thumbnail always has.
       ring: markerStyle === 'arrow' ? options.trackColor : undefined,
@@ -512,12 +606,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     durationMs: camera.durationMs,
     drawThumbnail(ctx) {
       drawThumbnail(ctx)
-      const last = camera.frameAt(camera.durationMs)
-      overlay?.draw(ctx, camera.durationMs, {
-        progress: 1,
-        bearingDeg: last.camera.bearingDeg,
-        markerAlpha: last.markerAlpha,
-      })
+      drawOverlay(ctx, camera.durationMs, camera.frameAt(camera.durationMs))
     },
     async loadThumbnail() {
       let pendingBackdrop = backdropCache.get(data)
@@ -558,6 +647,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
         y: 0,
         scale: size.width / width,
       })
+      drawBlackout(ctx, frame, size.width, size.height)
       drawOverlay(ctx, tMs, frame)
       drawAttribution(ctx, handle)
     },
@@ -614,6 +704,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
         ctx.restore()
       }
       if (!view) {
+        drawBlackout(ctx, frame, width, height)
         inFrame(ctx, stage, () => {
           drawOverlay(ctx, tMs, frame)
           drawAttribution(ctx, handle)
@@ -629,7 +720,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     },
     setCameraViews(views) {
       cameraViews = views
-      camera = buildCamera(terrain)
+      camera = buildCamera(terrains)
     },
     cameraViewLayout: () => camera.views,
     viewValuesAt: (tMs, orbit, current) => camera.viewValuesAt(tMs, orbit, current),
@@ -657,7 +748,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       await ensureTerrain().catch(() => undefined)
       await ensureNames()
       throwIfAborted()
-      const path = `${options.durationMs}|${options.cameraDistance}|${options.cameraMode ?? 'auto'}|${followPitchDeg}|${JSON.stringify(options.flyoverParts ?? {})}|${pacing.mode}|${baseMap}|${exaggeration}|${contours}|${previewSize.width}x${previewSize.height}|${JSON.stringify(camera.views.placed)}`
+      const path = `${options.durationMs}|${options.cameraDistance}|${options.cameraMode ?? 'auto'}|${followPitchDeg}|${JSON.stringify(options.flyoverParts ?? {})}|${pacings.map(({ mode }) => mode).join()}|${baseMap}|${exaggeration}|${contours}|${previewSize.width}x${previewSize.height}|${JSON.stringify(camera.views.placed)}`
       // Views may be replaced during the walk, which has to stay on the path its key names.
       const walkedCamera = camera
       const walked = preloadedPaths.get(data) ?? new Set<string>()
@@ -675,8 +766,8 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
         throwIfAborted()
       }
       const walker = await createFlyoverMap({
-        route: routeLngLat,
-        colors,
+        ...mapRoutes,
+        colors: perRoute(colors),
         baseStyle: baseStyle(),
         terrainExaggeration: exaggeration,
         contours,
@@ -689,13 +780,13 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       const release = () => walker.dispose()
       signal.addEventListener('abort', release)
       try {
-        const stops = Math.ceil(walkedCamera.durationMs / FLYOVER_PRELOAD_STEP_MS) + 1
-        for (let i = 0; i < stops; i++) {
+        const stops = preloadStops(walkedCamera.durationMs, FLYOVER_PRELOAD_STEP_MS, timeline?.transitions, FLYOVER_PRELOAD_TRANSITION_STEP_MS)
+        for (const [i, tMs] of stops.entries()) {
           throwIfAborted()
-          walker.render(walkedCamera.frameAt(Math.min(walkedCamera.durationMs, i * FLYOVER_PRELOAD_STEP_MS)))
+          walker.render(walkedCamera.frameAt(tMs))
           await walker.settle(FLYOVER_PRELOAD_POINT_TIMEOUT_MS)
           throwIfAborted()
-          onProgress((i + 1) / stops)
+          onProgress((i + 1) / stops.length)
         }
         walked.add(path)
       } finally {

@@ -59,6 +59,19 @@ export interface FlyoverMapColors {
   base: string;
 }
 
+/** One per route in playing order, or the same for all of them. */
+export type FlyoverRouteColors = FlyoverMapColors | readonly FlyoverMapColors[]
+
+type RouteLine = [lng: number, lat: number][]
+
+/** Every route has a source and two layers of its own; the first keeps the plain names. */
+const forRoute = (id: string, index: number) => (index === 0 ? id : `${id}-${index}`)
+
+function colorsOf(colors: FlyoverRouteColors, index: number): FlyoverMapColors {
+  const list: readonly FlyoverMapColors[] = 'track' in colors ? [colors] : colors
+  return list[Math.min(index, list.length - 1)]
+}
+
 export interface FlyoverRouteStyle {
   /** Multiplies both line widths. */
   widthScale: number;
@@ -73,8 +86,10 @@ const DEFAULT_ROUTE_STYLE: FlyoverRouteStyle = {
 
 export interface FlyoverMapParams {
   /** [lng, lat] of every track point, in order. */
-  route: [number, number][];
-  colors: FlyoverMapColors;
+  route: RouteLine;
+  /** The routes in playing order when there are several, used instead of `route`. */
+  routes?: readonly RouteLine[];
+  colors: FlyoverRouteColors;
   /** Absent = normal widths, whole route shown. */
   routeStyle?: FlyoverRouteStyle;
   /** Draws the sky and the horizon fog; absent = neither. */
@@ -99,7 +114,7 @@ export interface FlyoverMapParams {
 
 export interface FlyoverMapHandle {
   /** Changes the route colors without rebuilding the map. */
-  setColors: (colors: FlyoverMapColors) => void;
+  setColors: (colors: FlyoverRouteColors) => void;
   /** Changes line widths / visibility of the remaining route without rebuilding the map. */
   setRouteStyle: (style: FlyoverRouteStyle) => void;
   /** Shows / hides the sky and horizon fog without rebuilding the map. */
@@ -131,7 +146,7 @@ export interface FlyoverMapHandle {
   setVerticalFov: (fovRad: number) => void;
   /** Terrain height the map currently draws at a coordinate; null without terrain. */
   groundAt: (lng: number, lat: number) => number | null;
-  /** Applies the frame (camera + travelled share) and renders synchronously. */
+  /** Applies the frame (camera + travelled share of every route) and renders synchronously. */
   render: (frame: FlyoverFrame) => void;
   /** Re-renders until all tiles and terrain are loaded, or `timeoutMs` passed. Resolves either way. */
   settle: (timeoutMs: number) => Promise<void>;
@@ -204,12 +219,12 @@ function isPlaceLabel(layer: LayerSpecification): boolean {
 
 /**
  * Layer order: standard map (with its relief shading), satellite (on top of it, hidden while the standard map shows), contour lines, then the
- * route.
+ * routes: what remains of all of them, then the travelled parts.
  */
 export function buildStyle({
-  route, colors, withoutRoute, sky, baseStyle, terrainExaggeration = TERRAIN_EXAGGERATION, routeStyle = DEFAULT_ROUTE_STYLE,
+  route, routes = [route], colors, withoutRoute, sky, baseStyle, terrainExaggeration = TERRAIN_EXAGGERATION, routeStyle = DEFAULT_ROUTE_STYLE,
   hideBaseLabels, contourTiles,
-}: Pick<FlyoverMapParams, 'route' | 'colors' | 'withoutRoute' | 'routeStyle' | 'sky' | 'baseStyle' | 'terrainExaggeration' | 'hideBaseLabels'> & {
+}: Pick<FlyoverMapParams, 'route' | 'routes' | 'colors' | 'withoutRoute' | 'routeStyle' | 'sky' | 'baseStyle' | 'terrainExaggeration' | 'hideBaseLabels'> & {
   /** Tile URL of the contour lines; absent = none. */
   contourTiles?: string | null;
 }): StyleSpecification {
@@ -226,50 +241,46 @@ export function buildStyle({
         visibility: 'none',
       },
     } as LayerSpecification))
+  const lineLayout = {
+    'line-cap': 'round',
+    'line-join': 'round',
+  }
   const routeSources = withoutRoute
     ? {}
-    : {
-      [SOURCE_ROUTE]: {
-        type: 'geojson',
-        lineMetrics: true,
-        data: {
-          type: 'Feature',
-          properties: {},
-          geometry: {
-            type: 'LineString',
-            coordinates: route 
-          },
+    : Object.fromEntries(routes.map((coordinates, i) => [forRoute(SOURCE_ROUTE, i), {
+      type: 'geojson',
+      lineMetrics: true,
+      data: {
+        type: 'Feature',
+        properties: {},
+        geometry: {
+          type: 'LineString',
+          coordinates,
         },
       },
-    }
+    }]))
   const routeLayers = () => [
-    {
-      id: LAYER_BASE,
+    ...routes.map((_, i) => ({
+      id: forRoute(LAYER_BASE, i),
       type: 'line',
-      source: SOURCE_ROUTE,
-      layout: {
-        'line-cap': 'round',
-        'line-join': 'round' 
-      },
+      source: forRoute(SOURCE_ROUTE, i),
+      layout: lineLayout,
       paint: {
-        'line-color': colors.base,
+        'line-color': colorsOf(colors, i).base,
         'line-opacity': routeStyle.showRemaining ? BASE_LINE_OPACITY : 0,
         'line-width': BASE_LINE_WIDTH,
       },
-    },
-    {
-      id: LAYER_PROGRESS,
+    })),
+    ...routes.map((_, i) => ({
+      id: forRoute(LAYER_PROGRESS, i),
       type: 'line',
-      source: SOURCE_ROUTE,
-      layout: {
-        'line-cap': 'round',
-        'line-join': 'round' 
-      },
+      source: forRoute(SOURCE_ROUTE, i),
+      layout: lineLayout,
       paint: {
         'line-width': PROGRESS_LINE_WIDTH,
-        'line-gradient': progressGradient(0, colors.track),
+        'line-gradient': progressGradient(0, colorsOf(colors, i).track),
       },
-    },
+    })),
   ]
   return {
     version: 8,
@@ -347,7 +358,7 @@ function waitForLoad(map: MapLibreMap, timeoutMs: number, signal?: AbortSignal):
 }
 
 /**
- * An off-screen MapLibre map (basemap + 3D terrain + the route) whose canvas the flyover template copies
+ * An off-screen MapLibre map (basemap + 3D terrain + the routes) whose canvas the flyover template copies
  * into the video frame. With satellite imagery `pixelRatio` is 1, so the canvas is exactly `width x height`; the
  * standard map uses `pixelRatioFor`, and its canvas can differ by a rounded pixel.
  */
@@ -413,7 +424,9 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   let height = params.height
   let lineHeight = params.lineHeight ?? params.height
   let fovRad = MAP_VERTICAL_FOV_RAD
-  let lastProgress = -1
+  const routeCount = params.withoutRoute ? 0 : (params.routes?.length ?? 1)
+  /** Travelled share last given to each route's progress line. */
+  const lastProgress: number[] = []
   let altitudeScale = 1
   const disposal = new AbortController()
   let colors = params.colors
@@ -502,12 +515,23 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
 
   function applyLineWidths() {
     applyContourSizes()
-    if (params.withoutRoute) {
-      return
-    }
     const scale = (lineHeight / REFERENCE_HEIGHT_PX) * altitudeScale * routeStyle.widthScale / pixelRatio
-    map.setPaintProperty(LAYER_BASE, 'line-width', BASE_LINE_WIDTH * scale)
-    map.setPaintProperty(LAYER_PROGRESS, 'line-width', PROGRESS_LINE_WIDTH * scale)
+    for (let i = 0; i < routeCount; i++) {
+      map.setPaintProperty(forRoute(LAYER_BASE, i), 'line-width', BASE_LINE_WIDTH * scale)
+      map.setPaintProperty(forRoute(LAYER_PROGRESS, i), 'line-width', PROGRESS_LINE_WIDTH * scale)
+    }
+  }
+
+  /** The routes before the frame's segment are finished, those after it not started. */
+  function applyProgress({ progress, segment }: FlyoverFrame) {
+    const current = segment?.index ?? 0
+    for (let i = 0; i < routeCount; i++) {
+      const share = i === current ? progress : (i < current ? 1 : 0)
+      if (share !== lastProgress[i]) {
+        lastProgress[i] = share
+        map.setPaintProperty(forRoute(LAYER_PROGRESS, i), 'line-gradient', progressGradient(share, colorsOf(colors, i).track))
+      }
+    }
   }
 
   /** MapLibre can throw a RangeError while tiles of another zoom level are loading; that must not cost the whole frame. */
@@ -619,10 +643,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       altitudeScale = nextAltitudeScale
       applyLineWidths()
     }
-    if (!params.withoutRoute && frame.progress !== lastProgress) {
-      lastProgress = frame.progress
-      map.setPaintProperty(LAYER_PROGRESS, 'line-gradient', progressGradient(frame.progress, colors.track))
-    }
+    applyProgress(frame)
     map.redraw()
     // After the redraw, which is what requests the new tiles.
     releaseWhenLoaded()
@@ -652,15 +673,17 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     },
     isHolding: () => held !== null,
     setColors(next) {
-      if (next.track === colors.track && next.base === colors.base) {
-        return
-      }
+      const previous = colors
       colors = next
-      lastProgress = -1
-      if (params.withoutRoute) {
-        return
+      for (let i = 0; i < routeCount; i++) {
+        const { track, base } = colorsOf(next, i)
+        const before = colorsOf(previous, i)
+        if (track !== before.track || base !== before.base) {
+          // The next render draws the travelled part again.
+          lastProgress[i] = -1
+          map.setPaintProperty(forRoute(LAYER_BASE, i), 'line-color', base)
+        }
       }
-      map.setPaintProperty(LAYER_BASE, 'line-color', colors.base)
     },
     setRouteStyle(next) {
       const widthChanged = next.widthScale !== routeStyle.widthScale
@@ -673,7 +696,9 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
         applyLineWidths()
       }
       if (visibilityChanged) {
-        map.setPaintProperty(LAYER_BASE, 'line-opacity', next.showRemaining ? BASE_LINE_OPACITY : 0)
+        for (let i = 0; i < routeCount; i++) {
+          map.setPaintProperty(forRoute(LAYER_BASE, i), 'line-opacity', next.showRemaining ? BASE_LINE_OPACITY : 0)
+        }
       }
     },
     setSky(visible) {
