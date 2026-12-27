@@ -7,11 +7,13 @@ import { FLYOVER_SEGMENT_MIN_SECONDS } from '@/lib/shareVideo/flyover/constants'
 import { limitStatKeys } from '@/lib/shareVideo/statSelection'
 import { repaceSegmentViews } from '@/lib/trailStory/cameraTimeline'
 import {
+  type CaptionPlacement,
   clampPhotoSeconds,
   DEFAULT_PHOTO_CROP,
   exceedsStopLimit,
   isSamePlace,
   movePhotoInPlace,
+  PHOTO_MAX_COUNT,
   PHOTO_SECONDS,
   type PhotoImage,
   type PhotoPatch,
@@ -52,6 +54,14 @@ export interface TrailStorySlice extends TrailStorySettings {
   photos: readonly TrailPhoto[];
   /** Display time of a new photo, and what "apply to all" gives. */
   photoSeconds: number;
+  /** The markers on the route stay after their photos have been shown. */
+  keepPhotoPins: boolean;
+  /** Where the captions of all photos are drawn. */
+  captionPlacement: CaptionPlacement;
+  /** Deleted photos that can still be brought back, the latest last; their pictures are not released yet. */
+  removedPhotos: readonly { photo: TrailPhoto; index: number; }[];
+  /** Marked in the media panel and on the photo track. */
+  selectedPhotoId: string | null;
   /** The routes of the video in playing order; change them only through the actions. */
   segments: readonly TrailSegment[];
   /** Their total; a new object only when their content or order changes (the map is told apart by it). */
@@ -98,16 +108,30 @@ export interface TrailStorySlice extends TrailStorySettings {
     /** Unfolds the timeline and points it out. */
     flashCameraTimeline: () => void;
     endCameraTimelineFlash: () => void;
-    /** Adds them unplaced, with the default display time; returns their ids. */
+    /**
+     * Adds them unplaced, with the default display time; returns their ids. Those past `PHOTO_MAX_COUNT` are released.
+     * Deleted photos whose place the new ones have taken are given up on.
+     */
     addPhotos: (files: readonly { name: string; image: PhotoImage; }[]) => string[];
+    /** Keeps the photo aside until `discardRemovedPhotos`. */
     removePhoto: (id: string) => void;
+    /**
+     * Brings the last deleted photo back where it was. 'stop-limit' = it came back unplaced, because the stops would
+     * have gone past their limit.
+     */
+    restorePhoto: () => PhotoResult;
+    /** Gives up on the deleted photos and releases their pictures. */
+    discardRemovedPhotos: () => void;
     /** Refused ('stop-limit') when a longer time would take the stops past their limit. */
     updatePhoto: (id: string, patch: PhotoPatch) => PhotoResult;
     /** null takes it off the route. A place close to other photos joins them, after them. */
     placePhoto: (id: string, position: PhotoPosition | null) => PhotoResult;
     /** Order among the photos of its place. */
     movePhoto: (id: string, toIndex: number) => void;
+    selectPhoto: (id: string | null) => void;
     setPhotoSeconds: (seconds: number) => void;
+    setKeepPhotoPins: (keep: boolean) => void;
+    setCaptionPlacement: (placement: CaptionPlacement) => void;
     /** Gives every photo the default display time, or none of them when that is over the limit. */
     applyPhotoSecondsToAll: () => PhotoResult;
   };
@@ -118,7 +142,11 @@ type TrailStoryData = Omit<TrailStorySlice, 'actions'>
 const INITIAL_STATE: TrailStoryData = {
   ...DEFAULT_TRAIL_STORY_SETTINGS,
   photos: [],
+  removedPhotos: [],
   photoSeconds: PHOTO_SECONDS.default,
+  keepPhotoPins: false,
+  captionPlacement: 'photo',
+  selectedPhotoId: null,
   segments: [],
   data: null,
   manualOrder: false,
@@ -375,13 +403,16 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
     endCameraTimelineFlash: () => set({ cameraTimelineFlash: 0 }),
     reset: () => {
       get().photos.forEach(photo => photo.image.release())
+      get().actions.discardRemovedPhotos()
       set(state => ({
         ...INITIAL_STATE,
         generation: state.generation + 1,
       }))
     },
     addPhotos: (files) => {
-      const added = files.map(({ name, image }): TrailPhoto => {
+      const room = Math.max(0, PHOTO_MAX_COUNT - get().photos.length)
+      files.slice(room).forEach(({ image }) => image.release())
+      const added = files.slice(0, room).map(({ name, image }): TrailPhoto => {
         photoCount += 1
         return {
           id: `photo-${photoCount}`,
@@ -393,14 +424,58 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
           position: null,
         }
       })
-      set(state => ({ photos: [...state.photos, ...added] }))
+      const { photos, removedPhotos } = get()
+      // The last deleted are restored first: the earliest ones give way.
+      const gone = Math.max(0, photos.length + added.length + removedPhotos.length - PHOTO_MAX_COUNT)
+      set({
+        photos: [...photos, ...added],
+        removedPhotos: removedPhotos.slice(gone),
+      })
+      removedPhotos.slice(0, gone).forEach(({ photo }) => photo.image.release())
       return added.map(photo => photo.id)
     },
     removePhoto: (id) => {
-      const removed = get().photos.find(photo => photo.id === id)
-      if (removed) {
-        set(state => ({ photos: state.photos.filter(photo => photo.id !== id) }))
-        removed.image.release()
+      const index = get().photos.findIndex(photo => photo.id === id)
+      if (index >= 0) {
+        set(state => ({
+          photos: state.photos.filter(photo => photo.id !== id),
+          removedPhotos: [...state.removedPhotos, {
+            photo: state.photos[index],
+            index,
+          }],
+          ...(state.selectedPhotoId === id && { selectedPhotoId: null }),
+        }))
+      }
+    },
+    restorePhoto: () => {
+      const { photos, segments, removedPhotos } = get()
+      const last = removedPhotos.at(-1)
+      if (!last) {
+        return NOT_FOUND
+      }
+      // Its route may be gone by now.
+      const [photo] = unplaceMissing([last.photo], segments)
+      const restored = [...photos.slice(0, last.index), photo, ...photos.slice(last.index)]
+      const over = !!photo.position && exceedsStopLimit(restored)
+      set({
+        photos: over
+          ? restored.map(item => (item === photo
+            ? {
+              ...item,
+              position: null,
+            }
+            : item))
+          : restored,
+        removedPhotos: removedPhotos.slice(0, -1),
+        selectedPhotoId: photo.id,
+      })
+      return over ? OVER_LIMIT : DONE
+    },
+    discardRemovedPhotos: () => {
+      const { removedPhotos } = get()
+      if (removedPhotos.length) {
+        set({ removedPhotos: [] })
+        removedPhotos.forEach(({ photo }) => photo.image.release())
       }
     },
     updatePhoto: (id, patch) => {
@@ -452,13 +527,19 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
       return DONE
     },
     movePhoto: (id, toIndex) => set(state => ({ photos: movePhotoInPlace(state.photos, id, toIndex) })),
+    selectPhoto: selectedPhotoId => set({ selectedPhotoId }),
     setPhotoSeconds: seconds => set({ photoSeconds: clampPhotoSeconds(seconds) }),
+    setKeepPhotoPins: keep => set({ keepPhotoPins: keep }),
+    setCaptionPlacement: captionPlacement => set({ captionPlacement }),
     applyPhotoSecondsToAll: () => {
       const { photos, photoSeconds } = get()
-      const updated = photos.map(photo => ({
-        ...photo,
-        seconds: photoSeconds,
-      }))
+      // A photo that has the time already stays the same object: the video only changes with what it shows.
+      const updated = photos.map(photo => (photo.seconds === photoSeconds
+        ? photo
+        : {
+          ...photo,
+          seconds: photoSeconds,
+        }))
       if (exceedsStopLimit(updated)) {
         return OVER_LIMIT
       }

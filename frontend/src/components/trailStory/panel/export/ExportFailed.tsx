@@ -3,16 +3,18 @@
 import { Alert, Button } from '@mantine/core'
 import { IconAlertTriangle } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
+import { PhotosLoadingNote } from './PhotosLoadingNote'
 
 interface Props {
   progress: number;
   /** A retry now would not be aborted by a rebuild of the renderer. */
   ready: boolean;
+  loadingPhotos: boolean;
   onRetry: () => void;
   onAdjust: () => void;
 }
 
-export function ExportFailed({ progress, ready, onRetry, onAdjust }: Props) {
+export function ExportFailed({ progress, ready, loadingPhotos, onRetry, onAdjust }: Props) {
   const t = useTranslations('trail-story.export')
 
   return (
@@ -25,6 +27,7 @@ export function ExportFailed({ progress, ready, onRetry, onAdjust }: Props) {
       >
         {t('failedText', { percent: Math.floor(progress * 100) })}
       </Alert>
+      {loadingPhotos && <PhotosLoadingNote />}
       <div className="flex gap-2">
         <Button
           data-export-focus

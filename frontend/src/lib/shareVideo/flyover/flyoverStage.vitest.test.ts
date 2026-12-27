@@ -13,7 +13,7 @@ import { flyoverElevationTemplate } from '../templates/flyoverElevation'
 import { flyoverHudTemplate } from '../templates/flyoverHud'
 import { flyoverPulseTemplate } from '../templates/flyoverPulse'
 import { flyoverStatsTemplate } from '../templates/flyoverStats'
-import type { ShareVideoOptions, VideoStage } from '../types'
+import type { ShareVideoOptions, VideoForeground, VideoStage } from '../types'
 
 vi.mock('./flyoverMap', () => ({ createFlyoverMap: vi.fn() }))
 vi.mock('./demSampler', () => ({ loadElevationSampler: vi.fn() }))
@@ -282,5 +282,114 @@ describe('flyover stage drawing', () => {
     }), RENDER_OPTIONS)
     expect(renderer.drawStage).toBeTypeOf('function')
     expect(renderer.viewAt).toBeTypeOf('function')
+  })
+
+  function pin(id: string, lat: number) {
+    return {
+      id,
+      lng: 121,
+      lat,
+      draw: vi.fn(),
+      contains: vi.fn(() => true),
+    }
+  }
+
+  it('draws the pins in front of the camera, far ones first and under the moving point', async () => {
+    const { renderer, ctx, calls } = await ready()
+    const view = renderer.viewAt!(0)
+    // Looking north, tilted: a place further north is further away, one far south is behind the camera.
+    const north = {
+      ...view,
+      bearingDeg: 0,
+      pitchDeg: 60,
+    }
+    const near = pin('near', view.target.lat)
+    const far = pin('far', view.target.lat + 0.01)
+    const behind = pin('behind', view.target.lat - 1)
+    const order: string[] = []
+    near.draw.mockImplementation(() => order.push('near'))
+    far.draw.mockImplementation(() => {
+      order.push('far')
+      expect(calls.some(call => call.name === 'arc')).toBe(false)
+    })
+
+    renderer.drawStage?.(ctx, 0, {
+      ...STAGE,
+      view: north,
+      pins: [near, behind, far],
+    })
+
+    expect(order).toEqual(['far', 'near'])
+    expect(behind.draw).not.toHaveBeenCalled()
+    expect(calls.some(call => call.name === 'arc')).toBe(true)
+    // The nearest of the pins under the pointer.
+    expect(renderer.stagePinAt?.(0.5, 0.5, 0)).toBe('near')
+    renderer.drawStage?.(ctx, 0, STAGE)
+    expect(renderer.stagePinAt?.(0.5, 0.5, 0)).toBeNull()
+    renderer.dispose?.()
+  })
+
+  it('draws the pins of an exported frame, but not on a held picture', async () => {
+    const { renderer } = await ready()
+    const view = renderer.viewAt!(0)
+    const here = pin('here', view.target.lat)
+    const { ctx } = createRecordingContext(1080)
+
+    renderer.drawFrame(ctx, 0, undefined, [here])
+    expect(here.draw).toHaveBeenCalledTimes(1)
+    handle.isHolding.mockReturnValue(true)
+    renderer.drawFrame(ctx, 0, undefined, [here])
+    expect(here.draw).toHaveBeenCalledTimes(1)
+    renderer.dispose?.()
+  })
+})
+
+describe('flyover foreground locator', () => {
+  it('gives video units, the same in the preview and the export', async () => {
+    const handle = fakeHandle()
+    vi.mocked(createFlyoverMap).mockResolvedValue(handle)
+    vi.mocked(loadElevationSampler).mockResolvedValue({
+      sampler: () => 0,
+      zoom: 12,
+      tileCount: 1,
+    })
+    const renderer = createFlyoverRenderer({
+      data: makeOverlayTestData({
+        timeline: true,
+        heartRate: false,
+      }),
+      options: RENDER_OPTIONS,
+      size: OVERLAY_TEST_SIZE,
+    })
+    await renderer.prepareFrame?.(0)
+    const { target } = renderer.viewAt!(0)
+    const found: unknown[] = []
+    const foreground: VideoForeground = (_ctx, locate) => {
+      found.push(locate(target.lng, target.lat), locate(target.lng, target.lat - 1))
+    }
+
+    // The same place in the middle of the picture: of the export canvas, then of the stage.
+    handle.project.mockReturnValue({
+      x: 270,
+      y: 480,
+    })
+    renderer.drawFrame(createRecordingContext(540).ctx, 0, foreground)
+    handle.project.mockReturnValue({
+      x: STAGE.frame.x + (STAGE.frame.width / 2),
+      y: STAGE.frame.y + (STAGE.frame.height / 2),
+    })
+    renderer.drawStage?.(createRecordingContext(STAGE.width).ctx, 0, {
+      ...STAGE,
+      foreground,
+    })
+
+    const middle = {
+      x: 540,
+      y: 960,
+    }
+    expect(found[0]).toEqual(middle)
+    expect(found[2]).toEqual(middle)
+    renderer.dispose?.()
+    vi.clearAllMocks()
   })
 })

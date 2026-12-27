@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getPhotoStopSeconds, groupPhotos, PHOTO_STOP_MAX_SECONDS } from '@/lib/trailStory/photos'
+import { getPhotoStopSeconds, groupPhotos, PHOTO_MAX_COUNT, PHOTO_STOP_MAX_SECONDS } from '@/lib/trailStory/photos'
 import { makePhotoImage, makePhotoSegment } from '@/lib/trailStory/photoTestData'
 import { useTrailStoryStore } from './useTrailStoryStore'
 
@@ -40,7 +40,7 @@ describe('trail story photos', () => {
     actions().updatePhoto(id, {
       seconds: 99,
       caption: `a\nb${'x'.repeat(200)}`,
-      crop: { zoom: 9 },
+      crop: { width: 9 },
     })
 
     expect(photo(id).seconds).toBe(10)
@@ -48,7 +48,7 @@ describe('trail story photos', () => {
     expect(photo(id).caption).toHaveLength(100)
     expect(photo(id).crop).toMatchObject({
       ratio: 'original',
-      zoom: 3,
+      width: 1,
     })
   })
 
@@ -118,20 +118,104 @@ describe('trail story photos', () => {
     expect(get().photos).toHaveLength(2)
   })
 
-  it('releases the pictures it drops', () => {
+  it('releases a deleted picture only once the delete is given up on', () => {
     const release = vi.fn()
-    const [id] = actions().addPhotos([{
-      name: 'a',
+    const addOne = (name: string) => actions().addPhotos([{
+      name,
       image: makePhotoImage(release),
-    }])
-    actions().removePhoto(id)
-    actions().addPhotos([{
-      name: 'b',
-      image: makePhotoImage(release),
-    }])
+    }])[0]
+    actions().removePhoto(addOne('a'))
+    expect(release).not.toHaveBeenCalled()
+    actions().discardRemovedPhotos()
+    actions().discardRemovedPhotos()
+    expect(release).toHaveBeenCalledTimes(1)
+
+    // Start over with one deleted and one kept.
+    actions().removePhoto(addOne('b'))
+    addOne('c')
     actions().reset()
 
-    expect(release).toHaveBeenCalledTimes(2)
+    expect(release).toHaveBeenCalledTimes(3)
     expect(get().photos).toEqual([])
+    expect(get().removedPhotos).toEqual([])
+  })
+
+  it('brings deleted photos back in their order and with their settings', () => {
+    const ids = add(3)
+    ids.forEach(id => place(id, 0.5))
+    actions().updatePhoto(ids[0], {
+      seconds: 7,
+      caption: 'top',
+    })
+    const before = get().photos
+    actions().removePhoto(ids[0])
+    actions().removePhoto(ids[2])
+
+    expect(actions().restorePhoto()).toEqual({ ok: true })
+    expect(actions().restorePhoto()).toEqual({ ok: true })
+
+    expect(get().photos).toEqual(before)
+    expect(get().selectedPhotoId).toBe(ids[0])
+    expect(actions().restorePhoto()).toEqual({
+      ok: false,
+      reason: 'not-found',
+    })
+  })
+
+  it('brings a photo back unplaced when the stops have no room for it, or its route is gone', () => {
+    actions().setPhotoSeconds(10)
+    const ids = add(12)
+    ids.forEach(id => place(id, 0.5))
+    actions().removePhoto(ids[0])
+    const [extra] = add(1)
+    place(extra, 0.5)
+
+    expect(actions().restorePhoto()).toEqual({
+      ok: false,
+      reason: 'stop-limit',
+    })
+    expect(photo(ids[0]).position).toBeNull()
+
+    actions().removePhoto(extra)
+    actions().removeRoute()
+    expect(actions().restorePhoto()).toEqual({ ok: true })
+    expect(photo(extra).position).toBeNull()
   })
 })
+
+describe('the limit of photos', () => {
+  const addReleasing = (count: number, release = vi.fn()) => actions().addPhotos(Array.from({ length: count }, (_, i) => ({
+    name: `${i}.jpg`,
+    image: makePhotoImage(release),
+  })))
+
+  beforeEach(() => actions().reset())
+
+  it('adds up to 30, placed or not, and releases the pictures that do not fit', () => {
+    addReleasing(29)
+    const release = vi.fn()
+
+    expect(addReleasing(3, release)).toHaveLength(1)
+    expect(get().photos).toHaveLength(PHOTO_MAX_COUNT)
+    expect(release).toHaveBeenCalledTimes(2)
+  })
+
+  it('gives up on a deleted photo whose place a new one has taken', () => {
+    const release = vi.fn()
+    const [first, second] = addReleasing(2, release)
+    addReleasing(28)
+    actions().removePhoto(first)
+    actions().removePhoto(second)
+
+    // One of the two places is taken: the last deleted photo can still come back.
+    addReleasing(1)
+    expect(release).toHaveBeenCalledTimes(1)
+    expect(get().removedPhotos.map(({ photo }) => photo.id)).toEqual([second])
+    addReleasing(1)
+    expect(get().removedPhotos).toEqual([])
+    expect(release).toHaveBeenCalledTimes(2)
+    expect(actions().restorePhoto().ok).toBe(false)
+    expect(get().photos).toHaveLength(PHOTO_MAX_COUNT)
+  })
+})
+

@@ -649,7 +649,7 @@
       "media": {
         "name": "媒體",
         "description": "在路線上加入照片、影片或標註",
-        "tip": "加入照片與影片的功能即將推出。"
+        "tip": "上傳照片後放到路線上，播放到該處時地圖會停下並顯示照片。"
       },
       "export": {
         "name": "製作輸出",
@@ -844,6 +844,23 @@
         "extraFar": "超遠"
       }
     },
+    "photoTrack": {
+      "tab": "照片",
+      "tabTooltip": "照片出現的位置與顯示時間",
+      "timeline": "照片時間軸",
+      "track": "照片",
+      "cameraTrack": "鏡頭",
+      "strip": "照片 {count} 張",
+      "cameraStrip": "鏡頭視角 {count} 個（僅供對照）",
+      "empty": "照片決定位置後會出現在這裡",
+      "hint": "拖曳照片換位置，拉右端改秒數",
+      "hintTouch": "點選照片後可拖曳、改秒數",
+      "block": "{name}，{place}，顯示 {seconds} 秒",
+      "handle": "{name} 的顯示秒數",
+      "seconds": "{value} 秒",
+      "km": "{value} 公里",
+      "overLimit": "照片停留合計最多 120 秒，沒有加長"
+    },
     "cameraViews": {
       "tab": "鏡頭視角",
       "tabTooltip": "在影片的指定時間換鏡頭角度",
@@ -878,8 +895,107 @@
       "suggestionFull": "建議視角：{name}，{time} 秒。沒有空位，請把影片加長"
     },
     "media": {
-      "title": "即將推出",
-      "text": "之後可以把照片、影片與標註放到路線上。"
+      "kindLabel": "媒體類型",
+      "kinds": {
+        "photos": "圖片",
+        "videos": "影片",
+        "notes": "標註"
+      },
+      "soon": {
+        "title": "即將推出",
+        "videos": "之後可以把影片放到路線上。",
+        "notes": "之後可以在路線上加入文字標註。"
+      },
+      "upload": "上傳照片",
+      "uploadHint": "JPG / PNG，可多選，最多 {max} 張，拖放或點擊選擇",
+      "fileError": "{name}：無法開啟這個檔案。",
+      "heicError": "{name}：瀏覽器無法開啟 HEIC，請改用 JPG。",
+      "defaultSeconds": "每張顯示時間",
+      "defaultSecondsHint": "新照片也會使用",
+      "keepPins": "播放後保留路線標記",
+      "applyAll": "套用至全部",
+      "secondsDown": "減少 0.5 秒",
+      "secondsUp": "增加 0.5 秒",
+      "secondsUnit": "秒",
+      "secondsValue": "{seconds} 秒",
+      "seconds": "顯示時間",
+      "secondsOf": "{name}顯示秒數",
+      "unplaced": "尚未放置",
+      "unplacedNote": "{count} 張，不會播放",
+      "mileage": "{km} 公里",
+      "sequence": "{count} 張依序播放",
+      "jumpTo": "跳到{name}",
+      "select": "選取{name}",
+      "edit": "編輯{name}",
+      "done": "完成編輯{name}",
+      "moveEarlier": "{name}提前播放",
+      "position": "位置",
+      "place": {
+        "atPlayhead": "放在目前位置",
+        "more": "其他放置方式",
+        "playhead": "目前播放位置",
+        "onMap": "在地圖上選",
+        "coordinate": "輸入經緯度"
+      },
+      "needRoute": "要先上傳路線，才能放置照片。",
+      "coordinateLabel": "緯度, 經度",
+      "coordinateApply": "套用",
+      "coordinateHint": "可直接貼上座標，會放在最近的路線點。",
+      "choose": "路線經過這裡不只一次，要放在哪一次？",
+      "errors": {
+        "stopLimit": "照片停留合計最多 120 秒，請先縮短秒數或移除部分照片。",
+        "badCoordinate": "請輸入「緯度, 經度」，例如 24.47550, 121.21350",
+        "tooFar": "離路線約 {km} 公里，請確認經緯度"
+      },
+      "pick": {
+        "prompt": "點一下路線，放置照片",
+        "cancel": "取消放置",
+        "tooFar": "離路線太遠，請點靠近路線的地方",
+        "notReady": "地圖還在載入，請稍後再試"
+      },
+      "caption": "文字註記",
+      "captionPlaceholder": "選填，會顯示在照片上",
+      "ratio": "照片比例",
+      "cropAction": "裁切",
+      "delete": "刪除{name}",
+      "undo": {
+        "deleted": "已刪除 {name}",
+        "action": "復原",
+        "unplaced": "照片已復原，但停留合計會超過 120 秒，改為未放置。"
+      },
+      "crop": {
+        "title": "裁切照片",
+        "close": "關閉",
+        "ratio": "比例",
+        "free": "自由",
+        "original": "原始",
+        "box": "裁切框，可拖曳或用方向鍵移動",
+        "handles": {
+          "nw": "調整左上角",
+          "n": "調整上緣",
+          "ne": "調整右上角",
+          "w": "調整左緣",
+          "e": "調整右緣",
+          "sw": "調整左下角",
+          "s": "調整下緣",
+          "se": "調整右下角"
+        },
+        "hint": "拖曳四角或四邊改大小，拖框內移動；也可用方向鍵",
+        "reset": "重設",
+        "cancel": "取消",
+        "apply": "套用"
+      },
+      "coordinateCancel": "取消輸入經緯度",
+      "changePosition": "變更位置，目前 {mileage}",
+      "display": "顯示方式",
+      "captionPlacement": "註記位置",
+      "captionPlacements": {
+        "photo": "照片上",
+        "below": "畫框下方"
+      },
+      "captionPlaceholderBelow": "選填，會顯示在畫框下方",
+      "uploadFull": "已達 {max} 張上限，刪除照片後才能再加入。",
+      "skipped": "照片最多 {max} 張，有 {count} 張沒有加入。"
     },
     "export": {
       "ratio": "長寬比",
@@ -917,7 +1033,8 @@
         "size": "尺寸",
         "format": "格式",
         "estimate": "預估大小"
-      }
+      },
+      "photosLoading": "照片還在載入，載入完成後才能製作影片。"
     },
     "preview": {
       "emptyTitle": "上傳路線，開始製作影片",

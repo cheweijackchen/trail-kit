@@ -649,7 +649,7 @@
       "media": {
         "name": "Media",
         "description": "Photos, videos and notes on the route",
-        "tip": "Adding photos and videos is coming soon."
+        "tip": "Upload photos, then place each one on the route. The video stops there and shows them."
       },
       "export": {
         "name": "Export",
@@ -844,6 +844,23 @@
         "extraFar": "Farthest"
       }
     },
+    "photoTrack": {
+      "tab": "Photos",
+      "tabTooltip": "Where photos appear and for how long",
+      "timeline": "Photo timeline",
+      "track": "Photos",
+      "cameraTrack": "Camera",
+      "strip": "{count, plural, one {# photo} other {# photos}}",
+      "cameraStrip": "{count, plural, one {# camera view} other {# camera views}} (for reference)",
+      "empty": "Placed photos show up here",
+      "hint": "Drag a photo to move it, its right end to resize",
+      "hintTouch": "Tap a photo, then drag to move or resize",
+      "block": "{name}, {place}, shown for {seconds} seconds",
+      "handle": "Display time of {name}",
+      "seconds": "{value} s",
+      "km": "{value} km",
+      "overLimit": "Photos can stop the video for 120 s at most"
+    },
     "cameraViews": {
       "tab": "Camera views",
       "tabTooltip": "Change the camera angle at a chosen time of the video",
@@ -878,8 +895,107 @@
       "suggestionFull": "Suggested view: {name} at {time}s. No room: lengthen the video"
     },
     "media": {
-      "title": "Coming soon",
-      "text": "You will be able to place photos, videos and notes along the route."
+      "kindLabel": "Media type",
+      "kinds": {
+        "photos": "Photos",
+        "videos": "Videos",
+        "notes": "Notes"
+      },
+      "soon": {
+        "title": "Coming soon",
+        "videos": "You will be able to place videos along the route.",
+        "notes": "You will be able to add text notes along the route."
+      },
+      "upload": "Upload photos",
+      "uploadHint": "JPG / PNG, up to {max} photos, drop or click to choose",
+      "fileError": "{name}: this file could not be opened.",
+      "heicError": "{name}: this browser cannot open HEIC. Please use a JPG instead.",
+      "defaultSeconds": "Display time each",
+      "defaultSecondsHint": "Also used for new photos",
+      "keepPins": "Keep route markers after playing",
+      "applyAll": "Apply to all",
+      "secondsDown": "0.5 s less",
+      "secondsUp": "0.5 s more",
+      "secondsUnit": "s",
+      "secondsValue": "{seconds} s",
+      "seconds": "Display time",
+      "secondsOf": "Display time of {name}",
+      "unplaced": "Not placed yet",
+      "unplacedNote": "{count, plural, one {# photo, not played} other {# photos, not played}}",
+      "mileage": "{km} km",
+      "sequence": "{count} photos in turn",
+      "jumpTo": "Go to {name}",
+      "select": "Select {name}",
+      "edit": "Edit {name}",
+      "done": "Done editing {name}",
+      "moveEarlier": "Play {name} earlier",
+      "position": "Position",
+      "place": {
+        "atPlayhead": "Place at playhead",
+        "more": "Other ways to place",
+        "playhead": "Playhead position",
+        "onMap": "Pick on map",
+        "coordinate": "Enter coordinates"
+      },
+      "needRoute": "Upload a route first to place photos.",
+      "coordinateLabel": "Latitude, longitude",
+      "coordinateApply": "Apply",
+      "coordinateHint": "Paste a coordinate; the photo goes to the nearest point of the route.",
+      "choose": "The route passes here more than once. Which one?",
+      "errors": {
+        "stopLimit": "Photos can stop the video for 120 seconds at most. Shorten or remove some first.",
+        "badCoordinate": "Enter “latitude, longitude”, e.g. 24.47550, 121.21350",
+        "tooFar": "That is about {km} km from the route. Please check the coordinate."
+      },
+      "pick": {
+        "prompt": "Click the route to place the photo",
+        "cancel": "Cancel placing",
+        "tooFar": "Too far from the route. Click closer to it.",
+        "notReady": "The map is still loading. Try again shortly."
+      },
+      "caption": "Caption",
+      "captionPlaceholder": "Optional, shown on the photo",
+      "ratio": "Photo shape",
+      "cropAction": "Crop",
+      "delete": "Delete {name}",
+      "undo": {
+        "deleted": "Deleted {name}",
+        "action": "Undo",
+        "unplaced": "Photo restored, but not placed: the stops would be longer than 120 seconds."
+      },
+      "crop": {
+        "title": "Crop photo",
+        "close": "Close",
+        "ratio": "Ratio",
+        "free": "Free",
+        "original": "Original",
+        "box": "Crop box; drag or use the arrow keys to move it",
+        "handles": {
+          "nw": "Resize: top left corner",
+          "n": "Resize: top edge",
+          "ne": "Resize: top right corner",
+          "w": "Resize: left edge",
+          "e": "Resize: right edge",
+          "sw": "Resize: bottom left corner",
+          "s": "Resize: bottom edge",
+          "se": "Resize: bottom right corner"
+        },
+        "hint": "Drag a corner or side to resize, or inside to move. Arrow keys work too.",
+        "reset": "Reset",
+        "cancel": "Cancel",
+        "apply": "Apply"
+      },
+      "coordinateCancel": "Cancel coordinates",
+      "changePosition": "Change position, now {mileage}",
+      "display": "Display",
+      "captionPlacement": "Caption position",
+      "captionPlacements": {
+        "photo": "On the photo",
+        "below": "Below the frame"
+      },
+      "captionPlaceholderBelow": "Optional, shown below the frame",
+      "uploadFull": "You have {max} photos, the most there can be. Delete one to add more.",
+      "skipped": "{max} photos at most: {count, plural, one {# photo was} other {# photos were}} not added."
     },
     "export": {
       "ratio": "Aspect ratio",
@@ -917,7 +1033,8 @@
         "size": "Dimensions",
         "format": "Format",
         "estimate": "Estimated size"
-      }
+      },
+      "photosLoading": "Photos are still loading. You can make the video once they are in."
     },
     "preview": {
       "emptyTitle": "Upload a route to make a video",

@@ -10,6 +10,7 @@ import { SuggestionMarks } from './SuggestionMarks'
 import { TimelineBlock } from './TimelineBlock'
 import type { CameraSegmentRoute } from './useSuggestionNames'
 import type { useTimelineGestures } from './useTimelineGestures'
+import { ElevationArea } from '../ElevationArea'
 
 /** Rough width (px) of one character of a part's name, to drop a name that would not fit. */
 const CHAR_PX = 8
@@ -36,16 +37,6 @@ export function TimelineTrack({ editor, routes, gestures, profiles, contentWidth
   const videoTotalMs = schedule.durationMs
   const shownMs = (ms: number, after = false) => toVideoMs(schedule, ms, { after })
   const xAt = (ms: number, after = false) => (shownMs(ms, after) / videoTotalMs) * contentWidth
-  const percent = (ms: number, after = false) => ((shownMs(ms, after) / videoTotalMs) * 100).toFixed(2)
-
-  const areas = travels.map((travel, i) => {
-    const line = profiles[i]?.points.flatMap((p) => {
-      const y = (58 - (p.level * 46)).toFixed(1)
-      return [`${percent(p.timeMs)},${y}`, `${percent(p.timeMs, true)},${y}`]
-    })
-    return line && `${percent(travel.startMs)},60 ${line.join(' ')} ${percent(travel.endMs, true)},60`
-  })
-
   /** What takes no views: both ends of the video, and between the segments. */
   const zones = [
     {
@@ -96,22 +87,11 @@ export function TimelineTrack({ editor, routes, gestures, profiles, contentWidth
       {...gestures.scrubHandlers(false)}
       onClick={gestures.handleTrackClick}
     >
-      {areas.some(Boolean) && (
-        <svg
-          aria-hidden
-          viewBox="0 0 100 60"
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-0 h-full w-full opacity-30"
-        >
-          {areas.map((area, i) => area && (
-            <polygon
-              key={travels[i].segmentId ?? i}
-              points={area}
-              fill="var(--mantine-color-white)"
-            />
-          ))}
-        </svg>
-      )}
+      <ElevationArea
+        travels={travels}
+        profiles={profiles}
+        schedule={schedule}
+      />
       {zones.map(zone => (
         <div
           key={zone.from}

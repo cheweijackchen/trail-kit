@@ -30,7 +30,7 @@ import { freeViewCamera, isAheadOfCamera, stageVerticalFovRad } from './stageVie
 import { createTravelPacing } from './travelPacing'
 import { TERRAIN_EXAGGERATION } from '../../mapTiles'
 import type { ShareRenderData } from '../../shareImage/types'
-import type { ShareVideoOptions, StageView, VideoContext2D, VideoFrameRenderer, VideoStage } from '../types'
+import type { ShareVideoOptions, StageView, VideoContext2D, VideoFrameRenderer, VideoLocator, VideoPin, VideoStage } from '../types'
 
 /** Longest wait for tiles / terrain of one exported frame; after that the frame is drawn as it is. */
 export const FLYOVER_FRAME_SETTLE_TIMEOUT_MS = 5000
@@ -62,6 +62,12 @@ const namesCache = new WeakMap<ShareRenderData, Promise<OsmFeature[]>>()
 
 /** Backdrops by activity, so rebuilt renderers (option changes) do not fetch the tiles again. */
 const backdropCache = new WeakMap<ShareRenderData, Promise<HTMLCanvasElement>>()
+
+interface PlacedPin {
+  pin: VideoPin;
+  x: number;
+  y: number;
+}
 
 interface Params {
   data: ShareRenderData;
@@ -353,6 +359,10 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
   }
 
   let lease: MapLease<FlyoverMapHandle> | null = null
+  /** The camera of the last stage draw, for `projectStage`. */
+  let stageFrame: FlyoverFrame | null = null
+  /** The pins of the last stage draw, far to near, with their tips in stage pixels, for `stagePinAt`. */
+  let stagePins: { width: number; height: number; unit: number; placed: PlacedPin[]; } | null = null
   let failed = false
   let styleRequested = false
 
@@ -441,6 +451,60 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       ring: trackColors[frame.segment?.index ?? 0],
     })
     ctx.restore()
+  }
+
+  /** How far from the camera a place on the ground is; null when it is behind it. */
+  function distanceAhead(map: FlyoverMapHandle, frame: FlyoverFrame, lng: number, lat: number): number | null {
+    const pose = toCameraPose(frame.camera, frame.camera.target.altM)
+    const altM = terrain?.(lng, lat) ?? map.groundAt(lng, lat) ?? frame.camera.target.altM
+    if (!isAheadOfCamera(pose, {
+      lng,
+      lat,
+      altM,
+    })) {
+      return null
+    }
+    const { x, y } = toLocal(lat, lng, createLocalFrame(pose.lat, pose.lng))
+    return Math.hypot(x, y, altM - pose.altitudeM)
+  }
+
+  /** The pins in front of the camera, far to near, with their tips in the pixels of the map canvas. */
+  function placePins(map: FlyoverMapHandle, frame: FlyoverFrame, pins: readonly VideoPin[]): PlacedPin[] {
+    // A held picture is from another camera or terrain: the pins would not sit on their places.
+    if (!pins.length || map.isHolding()) {
+      return []
+    }
+    return pins
+      .flatMap((pin) => {
+        const away = distanceAhead(map, frame, pin.lng, pin.lat)
+        return away === null
+          ? []
+          : [{
+            pin,
+            away,
+            ...map.project(pin.lng, pin.lat),
+          }]
+      })
+      .sort((a, b) => b.away - a.away)
+  }
+
+  /** For the foreground: coordinates in video units. `toUnits` as in `drawMarker`. */
+  function locator(map: FlyoverMapHandle, frame: FlyoverFrame, toUnits: { x: number; y: number; scale: number; }): VideoLocator {
+    return (lng, lat) => {
+      if (map.isHolding() || distanceAhead(map, frame, lng, lat) === null) {
+        return null
+      }
+      const { x, y } = map.project(lng, lat)
+      return {
+        x: (x - toUnits.x) * toUnits.scale,
+        y: (y - toUnits.y) * toUnits.scale,
+      }
+    }
+  }
+
+  /** `toUnits` as in `drawMarker`. */
+  function drawPins(ctx: VideoContext2D, placed: readonly PlacedPin[], toUnits: { x: number; y: number; scale: number; }) {
+    placed.forEach(({ pin, x, y }) => pin.draw(ctx, (x - toUnits.x) * toUnits.scale, (y - toUnits.y) * toUnits.scale))
   }
 
   function drawOverlay(ctx: VideoContext2D, tMs: number, { progress, markerAlpha, segment, camera: { bearingDeg } }: FlyoverFrame) {
@@ -635,7 +699,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       backdrop = await pendingBackdrop
     },
     isReady: () => failed || !!lease?.handle,
-    drawFrame(ctx, tMs, foreground) {
+    drawFrame(ctx, tMs, foreground, pins = []) {
       // Map pixels = the canvas being drawn on (preview is smaller than the export).
       const width = ctx.canvas.width
       const height = ctx.canvas.height
@@ -643,7 +707,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       if (!handle) {
         drawPlaceholder(ctx)
         drawOverlay(ctx, tMs, camera.frameAt(tMs))
-        foreground?.(ctx)
+        foreground?.(ctx, () => null)
         return
       }
       const frame = camera.frameAt(tMs)
@@ -659,6 +723,11 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       if (!handle.isHolding()) {
         labels()?.draw(ctx, tMs)
       }
+      drawPins(ctx, placePins(handle, frame, pins), {
+        x: 0,
+        y: 0,
+        scale: size.width / width,
+      })
       drawMarker(ctx, handle, frame, {
         x: 0,
         y: 0,
@@ -666,7 +735,11 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       })
       drawBlackout(ctx, frame, size.width, size.height)
       drawOverlay(ctx, tMs, frame)
-      foreground?.(ctx)
+      foreground?.(ctx, locator(handle, frame, {
+        x: 0,
+        y: 0,
+        scale: size.width / width,
+      }))
       drawAttribution(ctx, handle)
     },
     drawStage(ctx, tMs, stage) {
@@ -674,12 +747,13 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       const handle = requestMap(width, height)
       ctx.fillStyle = backdropColor()
       ctx.fillRect(0, 0, width, height)
+      stagePins = null
       if (!handle) {
         inFrame(ctx, stage, () => {
           drawPlaceholder(ctx)
           if (!view) {
             drawOverlay(ctx, tMs, camera.frameAt(tMs))
-            stage.foreground?.(ctx)
+            stage.foreground?.(ctx, () => null)
           }
         })
         return false
@@ -691,6 +765,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
         lineHeight: stage.frame.height,
         fovRad: stageVerticalFovRad(stage),
       })
+      stageFrame = frame
       // The whole map canvas: MapLibre caps very large canvases below the requested size.
       ctx.drawImage(handle.canvas, 0, 0, handle.canvas.width, handle.canvas.height, 0, 0, width, height)
       const names = handle.isHolding() ? null : labels()
@@ -709,9 +784,28 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
         })
         ctx.restore()
       }
+      const unit = stage.frame.width / size.width
+      const placed = placePins(handle, frame, stage.pins ?? [])
+      if (placed.length) {
+        stagePins = {
+          width,
+          height,
+          unit,
+          placed,
+        }
+        // Like the marker, not clipped to the frame.
+        ctx.save()
+        ctx.translate(stage.frame.x, stage.frame.y)
+        ctx.scale(unit, unit)
+        withFrameWidth(ctx, stage.frame.width, () => drawPins(ctx, placed, {
+          x: stage.frame.x,
+          y: stage.frame.y,
+          scale: 1 / unit,
+        }))
+        ctx.restore()
+      }
       if (!view || isMarkerAhead(handle, frame)) {
         // The marker is not part of the overlay: it may sit outside the frame, so it is not clipped.
-        const unit = stage.frame.width / size.width
         ctx.save()
         ctx.translate(stage.frame.x, stage.frame.y)
         ctx.scale(unit, unit)
@@ -727,7 +821,11 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
         inFrame(ctx, stage, () => {
           drawOverlay(ctx, tMs, frame)
           if (!stage.adjust) {
-            stage.foreground?.(ctx)
+            stage.foreground?.(ctx, locator(handle, frame, {
+              x: stage.frame.x,
+              y: stage.frame.y,
+              scale: size.width / stage.frame.width,
+            }))
           }
           drawAttribution(ctx, handle)
         })
@@ -735,6 +833,33 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       return true
     },
     isStageComplete: () => lease?.handle?.isComplete?.() ?? true,
+    projectStage(lng, lat) {
+      const handle = lease?.handle
+      if (!handle || !stageFrame) {
+        return null
+      }
+      const altM = terrain?.(lng, lat) ?? handle.groundAt(lng, lat) ?? stageFrame.camera.target.altM
+      if (!isAheadOfCamera(toCameraPose(stageFrame.camera, stageFrame.camera.target.altM), {
+        lat,
+        lng,
+        altM,
+      })) {
+        return null
+      }
+      const { x, y } = handle.project(lng, lat)
+      return {
+        x: x / handle.canvas.width,
+        y: y / handle.canvas.height,
+      }
+    },
+    stagePinAt(x, y, slack) {
+      if (!stagePins) {
+        return null
+      }
+      const { width, height, unit, placed } = stagePins
+      const hit = placed.findLast(at => at.pin.contains(((x * width) - at.x) / unit, ((y * height) - at.y) / unit, (slack * width) / unit))
+      return hit?.pin.id ?? null
+    },
     subscribeCamera(listener) {
       cameraListeners.add(listener)
       return () => {

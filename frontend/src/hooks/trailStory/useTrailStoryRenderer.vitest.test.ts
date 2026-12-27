@@ -4,6 +4,7 @@ import { createDemoTrailRoute } from '@/lib/routeFile/demoRoute'
 import { loadShareFonts } from '@/lib/shareImage/resolveStyle'
 import type * as ResolveStyle from '@/lib/shareImage/resolveStyle'
 import type { ShareLabels } from '@/lib/shareImage/types'
+import { makePhotoImage } from '@/lib/trailStory/photoTestData'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { useTrailStoryRenderer } from './useTrailStoryRenderer'
 
@@ -119,5 +120,72 @@ describe('useTrailStoryRenderer load failures', () => {
 
     await act(async () => actions.removeRoute())
     expect(failures()).toEqual([false, false])
+  })
+})
+
+describe('useTrailStoryRenderer with photos', () => {
+  const state = () => useTrailStoryStore.getState()
+
+  beforeEach(() => {
+    vi.mocked(loadShareFonts).mockResolvedValue(undefined)
+    state().actions.reset()
+    state().actions.setRoute(createDemoTrailRoute('Demo'))
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+  })
+
+  function add(name: string) {
+    let id = ''
+    act(() => {
+      [id] = state().actions.addPhotos([{
+        name,
+        image: makePhotoImage(),
+      }])
+    })
+    return id
+  }
+
+  // The export belongs to this renderer: a new one aborts the video being made and drops a finished one.
+  it('keeps the video renderer while only unplaced photos change', async () => {
+    const { result } = renderHook(() => useTrailStoryRenderer(LABELS))
+    await act(async () => {})
+    const placed = add('placed.jpg')
+    act(() => {
+      state().actions.placePhoto(placed, {
+        segmentId: state().segments[0].id,
+        share: 0.5,
+      })
+    })
+    const video = result.current.videoRenderer
+    expect(video).not.toBe(result.current.renderer)
+
+    const unplaced = add('unplaced.jpg')
+    expect(result.current.videoRenderer).toBe(video)
+    act(() => {
+      state().actions.updatePhoto(unplaced, {
+        caption: 'later',
+        seconds: 5,
+      })
+    })
+    expect(result.current.videoRenderer).toBe(video)
+    // Only the unplaced photo takes the new time.
+    act(() => {
+      state().actions.applyPhotoSecondsToAll()
+    })
+    expect(result.current.videoRenderer).toBe(video)
+    act(() => state().actions.removePhoto(unplaced))
+    expect(result.current.videoRenderer).toBe(video)
+    act(() => {
+      state().actions.restorePhoto()
+    })
+    expect(result.current.videoRenderer).toBe(video)
+
+    act(() => {
+      state().actions.updatePhoto(placed, { caption: 'ridge' })
+    })
+    expect(result.current.videoRenderer).not.toBe(video)
   })
 })

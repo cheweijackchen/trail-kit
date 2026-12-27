@@ -20,6 +20,8 @@ export interface ExportStepProps {
   hasRoute: boolean;
   /** The renderer is up to date with the settings. */
   ready: boolean;
+  /** Picked photos are still being opened; the video cannot be made before they are in. */
+  loadingPhotos: boolean;
   durationMs: number;
   aspect: VideoAspect;
   quality: VideoQuality;
@@ -89,6 +91,7 @@ function ExportState(props: ExportStepProps) {
       <ExportFailed
         progress={state.progress}
         ready={props.ready}
+        loadingPhotos={props.loadingPhotos}
         onRetry={onStart}
         onAdjust={onAdjust}
       />

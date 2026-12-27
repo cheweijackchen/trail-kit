@@ -5,8 +5,11 @@ import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef } from 'react'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
+import { usePhotoTrack } from '@/hooks/trailStory/usePhotoTrack'
+import type { FlyoverTravelPacing } from '@/lib/shareVideo/types'
 import { toVideoMs } from '@/lib/trailStory/photoTimeline'
 import type { TrailElevationProfile } from '@/lib/trailStory/playbar'
+import type { TrailStoryTimelineParts } from '@/lib/trailStory/settings'
 import { timelineTicks, timelineWidth } from '@/lib/trailStory/timelineScale'
 import classes from './CameraTimeline.module.scss'
 import { TimelineToolbar } from './TimelineToolbar'
@@ -14,8 +17,15 @@ import { TimelineTrack } from './TimelineTrack'
 import type { CameraSegmentRoute } from './useSuggestionNames'
 import { useTimelineGestures } from './useTimelineGestures'
 import { useTimelinePlayhead } from './useTimelinePlayhead'
+import { CameraStrip } from '../photo/CameraStrip'
+import { PhotoStrip } from '../photo/PhotoStrip'
+import { PhotoToolbar } from '../photo/PhotoToolbar'
+import { PhotoTrack } from '../photo/PhotoTrack'
+import photoClasses from '../photo/PhotoTrack.module.scss'
 
 const PAD_PX = 12
+/** Before the tracks instead, where their names go. */
+const LABEL_PAD_PX = 56
 
 interface Props {
   editor: CameraViewEditor;
@@ -27,10 +37,20 @@ interface Props {
   profiles: readonly (TrailElevationProfile | null)[];
   subscribeTime: (listener: (tMs: number) => void) => () => void;
   onSeek: (tMs: number) => void;
+  /** The photos are the track being edited; else the camera views are. */
+  photoTrack?: boolean;
+  timelineParts: TrailStoryTimelineParts;
+  travelPacing: FlyoverTravelPacing;
+  disabled: boolean;
+  onToggle: () => void;
 }
 
-export function CameraTimeline({ editor, routes, compact, isPlaying, profiles, subscribeTime, onSeek }: Props) {
+/** The timeline: one time scale with a track for the camera views and one for the photos. */
+export function CameraTimeline({
+  editor, routes, compact, isPlaying, profiles, subscribeTime, onSeek, photoTrack = false, timelineParts, travelPacing, disabled, onToggle,
+}: Props) {
   const t = useTranslations('trail-story.cameraViews')
+  const tPhoto = useTranslations('trail-story.photoTrack')
   const { placed, focusRequestRef, schedule } = editor
   // The timeline is drawn in video time; views are kept in content time.
   const totalMs = schedule.durationMs
@@ -51,7 +71,11 @@ export function CameraTimeline({ editor, routes, compact, isPlaying, profiles, s
   })
   const { ref: sizeRef, width: scrollerWidth } = useElementSize()
   const contentRef = useRef<HTMLDivElement>(null)
-  const viewWidth = Math.max(0, scrollerWidth - (PAD_PX * 2))
+  // Without photos and off the media step there is one track, which needs no name.
+  const twoTracks = photoTrack || schedule.stops.length > 0
+  // On a narrow screen the names would take room from the tracks.
+  const padStart = twoTracks && !compact ? LABEL_PAD_PX : PAD_PX
+  const viewWidth = Math.max(0, scrollerWidth - padStart - PAD_PX)
   const contentWidth = timelineWidth(viewWidth, totalMs, compact)
   const xAt = (ms: number) => (ms / totalMs) * contentWidth
   const shownMs = (contentMs: number) => toVideoMs(schedule, contentMs)
@@ -62,12 +86,23 @@ export function CameraTimeline({ editor, routes, compact, isPlaying, profiles, s
     contentWidth,
     onSeek,
   })
+  const photos = usePhotoTrack({
+    schedule,
+    timelineParts,
+    travelPacing,
+    contentRef,
+    contentWidth,
+    isPlaying,
+    disabled,
+    onToggle,
+    onSeek,
+  })
   const { scrollerRef, playheadRef, addRef, slotKind, placeAddButton } = useTimelinePlayhead({
     editor,
     contentWidth,
-    padding: PAD_PX,
+    padding: padStart,
     isPlaying,
-    isHeld: gestures.isHeld,
+    isHeld: () => gestures.isHeld() || photos.isHeld(),
     subscribeTime,
   })
   const dragged = placed.find(view => view.id === gestures.dragging)
@@ -76,16 +111,35 @@ export function CameraTimeline({ editor, routes, compact, isPlaying, profiles, s
     <div
       ref={rootRef}
       role="group"
-      aria-label={t('timeline')}
-      className="px-1 pt-2 select-none"
+      aria-label={photoTrack ? tPhoto('timeline') : t('timeline')}
+      className="relative px-1 pt-2 select-none"
     >
-      <TimelineToolbar
-        addRef={addRef}
-        editor={editor}
-        slotKind={slotKind}
-        isPlaying={isPlaying}
-        compact={compact}
-      />
+      {photoTrack
+        ? (
+          <PhotoToolbar
+            track={photos}
+            compact={compact}
+          />
+        )
+        : (
+          <TimelineToolbar
+            addRef={addRef}
+            editor={editor}
+            slotKind={slotKind}
+            isPlaying={isPlaying}
+            compact={compact}
+          />
+        )}
+      {padStart === LABEL_PAD_PX && (
+        // Placed from the bottom: the rows above differ between the two layouts, those of the tracks do not.
+        <div
+          aria-hidden
+          className={clsx('pointer-events-none absolute bottom-1 left-2 flex flex-col text-xs font-bold', photoClasses.label)}
+        >
+          <span className={clsx('flex items-center', photoTrack ? 'h-13' : 'h-16')}>{tPhoto(photoTrack ? 'track' : 'cameraTrack')}</span>
+          <span className="mt-1 flex h-3 items-center">{tPhoto(photoTrack ? 'cameraTrack' : 'track')}</span>
+        </div>
+      )}
       <div
         ref={(element) => {
           scrollerRef.current = element
@@ -97,8 +151,9 @@ export function CameraTimeline({ editor, routes, compact, isPlaying, profiles, s
         <div
           className="pb-1"
           style={{
-            width: contentWidth + (PAD_PX * 2),
-            paddingInline: PAD_PX,
+            width: contentWidth + padStart + PAD_PX,
+            paddingInlineStart: padStart,
+            paddingInlineEnd: PAD_PX,
           }}
         >
           <div
@@ -121,20 +176,58 @@ export function CameraTimeline({ editor, routes, compact, isPlaying, profiles, s
                 </span>
               ))}
             </div>
-            <TimelineTrack
-              editor={editor}
-              routes={routes}
-              gestures={gestures}
-              profiles={profiles}
-              contentWidth={contentWidth}
-              viewWidth={viewWidth}
-              compact={compact}
-            />
+            {photoTrack
+              ? (
+                <>
+                  <PhotoTrack
+                    track={photos}
+                    gestures={gestures}
+                    contentWidth={contentWidth}
+                    travels={editor.travels}
+                    profiles={profiles}
+                  />
+                  <CameraStrip
+                    editor={editor}
+                    schedule={photos.schedule}
+                    gestures={gestures}
+                    contentWidth={contentWidth}
+                  />
+                </>
+              )
+              : (
+                <>
+                  <TimelineTrack
+                    editor={editor}
+                    routes={routes}
+                    gestures={gestures}
+                    profiles={profiles}
+                    contentWidth={contentWidth}
+                    viewWidth={viewWidth}
+                    compact={compact}
+                  />
+                  {schedule.stops.length > 0 && (
+                    <PhotoStrip
+                      track={photos}
+                      gestures={gestures}
+                      contentWidth={contentWidth}
+                    />
+                  )}
+                </>
+              )}
             <div
               ref={playheadRef}
               aria-hidden
               className={clsx('pointer-events-none absolute inset-y-0 z-30 w-0.5 -translate-x-1/2', classes.playhead)}
             />
+            {photos.preview?.mode === 'move' && photos.preview.position && (
+              <span
+                aria-hidden
+                className={clsx('pointer-events-none absolute top-0 z-40 -translate-x-1/2 rounded px-1.5 py-0.5 font-mono text-xs font-medium whitespace-nowrap', photoClasses.bubble)}
+                style={{ left: Math.min(contentWidth - 60, Math.max(60, photos.preview.x)) }}
+              >
+                {photos.placeLabel(photos.preview.position)}
+              </span>
+            )}
             {dragged && (
               <span
                 aria-hidden

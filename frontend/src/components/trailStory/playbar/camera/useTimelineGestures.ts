@@ -6,10 +6,10 @@ import type { PlacedCameraView, TimeRange } from '@/lib/shareVideo/flyover/camer
 import { dragView, VIEW_STEP_MS, viewBounds, type ViewDragMode } from '@/lib/trailStory/cameraTimeline'
 import { toContentMs, toVideoMs } from '@/lib/trailStory/photoTimeline'
 
-const DRAG_THRESHOLD_PX = 3
+export const DRAG_THRESHOLD_PX = 3
 /** With Shift the arrow keys take bigger steps. */
-const BIG_STEP_MS = 1000
-const KEY_DIRECTIONS: Record<string, number> = {
+export const BIG_STEP_MS = 1000
+export const KEY_DIRECTIONS: Record<string, number> = {
   ArrowLeft: -1,
   ArrowDown: -1,
   ArrowRight: 1,

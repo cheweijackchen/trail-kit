@@ -1,10 +1,11 @@
-import { PHOTO_ZOOM, type PhotoImage } from './photos'
+import { CROP_MIN_SHARE } from './photoCrop'
+import type { PhotoImage } from './photos'
 
 /**
- * A photo is shown at most about 1000 video pixels wide; zoomed in three times that needs about three times as many.
+ * A photo is shown at most about 1000 video pixels wide; cropped to the smallest box, a third of it, that needs about three times as many.
  * The pixel cap keeps a long list of photos in memory.
  */
-export const PHOTO_MAX_SIDE = 1100 * PHOTO_ZOOM.max
+export const PHOTO_MAX_SIDE = 1100 / CROP_MIN_SHARE
 export const PHOTO_MAX_PIXELS = 6_000_000
 
 export function getPhotoDecodeSize(width: number, height: number): { width: number; height: number; } {

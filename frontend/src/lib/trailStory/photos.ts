@@ -9,15 +9,14 @@ export const PHOTO_SECONDS = {
   step: 0.5,
   default: 3,
 } as const
+/** All photos, placed or not. */
+export const PHOTO_MAX_COUNT = 30
 /** All placed photos together. */
 export const PHOTO_STOP_MAX_SECONDS = 120
 export const PHOTO_CAPTION_MAX_LENGTH = 100
-export const PHOTO_ZOOM = {
-  min: 1,
-  max: 3,
-} as const
-/** Width / height of the fixed ratios; 'original' keeps the photo's own. */
+/** Width / height of the fixed ratios; 'original' keeps the photo's own, 'free' keeps none. */
 export const PHOTO_RATIOS = {
+  'free': null,
   'original': null,
   '1:1': 1,
   '4:3': 4 / 3,
@@ -30,19 +29,25 @@ const MERGE_MIN_M = 50
 
 export type PhotoRatio = keyof typeof PHOTO_RATIOS
 
+/** Where a caption is drawn: over the bottom of its photo, or under the frame. */
+export const CAPTION_PLACEMENTS = ['photo', 'below'] as const
+export type CaptionPlacement = typeof CAPTION_PLACEMENTS[number]
+
 export interface PhotoCrop {
   ratio: PhotoRatio;
-  zoom: number;
-  /** Center of the crop as shares (0..1) of the photo's width and height. */
-  centerX: number;
-  centerY: number;
+  /** The part that is kept, as shares (0..1) of the photo's width (`x`, `width`) and height (`y`, `height`). */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 export const DEFAULT_PHOTO_CROP: PhotoCrop = {
   ratio: 'original',
-  zoom: 1,
-  centerX: 0.5,
-  centerY: 0.5,
+  x: 0,
+  y: 0,
+  width: 1,
+  height: 1,
 }
 
 /** The decoded picture, scaled down to what the video can show. */
@@ -101,13 +106,18 @@ export function sanitizeCaption(caption: string): string {
   return Array.from(caption.replace(/[\p{Cc}\u2028\u2029]+/gu, ' ')).slice(0, PHOTO_CAPTION_MAX_LENGTH).join('')
 }
 
+/** A crop that lies inside its photo, whatever it was given. */
 export function sanitizeCrop(crop: PhotoCrop): PhotoCrop {
-  const finite = (value: number, fallback: number) => (Number.isFinite(value) ? value : fallback)
+  const size = (value: number) => (Number.isFinite(value) && value > 0 ? Math.min(1, value) : 1)
+  const start = (value: number, taken: number) => (Number.isFinite(value) ? Math.min(1 - taken, Math.max(0, value)) : 0)
+  const width = size(crop.width)
+  const height = size(crop.height)
   return {
     ratio: Object.hasOwn(PHOTO_RATIOS, crop.ratio) ? crop.ratio : 'original',
-    zoom: Math.min(PHOTO_ZOOM.max, Math.max(PHOTO_ZOOM.min, finite(crop.zoom, 1))),
-    centerX: clamp01(finite(crop.centerX, 0.5)),
-    centerY: clamp01(finite(crop.centerY, 0.5)),
+    x: start(crop.x, width),
+    y: start(crop.y, height),
+    width,
+    height,
   }
 }
 

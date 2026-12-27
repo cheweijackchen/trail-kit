@@ -2,7 +2,7 @@
 
 import { useElementSize } from '@mantine/hooks'
 import clsx from 'clsx'
-import { type ComponentProps, useEffect, useMemo } from 'react'
+import { type ComponentProps, useEffect, useEffectEvent, useMemo } from 'react'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
 import { computeElevationProfile, computeSegmentProfiles } from '@/lib/trailStory/playbar'
 import { resolvePartSeconds, resolveTrailTravelPacing } from '@/lib/trailStory/settings'
@@ -19,19 +19,22 @@ interface Props extends Omit<ComponentProps<typeof Playbar>, 'className' | 'dock
   expanded: boolean;
   /** The camera takes no views, so there is no tab to unfold the timeline with. */
   tabHidden: boolean;
+  /** The media step: the timeline edits the photos, the camera views are only shown. */
+  photoTrack?: boolean;
   onToggleExpanded: () => void;
   onHeight: (height: number) => void;
   onTabWidth: (width: number) => void;
 }
 
-/** The playbar with the camera view timeline that unfolds above it, and the tab that unfolds it. */
-export function CameraDock({ className, editor, expanded, tabHidden, onToggleExpanded, onHeight, onTabWidth, ...playbar }: Props) {
+/** The playbar with the timeline (camera views and photos) that unfolds above it, and the tab that unfolds it. */
+export function CameraDock({ className, editor, expanded, tabHidden, photoTrack = false, onToggleExpanded, onHeight, onTabWidth, ...playbar }: Props) {
   const { ref, height } = useElementSize()
   // The tab grows with the counts on it.
   const { ref: tabRef, width: tabWidth } = useElementSize()
   const flash = useTrailStoryStore.use.cameraTimelineFlash()
   const { endCameraTimelineFlash } = useTrailStoryActions()
   const { data, segments, timelineParts, travelPacing, compact, disabled } = playbar
+  const photoCount = useTrailStoryStore.use.photos().length
   const { totalMs, travels, placed, unplaced } = editor
   const routes = useMemo(() => segments ?? [{ data }], [segments, data])
   /** One per travel of the editor. */
@@ -52,6 +55,14 @@ export function CameraDock({ className, editor, expanded, tabHidden, onToggleExp
     }
   }, [height, expanded, onHeight])
 
+  // A view cannot be adjusted while its track is only shown.
+  const dropSelection = useEffectEvent(() => editor.deselect())
+  useEffect(() => {
+    if (photoTrack) {
+      dropSelection()
+    }
+  }, [photoTrack])
+
   useEffect(() => onTabWidth(Math.ceil(tabWidth)), [tabWidth, onTabWidth])
 
   return (
@@ -64,8 +75,9 @@ export function CameraDock({ className, editor, expanded, tabHidden, onToggleExp
         {!tabHidden && (
           <TimelineTab
             expanded={expanded}
-            count={placed.length}
-            unplaced={unplaced.length}
+            photos={photoTrack}
+            count={photoTrack ? photoCount : placed.length}
+            unplaced={photoTrack ? 0 : unplaced.length}
             disabled={disabled}
             onToggle={onToggleExpanded}
           />
@@ -91,7 +103,12 @@ export function CameraDock({ className, editor, expanded, tabHidden, onToggleExp
             isPlaying={playbar.isPlaying}
             profiles={profiles}
             subscribeTime={playbar.subscribeTime}
+            photoTrack={photoTrack}
+            timelineParts={timelineParts}
+            travelPacing={travelPacing}
+            disabled={disabled}
             onSeek={playbar.onSeek}
+            onToggle={playbar.onToggle}
           />
         )}
         <Playbar

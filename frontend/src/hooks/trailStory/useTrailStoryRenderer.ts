@@ -209,8 +209,9 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
 
   const renderer = content?.renderer ?? null
 
-  // Photos never rebuild the renderer of the route: they only wrap it.
-  const photos = useTrailStoryStore.use.photos()
+  // Photos never rebuild the renderer of the route: they only wrap it. Only placed photos are played, and only they may
+  // change the video renderer: a new one aborts the video being made and drops a finished one.
+  const photos = useTrailStoryStore(useShallow(s => s.photos.filter(photo => photo.position)))
   const schedule = useMemo(() => buildPhotoSchedule({
     photos,
     segments: current.segments,
@@ -218,7 +219,14 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
     timelineParts: current.timelineParts,
     travelPacing: current.travelPacing,
   }), [photos, renderer, current.segments, current.durationMs, current.timelineParts, current.travelPacing])
-  const videoRenderer = useMemo(() => content && withPhotos(content.renderer, schedule, content), [content, schedule])
+  const keepPins = useTrailStoryStore.use.keepPhotoPins()
+  const captionPlacement = useTrailStoryStore.use.captionPlacement()
+  const videoRenderer = useMemo(() => content && withPhotos(content.renderer, schedule, {
+    ...content,
+    segments: current.segments,
+    keepPins,
+    captionPlacement,
+  }), [content, schedule, current.segments, keepPins, captionPlacement])
   useEffect(() => {
     if (content) {
       void loadCaptionFonts(schedule, content.options.fonts.text)
