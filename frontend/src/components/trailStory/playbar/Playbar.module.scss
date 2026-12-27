@@ -47,6 +47,12 @@
   transform: scaleX(var(--fill, 0));
 }
 
+/* The rest, so that the map and not the unplayed grey shows through the played part. */
+.unplayed {
+  transform-origin: right;
+  transform: scaleX(calc(1 - var(--fill, 0)));
+}
+
 .range {
   --progress: 0%;
 
