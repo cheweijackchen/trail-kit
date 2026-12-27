@@ -34,7 +34,7 @@ export function NoteTrack({ track, gestures, contentWidth, profiles, selectedId 
   const segments = useTrailStoryStore.use.segments()
   const coarse = useMediaQuery('(pointer: coarse)')
   const [hoveredId, setHoveredId] = useState<string | null>(null)
-  const { items, schedule, travels, preview } = track
+  const { items, renderOrder, schedule, travels, preview } = track
   const boxes = items.map(item => ({
     left: (item.startMs / schedule.durationMs) * contentWidth,
     width: (item.durationMs / schedule.durationMs) * contentWidth,
@@ -67,7 +67,8 @@ export function NoteTrack({ track, gestures, contentWidth, profiles, selectedId 
         profiles={profiles}
         schedule={schedule}
       />
-      {contentWidth > 0 && items.map((item, i) => {
+      {contentWidth > 0 && renderOrder.map((i) => {
+        const item = items[i]
         const { position } = item.note
         const segment = segments.find(other => other.id === position?.segmentId)
         return (

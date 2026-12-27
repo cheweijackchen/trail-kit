@@ -232,6 +232,22 @@ describe('CameraDock photo track', () => {
     expect(player.seek).toHaveBeenLastCalledWith(getPhotoStartMs(schedule(), photo('a.jpg').id)! + PHOTO_POP_MS)
   })
 
+  it('leaves the blocks in place in the page while one is dragged past another, so the browser keeps the drag', () => {
+    addPhoto('a.jpg', 0.2)
+    addPhoto('b.jpg', 0.5)
+    renderDock()
+    const blocks = () => [...screen.getByTestId('photo-track').querySelectorAll('[data-photo-id]')]
+    const [first, second] = blocks()
+    expect(first).toBe(block('a.jpg'))
+
+    const release = drag(first, xOf(getPhotoStartMs(schedule(), photo('a.jpg').id)! + 1000), 750)
+    expect(parseFloat((first as HTMLElement).style.left)).toBeGreaterThan(parseFloat((second as HTMLElement).style.left))
+    expect(blocks()).toEqual([first, second])
+    release()
+
+    expect(blocks()).toEqual([second, first])
+  })
+
   it('joins the photos of the place it is dropped on', () => {
     addPhoto('a.jpg', 0.2)
     addPhoto('b.jpg', 0.7)

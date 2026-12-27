@@ -13,6 +13,7 @@ import {
   getPhotoDropPosition,
   getPhotoResize,
   getPhotoStepPosition,
+  getRenderOrder,
   type PhotoDragContext,
   withPhotoAt,
 } from '@/lib/trailStory/photoTrack'
@@ -126,6 +127,10 @@ export function usePhotoTrack({ schedule, timelineParts, travelPacing, contentRe
     })
     : schedule), [preview, params, photos, notes, slowdown, leadSeconds, schedule])
   const blocks = useMemo(() => getPhotoBlocks(shownSchedule), [shownSchedule])
+  const renderOrder = useMemo(() => getRenderOrder(
+    blocks.map(block => block.photo.id),
+    getPhotoBlocks(schedule).map(block => block.photo.id),
+  ), [blocks, schedule])
 
   /** The mileage along its segment, with the segment's name when there are several. */
   function placeLabel(position: PhotoPosition): string {
@@ -331,6 +336,7 @@ export function usePhotoTrack({ schedule, timelineParts, travelPacing, contentRe
 
   return {
     blocks,
+    renderOrder,
     schedule: shownSchedule,
     selectedId,
     preview,

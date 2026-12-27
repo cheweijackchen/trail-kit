@@ -44,6 +44,16 @@ export function getPhotoBlocks({ stops }: PhotoSchedule): PhotoTrackBlock[] {
   })
 }
 
+/**
+ * The indexes of `ids` (the blocks as a drag shows them) in the order they had before it. Rendered like this no element
+ * is moved in the page during a drag: the browser would release the pointer of the one being dragged.
+ */
+export function getRenderOrder(ids: readonly string[], storedIds: readonly string[]): number[] {
+  const rank = new Map(storedIds.map((id, i) => [id, i]))
+  const rankAt = (i: number) => rank.get(ids[i]) ?? storedIds.length
+  return ids.map((_, i) => i).sort((a, b) => rankAt(a) - rankAt(b))
+}
+
 /** `contentMs`, or in the intro, a transition and the outro the nearest end of a travel. */
 export function clampToTravels(travels: readonly TimeRange[], contentMs: number): number {
   const ends = travels.map(({ startMs, endMs }) => Math.min(endMs, Math.max(startMs, contentMs)))

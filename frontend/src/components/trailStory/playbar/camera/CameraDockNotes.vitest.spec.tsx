@@ -240,6 +240,22 @@ describe('CameraDock note track', () => {
     expect(noteOf('a').position!.share).toBeGreaterThan(0.4)
   })
 
+  it('leaves the blocks in place in the page while one is dragged past another, so the browser keeps the drag', () => {
+    addNote('a', 0.2)
+    addNote('b', 0.5)
+    renderDock()
+    const blocks = () => [...screen.getByTestId('note-track').querySelectorAll('[data-note-block]')]
+    const [first, second] = blocks()
+    expect(first).toBe(block('a'))
+
+    const release = drag(first, xOf(cardOf('a').startMs + 100), xOf(cardOf('a').startMs + 100) + 550)
+    expect(parseFloat((first as HTMLElement).style.left)).toBeGreaterThan(parseFloat((second as HTMLElement).style.left))
+    expect(blocks()).toEqual([first, second])
+    release()
+
+    expect(blocks()).toEqual([second, first])
+  })
+
   it('stretches a note from its right end in half seconds, between 3 and 10', () => {
     addNote('a', 0.2)
     renderDock({ selectedNoteId: noteOf('a').id })

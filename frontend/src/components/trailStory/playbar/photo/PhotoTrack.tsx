@@ -26,7 +26,7 @@ interface Props {
 
 /** The photo track while it is the one being edited. */
 export function PhotoTrack({ track, gestures, contentWidth, travels, profiles }: Props) {
-  const { blocks, schedule, focusRef } = track
+  const { blocks, renderOrder, schedule, focusRef } = track
   const ref = useRef<HTMLDivElement>(null)
   const boxes = blocks.map(block => ({
     left: (block.startMs / schedule.durationMs) * contentWidth,
@@ -68,10 +68,10 @@ export function PhotoTrack({ track, gestures, contentWidth, travels, profiles }:
         profiles={profiles}
         schedule={schedule}
       />
-      {contentWidth > 0 && blocks.map((block, i) => (
+      {contentWidth > 0 && renderOrder.map(i => (
         <PhotoBlock
-          key={block.photo.id}
-          block={block}
+          key={blocks[i].photo.id}
+          block={blocks[i]}
           box={boxes[i]}
           hit={hits[i]}
           track={track}

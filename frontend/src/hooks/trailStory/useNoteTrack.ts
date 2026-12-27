@@ -8,6 +8,7 @@ import { clampNoteSeconds, NOTE_SECONDS } from '@/lib/trailStory/notes'
 import { getNoteMovePosition, getNoteStepPosition, getNoteTrackItems, type NoteDragContext } from '@/lib/trailStory/noteTrack'
 import type { PhotoPosition } from '@/lib/trailStory/photos'
 import { buildPhotoSchedule, createRouteClock, type PhotoSchedule, toContentMs, toVideoMs } from '@/lib/trailStory/photoTimeline'
+import { getRenderOrder } from '@/lib/trailStory/photoTrack'
 import { getTrailTimeline } from '@/lib/trailStory/segments'
 import type { TrailStoryTimelineParts } from '@/lib/trailStory/settings'
 import type { LengthLimit } from '@/lib/trailStory/totalLength'
@@ -110,6 +111,10 @@ export function useNoteTrack({ schedule, timelineParts, travelPacing, contentWid
     : null
   const shownSchedule = moved ? scheduleWith(moved) : schedule
   const items = getNoteTrackItems(shownSchedule, moved ?? notes, clock)
+  const renderOrder = getRenderOrder(
+    items.map(item => item.note.id),
+    getNoteTrackItems(schedule, notes, clock).map(item => item.note.id),
+  )
 
   function pause() {
     if (isPlaying) {
@@ -269,6 +274,7 @@ export function useNoteTrack({ schedule, timelineParts, travelPacing, contentWid
 
   return {
     items,
+    renderOrder,
     schedule: shownSchedule,
     travels,
     preview,
