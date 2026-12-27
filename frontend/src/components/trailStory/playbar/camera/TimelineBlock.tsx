@@ -16,7 +16,10 @@ interface Props {
   index: number;
   left: number;
   width: number;
+  /** In content time: how long it holds. */
   range: TimeRange;
+  /** When it starts on screen and how long the video is, photos included. */
+  shownStartMs: number;
   totalMs: number;
   selected: boolean;
   onPointerDown: (event: React.PointerEvent, mode: ViewDragMode) => void;
@@ -25,13 +28,13 @@ interface Props {
 }
 
 /** One camera view on the track: the block is the time it holds, its handles move the two ends. */
-export function TimelineBlock({ id, index, left, width, range, totalMs, selected, onPointerDown, onSelect, onKeyDown }: Props) {
+export function TimelineBlock({ id, index, left, width, range, shownStartMs, totalMs, selected, onPointerDown, onSelect, onKeyDown }: Props) {
   const t = useTranslations('trail-story.cameraViews')
   const hitWidth = Math.max(width, MIN_HIT_PX)
   const hitLeft = left - ((hitWidth - width) / 2)
   const holdMs = range.endMs - range.startMs
   const hold = (holdMs / 1000).toFixed(1)
-  const time = (range.startMs / 1000).toFixed(1)
+  const time = (shownStartMs / 1000).toFixed(1)
   const handles = [
     {
       mode: 'start' as const,
@@ -40,7 +43,7 @@ export function TimelineBlock({ id, index, left, width, range, totalMs, selected
         time,
         hold,
       }),
-      value: range.startMs / 1000,
+      value: shownStartMs / 1000,
       min: 0,
       max: totalMs / 1000,
       style: { left: hitLeft },

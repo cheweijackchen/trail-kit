@@ -218,13 +218,18 @@ export interface VideoStage {
   view?: StageView | null;
   /** Replaces the orbit of the video's camera (a custom view being adjusted); title and stats are kept. */
   adjust?: CameraOrbit;
+  /** Drawn over title and stats and under the source line, in video units; left out of a free or adjusted view. */
+  foreground?: (ctx: VideoContext2D) => void;
 }
 
 export interface VideoFrameRenderer {
   /** Total length this renderer was built for. */
   durationMs: number;
-  /** Pure function of the precomputed state and `tMs`; clamps `tMs` into [0, durationMs]. */
-  drawFrame: (ctx: VideoContext2D, tMs: number) => void;
+  /**
+   * Pure function of the precomputed state and `tMs`; clamps `tMs` into [0, durationMs].
+   * `foreground` (flyover only) draws over the overlay and under the source line, in video units.
+   */
+  drawFrame: (ctx: VideoContext2D, tMs: number, foreground?: (ctx: VideoContext2D) => void) => void;
   /** False while `drawFrame` still draws a stand-in for a map that is loading; absent = always ready. */
   isReady?: () => boolean;
   /**

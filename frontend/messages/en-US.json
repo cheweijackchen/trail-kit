@@ -703,6 +703,7 @@
     },
     "time": {
       "total": "Total length",
+      "photoStops": "Photos add {photos} s; the video is {total} s long.",
       "totalHint": "The default follows the route distance. Adjustable from 15 to 180 seconds.",
       "sections": "Parts",
       "sectionsHint": "Switch a part off or change its length; the travel takes the rest of the total. With “To 2D” off, the hold stays on the last view.",

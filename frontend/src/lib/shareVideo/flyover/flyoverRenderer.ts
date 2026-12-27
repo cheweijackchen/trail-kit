@@ -635,7 +635,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       backdrop = await pendingBackdrop
     },
     isReady: () => failed || !!lease?.handle,
-    drawFrame(ctx, tMs) {
+    drawFrame(ctx, tMs, foreground) {
       // Map pixels = the canvas being drawn on (preview is smaller than the export).
       const width = ctx.canvas.width
       const height = ctx.canvas.height
@@ -643,6 +643,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       if (!handle) {
         drawPlaceholder(ctx)
         drawOverlay(ctx, tMs, camera.frameAt(tMs))
+        foreground?.(ctx)
         return
       }
       const frame = camera.frameAt(tMs)
@@ -665,6 +666,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       })
       drawBlackout(ctx, frame, size.width, size.height)
       drawOverlay(ctx, tMs, frame)
+      foreground?.(ctx)
       drawAttribution(ctx, handle)
     },
     drawStage(ctx, tMs, stage) {
@@ -677,6 +679,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
           drawPlaceholder(ctx)
           if (!view) {
             drawOverlay(ctx, tMs, camera.frameAt(tMs))
+            stage.foreground?.(ctx)
           }
         })
         return false
@@ -723,6 +726,9 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
         drawBlackout(ctx, frame, width, height)
         inFrame(ctx, stage, () => {
           drawOverlay(ctx, tMs, frame)
+          if (!stage.adjust) {
+            stage.foreground?.(ctx)
+          }
           drawAttribution(ctx, handle)
         })
       }

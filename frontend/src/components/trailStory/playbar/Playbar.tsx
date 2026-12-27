@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import type { ShareRenderData } from '@/lib/shareImage/types'
 import { timedExtent } from '@/lib/shareVideo/flyover/segmentTimeline'
 import type { FlyoverTravelPacing } from '@/lib/shareVideo/types'
+import { emptyPhotoSchedule, type PhotoSchedule, toVideoProfile, toVideoSections } from '@/lib/trailStory/photoTimeline'
 import { computeElevationProfile, computePlaybarSections, computeSegmentProfiles } from '@/lib/trailStory/playbar'
 import { resolvePartSeconds, resolveTrailTravelPacing, type TrailStoryTimelineParts } from '@/lib/trailStory/settings'
 import { formatClock } from './formatClock'
@@ -37,7 +38,10 @@ interface Props {
   data: ShareRenderData;
   /** Two or more routes played one after another; `data` is then only their total and is not drawn. */
   segments?: readonly PlaybarSegment[];
+  /** Of the route, without photos. */
   durationMs: number;
+  /** Where the photos stop the video; the times shown and sought then include them. */
+  schedule?: PhotoSchedule;
   timelineParts: TrailStoryTimelineParts;
   travelPacing: FlyoverTravelPacing;
   /** Merges the parts after the travel into one (narrow screens). */
@@ -54,19 +58,22 @@ interface Props {
 
 export function Playbar({
   className, data, segments, durationMs, timelineParts, travelPacing, compact, isPlaying, disabled, onToggle, onSeek, getTime, subscribeTime,
-  docked = false,
+  docked = false, schedule: photoSchedule,
 }: Props) {
   const t = useTranslations('trail-story.playbar')
   const inputRef = useRef<HTMLInputElement>(null)
   const clockRef = useRef<HTMLSpanElement>(null)
   const parts = useMemo(() => resolvePartSeconds(timelineParts), [timelineParts])
-  const sections = useMemo(() => computePlaybarSections(durationMs, {
+  const schedule = useMemo(() => photoSchedule ?? emptyPhotoSchedule(durationMs), [photoSchedule, durationMs])
+  const totalMs = schedule.durationMs
+  const contentSections = useMemo(() => computePlaybarSections(durationMs, {
     compact,
     parts,
     segments: segments?.map(timedExtent),
   }), [durationMs, compact, parts, segments])
+  const sections = useMemo(() => toVideoSections(contentSections, schedule), [contentSections, schedule])
   /** One per travel block, in order. */
-  const profiles = useMemo(() => {
+  const contentProfiles = useMemo(() => {
     if (!segments) {
       return [computeElevationProfile(data, durationMs, undefined, {
         parts,
@@ -75,23 +82,27 @@ export function Playbar({
     }
     return computeSegmentProfiles(
       segments.map(segment => segment.data),
-      sections.filter(section => section.id === 'travel'),
+      contentSections.filter(section => section.id === 'travel'),
       { travelPacing },
     )
-  }, [data, segments, sections, durationMs, parts, travelPacing])
+  }, [data, segments, contentSections, durationMs, parts, travelPacing])
+  const profiles = useMemo(() => {
+    const travels = sections.filter(section => section.id === 'travel')
+    return contentProfiles.map((profile, i) => profile && travels[i] ? toVideoProfile(profile, travels[i], schedule) : profile)
+  }, [contentProfiles, sections, schedule])
 
   // Per-frame updates go straight to the DOM: re-rendering React 60 times a second is not needed.
   useEffect(() => subscribeTime((tMs) => {
     const input = inputRef.current
     if (input) {
       input.value = String(Math.round(tMs))
-      input.style.setProperty('--progress', `${(tMs / durationMs) * 100}%`)
-      input.setAttribute('aria-valuetext', `${formatClock(tMs)} / ${formatClock(durationMs)}`)
+      input.style.setProperty('--progress', `${(tMs / totalMs) * 100}%`)
+      input.setAttribute('aria-valuetext', `${formatClock(tMs)} / ${formatClock(totalMs)}`)
     }
     if (clockRef.current) {
       clockRef.current.textContent = formatClock(tMs)
     }
-  }), [subscribeTime, durationMs])
+  }), [subscribeTime, totalMs])
 
   function handleKeyDown(event: React.KeyboardEvent) {
     const direction = KEY_DIRECTIONS[event.key]
@@ -126,7 +137,7 @@ export function Playbar({
           type="range"
           className={classes.range}
           min={0}
-          max={durationMs}
+          max={totalMs}
           step={DRAG_STEP_MS}
           defaultValue={0}
           disabled={disabled}
@@ -139,7 +150,7 @@ export function Playbar({
         <span ref={clockRef}>0:00</span>
         <span className="text-(--ts-muted)">
           {' / '}
-          {formatClock(durationMs)}
+          {formatClock(totalMs)}
         </span>
       </span>
     </div>

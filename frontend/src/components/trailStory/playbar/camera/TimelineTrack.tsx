@@ -3,6 +3,7 @@
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
+import { toVideoMs } from '@/lib/trailStory/photoTimeline'
 import type { TrailElevationProfile } from '@/lib/trailStory/playbar'
 import classes from './CameraTimeline.module.scss'
 import { SuggestionMarks } from './SuggestionMarks'
@@ -30,12 +31,19 @@ interface Props {
 export function TimelineTrack({ editor, routes, gestures, profiles, contentWidth, viewWidth, compact }: Props) {
   const t = useTranslations('trail-story.cameraViews')
   const tPlaybar = useTranslations('trail-story.playbar')
-  const { totalMs, travels, regions, placed, ramps, selected } = editor
-  const xAt = (ms: number) => (ms / totalMs) * contentWidth
+  const { totalMs, travels, regions, placed, ramps, selected, schedule } = editor
+  // Positions are in video time, what is placed on them in content time.
+  const videoTotalMs = schedule.durationMs
+  const shownMs = (ms: number, after = false) => toVideoMs(schedule, ms, { after })
+  const xAt = (ms: number, after = false) => (shownMs(ms, after) / videoTotalMs) * contentWidth
+  const percent = (ms: number, after = false) => ((shownMs(ms, after) / videoTotalMs) * 100).toFixed(2)
 
   const areas = travels.map((travel, i) => {
-    const line = profiles[i]?.points.map(p => `${((p.timeMs / totalMs) * 100).toFixed(2)},${(58 - (p.level * 46)).toFixed(1)}`)
-    return line && `${((travel.startMs / totalMs) * 100).toFixed(2)},60 ${line.join(' ')} ${((travel.endMs / totalMs) * 100).toFixed(2)},60`
+    const line = profiles[i]?.points.flatMap((p) => {
+      const y = (58 - (p.level * 46)).toFixed(1)
+      return [`${percent(p.timeMs)},${y}`, `${percent(p.timeMs, true)},${y}`]
+    })
+    return line && `${percent(travel.startMs)},60 ${line.join(' ')} ${percent(travel.endMs, true)},60`
   })
 
   /** What takes no views: both ends of the video, and between the segments. */
@@ -109,11 +117,11 @@ export function TimelineTrack({ editor, routes, gestures, profiles, contentWidth
           key={zone.from}
           className={clsx('pointer-events-none absolute inset-y-0 flex items-center justify-center overflow-hidden text-xs whitespace-nowrap', classes.dim)}
           style={{
-            left: xAt(zone.from),
-            width: xAt(zone.to - zone.from),
+            left: xAt(zone.from, zone.from > 0),
+            width: xAt(zone.to, zone.to === totalMs) - xAt(zone.from, zone.from > 0),
           }}
         >
-          {xAt(zone.to - zone.from) >= zone.name.length * CHAR_PX ? zone.name : ''}
+          {xAt(zone.to) - xAt(zone.from) >= zone.name.length * CHAR_PX ? zone.name : ''}
         </div>
       ))}
       {transitions.map(transition => (
@@ -124,8 +132,8 @@ export function TimelineTrack({ editor, routes, gestures, profiles, contentWidth
           title={transition.label}
           className={clsx('absolute inset-y-0', classes.between)}
           style={{
-            left: xAt(transition.from),
-            width: xAt(transition.to - transition.from),
+            left: xAt(transition.from, true),
+            width: xAt(transition.to) - xAt(transition.from, true),
           }}
         />
       ))}
@@ -136,7 +144,7 @@ export function TimelineTrack({ editor, routes, gestures, profiles, contentWidth
           className={clsx('pointer-events-none absolute inset-y-0.5', turn.className)}
           style={{
             left: xAt(turn.from),
-            width: xAt(turn.to - turn.from),
+            width: xAt(turn.to) - xAt(turn.from),
           }}
         />
       ))}
@@ -152,9 +160,10 @@ export function TimelineTrack({ editor, routes, gestures, profiles, contentWidth
           id={view.id}
           index={i + 1}
           left={xAt(view.startMs)}
-          width={xAt(view.endMs - view.startMs)}
+          width={xAt(view.endMs) - xAt(view.startMs)}
           range={view}
-          totalMs={totalMs}
+          shownStartMs={shownMs(view.startMs)}
+          totalMs={videoTotalMs}
           selected={selected?.id === view.id}
           onPointerDown={(event, mode) => gestures.startDrag(event, mode, view)}
           onSelect={() => gestures.selectByClick(view.id)}

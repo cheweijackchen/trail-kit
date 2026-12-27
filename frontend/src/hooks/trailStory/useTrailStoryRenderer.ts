@@ -10,9 +10,11 @@ import { resolveVideoStyle } from '@/lib/shareVideo/resolveVideoStyle'
 import { limitStatKeys } from '@/lib/shareVideo/statSelection'
 import { resolveStatsPlacement, STATS_LAYOUTS } from '@/lib/shareVideo/statsPosition'
 import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
-import type { MapLabelLanguage, VideoFrameRenderer, VideoTemplate } from '@/lib/shareVideo/types'
+import type { MapLabelLanguage, ShareVideoOptions, VideoTemplate } from '@/lib/shareVideo/types'
 import { FRAME_SIZES, getOutputSize } from '@/lib/shareVideo/videoSize'
 import { createIdleStageRenderer } from '@/lib/trailStory/idleStageRenderer'
+import { loadCaptionFonts, withPhotos } from '@/lib/trailStory/photoRenderer'
+import { buildPhotoSchedule } from '@/lib/trailStory/photoTimeline'
 import { resolveSegmentsTravelPacing, type TrailSegment } from '@/lib/trailStory/segments'
 import {
   MARKER_SCALES,
@@ -151,12 +153,13 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
       : null
   ), [templateId, current.aspect, current.quality, current.fps])
 
-  const renderer = useMemo<VideoFrameRenderer | null>(() => {
+  /** The renderer of the route, in content time, and what it was built with. */
+  const content = useMemo(() => {
     if (!data || !template || !fonts || fontsKey === null) {
       return null
     }
     const placement = resolveStatsPlacement(STATS_LAYOUTS, current.statsArrangement, current.statsPosition)
-    return template.createRenderer(data, {
+    const options: ShareVideoOptions = {
       ...resolveVideoStyle(),
       ...(videoSegments && { segments: videoSegments }),
       frameSize: template.size,
@@ -189,7 +192,12 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
       markerScale: MARKER_SCALES[current.markerSizeLevel],
       // Read once: later changes are applied in place (`setCameraViews`), never by rebuilding the renderer.
       cameraViews: useTrailStoryStore.getState().cameraViews,
-    })
+    }
+    return {
+      options,
+      size: template.size,
+      renderer: template.createRenderer(data, options),
+    }
     // `fontsKey` is a dependency on purpose: newly loaded fonts need new text measurements.
   }, [
     data, videoSegments, template, fonts, fontsKey, stableLabels, title,
@@ -198,6 +206,24 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
     current.markerStyle, current.markerSizeLevel, current.baseMap, terrainExaggeration, handleBaseMapError,
     current.peakLabels, current.placeNames, current.contourLines, labelLanguage, handleOverlayError,
   ])
+
+  const renderer = content?.renderer ?? null
+
+  // Photos never rebuild the renderer of the route: they only wrap it.
+  const photos = useTrailStoryStore.use.photos()
+  const schedule = useMemo(() => buildPhotoSchedule({
+    photos,
+    segments: current.segments,
+    durationMs: renderer?.durationMs ?? current.durationMs,
+    timelineParts: current.timelineParts,
+    travelPacing: current.travelPacing,
+  }), [photos, renderer, current.segments, current.durationMs, current.timelineParts, current.travelPacing])
+  const videoRenderer = useMemo(() => content && withPhotos(content.renderer, schedule, content), [content, schedule])
+  useEffect(() => {
+    if (content) {
+      void loadCaptionFonts(schedule, content.options.fonts.text)
+    }
+  }, [content, schedule])
 
   // A renderer may hold a WebGL map (pooled per route, so a quick rebuild reuses it).
   useEffect(() => () => {
@@ -223,7 +249,11 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
   return {
     data,
     template,
+    /** In content time (no photos): what camera views are edited with. */
     renderer,
+    /** In video time, photos included: what is played and exported. */
+    videoRenderer,
+    schedule,
     idleRenderer,
     /** Part of the chosen basemap could not be loaded. */
     baseMapFailed: failure,

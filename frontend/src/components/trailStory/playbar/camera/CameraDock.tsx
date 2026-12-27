@@ -96,6 +96,7 @@ export function CameraDock({ className, editor, expanded, tabHidden, onToggleExp
         )}
         <Playbar
           {...playbar}
+          schedule={editor.schedule}
           docked={expanded}
         />
       </div>

@@ -19,6 +19,7 @@ import { useTrailStoryRenderer } from '@/hooks/trailStory/useTrailStoryRenderer'
 import { useTrailStoryRouteLoader } from '@/hooks/trailStory/useTrailStoryRouteLoader'
 import { FRAME_SIZES } from '@/lib/shareVideo/videoSize'
 import { IDLE_FRAME_SIZE } from '@/lib/trailStory/idleStageRenderer'
+import { getPhotoStopSeconds } from '@/lib/trailStory/photos'
 import type { StageLayout } from '@/lib/trailStory/stageLayout'
 import type { TrailStoryStep } from '@/store/trailStory/trailStorySlice'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
@@ -55,6 +56,8 @@ export function TrailStoryApp() {
   const activeStep = useTrailStoryStore.use.activeStep()
   const infoOpen = useTrailStoryStore.use.infoOpen()
   const durationMs = useTrailStoryStore.use.durationMs()
+  // The length of the video itself: the route plus the stops for the photos.
+  const videoDurationMs = durationMs + (getPhotoStopSeconds(useTrailStoryStore.use.photos()) * 1000)
   const aspect = useTrailStoryStore.use.aspect()
   const quality = useTrailStoryStore.use.quality()
   const fps = useTrailStoryStore.use.fps()
@@ -78,7 +81,7 @@ export function TrailStoryApp() {
   const showSegmentNames = useTrailStoryStore.use.showSegmentNames()
   // A blank name is not drawn in the video; the panel and the playbar keep the names.
   const videoNames = showSegmentNames ? segmentNames : segmentNames.map(() => '')
-  const { data, template, renderer, idleRenderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage, videoNames)
+  const { data, template, renderer, videoRenderer, schedule, idleRenderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage, videoNames)
   const capability = useTrailStoryCapability({
     aspect,
     quality,
@@ -86,7 +89,7 @@ export function TrailStoryApp() {
   })
   const video = useTrailStoryExport({
     template,
-    renderer,
+    renderer: videoRenderer,
     activityName: segments[0]?.route.name ?? '',
   })
   const making = video.state.status === 'making'
@@ -97,7 +100,7 @@ export function TrailStoryApp() {
   const size = template?.size ?? FRAME_SIZES[aspect]
   const player = useTrailStoryPlayer({
     canvas,
-    renderer: data ? renderer : idleRenderer,
+    renderer: data ? videoRenderer : idleRenderer,
     size: data ? template?.size ?? null : IDLE_FRAME_SIZE,
     layout,
     resetKey: data,
@@ -119,6 +122,7 @@ export function TrailStoryApp() {
 
   const cameraViews = useCameraViewEditor({
     renderer: data ? renderer : null,
+    schedule,
     player,
     durationMs,
     timelineParts,
@@ -341,7 +345,7 @@ export function TrailStoryApp() {
             supports={capability.supports}
             hasRoute={hasRoute}
             ready={!!renderer && !isPending && !loader.loading}
-            durationMs={durationMs}
+            durationMs={videoDurationMs}
             aspect={aspect}
             quality={quality}
             fps={fps}

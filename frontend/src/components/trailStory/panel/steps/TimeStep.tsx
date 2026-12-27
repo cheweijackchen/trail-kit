@@ -4,6 +4,7 @@ import { Button, Slider } from '@mantine/core'
 import { useTranslations } from 'next-intl'
 import { FLYOVER_DURATION_SECONDS, FLYOVER_PART_RANGES } from '@/lib/shareVideo/flyover/constants'
 import type { FlyoverPartId } from '@/lib/shareVideo/types'
+import { getPhotoStopSeconds } from '@/lib/trailStory/photos'
 import { getTrailMinimumDurationMs, getTrailTimeline, hasPickedLength } from '@/lib/trailStory/segments'
 import { DEFAULT_TIMELINE_PARTS, resolvePartSeconds } from '@/lib/trailStory/settings'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
@@ -22,6 +23,7 @@ export function TimeStep() {
   const timelineParts = useTrailStoryStore.use.timelineParts()
   const trailSegments = useTrailStoryStore.use.segments()
   const { updateSettings } = useTrailStoryActions()
+  const photoSeconds = getPhotoStopSeconds(useTrailStoryStore.use.photos())
   const totalPicked = hasPickedLength(trailSegments)
   const seconds = (ms: number) => t('seconds', { value: Math.round(ms / 100) / 10 })
 
@@ -80,6 +82,14 @@ export function TimeStep() {
           onChange={value => updateSettings({ durationMs: value * 1000 })}
         />
         <div className="text-xs leading-relaxed text-(--ts-muted)">{t(totalPicked ? 'time.totalPicked' : 'time.totalHint')}</div>
+        {photoSeconds > 0 && (
+          <div className="text-xs leading-relaxed text-(--ts-muted)">
+            {t('time.photoStops', {
+              photos: photoSeconds,
+              total: Math.round((durationMs / 100) + (photoSeconds * 10)) / 10,
+            })}
+          </div>
+        )}
       </Field>
 
       <Field label={t('time.sections')}>

@@ -7,6 +7,23 @@ import { FLYOVER_SEGMENT_MIN_SECONDS } from '@/lib/shareVideo/flyover/constants'
 import { limitStatKeys } from '@/lib/shareVideo/statSelection'
 import { repaceSegmentViews } from '@/lib/trailStory/cameraTimeline'
 import {
+  clampPhotoSeconds,
+  DEFAULT_PHOTO_CROP,
+  exceedsStopLimit,
+  isSamePlace,
+  movePhotoInPlace,
+  PHOTO_SECONDS,
+  type PhotoImage,
+  type PhotoPatch,
+  type PhotoPosition,
+  type PhotoResult,
+  sanitizeCaption,
+  sanitizeCrop,
+  snapPhotoPosition,
+  type TrailPhoto,
+  unplaceMissing,
+} from '@/lib/trailStory/photos'
+import {
   addSegments,
   getMaxTravelSeconds,
   getNextBaseDurationMs,
@@ -31,6 +48,10 @@ export const TRAIL_STORY_STEPS = ['route', 'time', 'style', 'map', 'camera', 'me
 export type TrailStoryStep = typeof TRAIL_STORY_STEPS[number]
 
 export interface TrailStorySlice extends TrailStorySettings {
+  /** Change them only through the actions. Photos of one place play in the order they have here. */
+  photos: readonly TrailPhoto[];
+  /** Display time of a new photo, and what "apply to all" gives. */
+  photoSeconds: number;
   /** The routes of the video in playing order; change them only through the actions. */
   segments: readonly TrailSegment[];
   /** Their total; a new object only when their content or order changes (the map is told apart by it). */
@@ -77,6 +98,18 @@ export interface TrailStorySlice extends TrailStorySettings {
     /** Unfolds the timeline and points it out. */
     flashCameraTimeline: () => void;
     endCameraTimelineFlash: () => void;
+    /** Adds them unplaced, with the default display time; returns their ids. */
+    addPhotos: (files: readonly { name: string; image: PhotoImage; }[]) => string[];
+    removePhoto: (id: string) => void;
+    /** Refused ('stop-limit') when a longer time would take the stops past their limit. */
+    updatePhoto: (id: string, patch: PhotoPatch) => PhotoResult;
+    /** null takes it off the route. A place close to other photos joins them, after them. */
+    placePhoto: (id: string, position: PhotoPosition | null) => PhotoResult;
+    /** Order among the photos of its place. */
+    movePhoto: (id: string, toIndex: number) => void;
+    setPhotoSeconds: (seconds: number) => void;
+    /** Gives every photo the default display time, or none of them when that is over the limit. */
+    applyPhotoSecondsToAll: () => PhotoResult;
   };
 }
 
@@ -84,6 +117,8 @@ type TrailStoryData = Omit<TrailStorySlice, 'actions'>
 
 const INITIAL_STATE: TrailStoryData = {
   ...DEFAULT_TRAIL_STORY_SETTINGS,
+  photos: [],
+  photoSeconds: PHOTO_SECONDS.default,
   segments: [],
   data: null,
   manualOrder: false,
@@ -110,6 +145,17 @@ function sanitize(patch: Partial<TrailStorySettings>): Partial<TrailStorySetting
 }
 
 let segmentCount = 0
+let photoCount = 0
+
+const DONE: PhotoResult = { ok: true }
+const OVER_LIMIT: PhotoResult = {
+  ok: false,
+  reason: 'stop-limit',
+}
+const NOT_FOUND: PhotoResult = {
+  ok: false,
+  reason: 'not-found',
+}
 
 function toSegment({ route, trackName }: LoadedSegment): TrailSegment {
   segmentCount += 1
@@ -175,12 +221,17 @@ function keptViews(state: TrailStorySlice, segments: readonly TrailSegment[]): P
 
 /** Everything that follows from a new list of segments. */
 function withSegments(state: TrailStorySlice, segments: readonly TrailSegment[]): Partial<TrailStoryData> {
+  const photos = unplaceMissing(state.photos, segments)
   if (segments.length === 0) {
-    return REMOVED
+    return {
+      ...REMOVED,
+      photos,
+    }
   }
   const data = mergeSegmentData(segments)
   const first = state.segments.length === 0
   return {
+    photos,
     segments,
     data,
     ...keptViews(state, segments),
@@ -275,7 +326,10 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
         color: null,
       })),
     })),
-    removeRoute: () => set(REMOVED),
+    removeRoute: () => set(state => ({
+      ...REMOVED,
+      photos: unplaceMissing(state.photos, []),
+    })),
     setActiveStep: activeStep => set({ activeStep }),
     toggleStep: step => set(state => ({ activeStep: state.activeStep === step ? null : step })),
     setInfoOpen: infoOpen => set({ infoOpen }),
@@ -319,9 +373,97 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
       cameraTimelineFlash: state.cameraTimelineFlash + 1,
     })),
     endCameraTimelineFlash: () => set({ cameraTimelineFlash: 0 }),
-    reset: () => set(state => ({
-      ...INITIAL_STATE,
-      generation: state.generation + 1,
-    })),
+    reset: () => {
+      get().photos.forEach(photo => photo.image.release())
+      set(state => ({
+        ...INITIAL_STATE,
+        generation: state.generation + 1,
+      }))
+    },
+    addPhotos: (files) => {
+      const added = files.map(({ name, image }): TrailPhoto => {
+        photoCount += 1
+        return {
+          id: `photo-${photoCount}`,
+          name,
+          image,
+          seconds: get().photoSeconds,
+          caption: '',
+          crop: DEFAULT_PHOTO_CROP,
+          position: null,
+        }
+      })
+      set(state => ({ photos: [...state.photos, ...added] }))
+      return added.map(photo => photo.id)
+    },
+    removePhoto: (id) => {
+      const removed = get().photos.find(photo => photo.id === id)
+      if (removed) {
+        set(state => ({ photos: state.photos.filter(photo => photo.id !== id) }))
+        removed.image.release()
+      }
+    },
+    updatePhoto: (id, patch) => {
+      const { photos } = get()
+      const current = photos.find(photo => photo.id === id)
+      if (!current) {
+        return NOT_FOUND
+      }
+      const next: TrailPhoto = {
+        ...current,
+        ...(patch.seconds !== undefined && { seconds: clampPhotoSeconds(patch.seconds) }),
+        ...(patch.caption !== undefined && { caption: sanitizeCaption(patch.caption) }),
+        ...(patch.crop && {
+          crop: sanitizeCrop({
+            ...current.crop,
+            ...patch.crop,
+          }),
+        }),
+      }
+      const updated = photos.map(photo => (photo.id === id ? next : photo))
+      if (next.seconds > current.seconds && exceedsStopLimit(updated)) {
+        return OVER_LIMIT
+      }
+      set({ photos: updated })
+      return DONE
+    },
+    placePhoto: (id, position) => {
+      const { photos, segments } = get()
+      const current = photos.find(photo => photo.id === id)
+      if (!current) {
+        return NOT_FOUND
+      }
+      const place = position && snapPhotoPosition(photos, segments, position, id)
+      if (position && !place) {
+        return NOT_FOUND
+      }
+      if (place && current.position && isSamePlace(place, current.position)) {
+        return DONE
+      }
+      // To the end of the list: it plays after what is already there.
+      const placed = [...photos.filter(photo => photo.id !== id), {
+        ...current,
+        position: place,
+      }]
+      if (place && !current.position && exceedsStopLimit(placed)) {
+        return OVER_LIMIT
+      }
+      set({ photos: placed })
+      return DONE
+    },
+    movePhoto: (id, toIndex) => set(state => ({ photos: movePhotoInPlace(state.photos, id, toIndex) })),
+    setPhotoSeconds: seconds => set({ photoSeconds: clampPhotoSeconds(seconds) }),
+    applyPhotoSecondsToAll: () => {
+      const { photos, photoSeconds } = get()
+      const updated = photos.map(photo => ({
+        ...photo,
+        seconds: photoSeconds,
+      }))
+      if (exceedsStopLimit(updated)) {
+        return OVER_LIMIT
+      }
+      set({ photos: updated })
+      return DONE
+    },
   },
 })

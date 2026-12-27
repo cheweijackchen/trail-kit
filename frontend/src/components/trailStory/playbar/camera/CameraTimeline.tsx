@@ -5,6 +5,7 @@ import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef } from 'react'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
+import { toVideoMs } from '@/lib/trailStory/photoTimeline'
 import type { TrailElevationProfile } from '@/lib/trailStory/playbar'
 import { timelineTicks, timelineWidth } from '@/lib/trailStory/timelineScale'
 import classes from './CameraTimeline.module.scss'
@@ -30,7 +31,9 @@ interface Props {
 
 export function CameraTimeline({ editor, routes, compact, isPlaying, profiles, subscribeTime, onSeek }: Props) {
   const t = useTranslations('trail-story.cameraViews')
-  const { totalMs, placed, focusRequestRef } = editor
+  const { placed, focusRequestRef, schedule } = editor
+  // The timeline is drawn in video time; views are kept in content time.
+  const totalMs = schedule.durationMs
   const rootRef = useRef<HTMLDivElement>(null)
   // A button that did something is often gone afterwards; the focus goes where the keyboard can carry on.
   useEffect(() => {
@@ -51,6 +54,7 @@ export function CameraTimeline({ editor, routes, compact, isPlaying, profiles, s
   const viewWidth = Math.max(0, scrollerWidth - (PAD_PX * 2))
   const contentWidth = timelineWidth(viewWidth, totalMs, compact)
   const xAt = (ms: number) => (ms / totalMs) * contentWidth
+  const shownMs = (contentMs: number) => toVideoMs(schedule, contentMs)
 
   const gestures = useTimelineGestures({
     editor,
@@ -135,9 +139,9 @@ export function CameraTimeline({ editor, routes, compact, isPlaying, profiles, s
               <span
                 aria-hidden
                 className={clsx('pointer-events-none absolute top-0 z-40 -translate-x-1/2 rounded px-1.5 py-0.5 font-mono text-xs font-medium whitespace-nowrap', classes.bubble)}
-                style={{ left: Math.min(contentWidth - 70, Math.max(70, xAt((dragged.startMs + dragged.endMs) / 2))) }}
+                style={{ left: Math.min(contentWidth - 70, Math.max(70, xAt((shownMs(dragged.startMs) + shownMs(dragged.endMs)) / 2))) }}
               >
-                {`${(dragged.startMs / 1000).toFixed(1)}–${(dragged.endMs / 1000).toFixed(1)} ・ ${t('seconds', { value: ((dragged.endMs - dragged.startMs) / 1000).toFixed(1) })}`}
+                {`${(shownMs(dragged.startMs) / 1000).toFixed(1)}–${(shownMs(dragged.endMs) / 1000).toFixed(1)} ・ ${t('seconds', { value: ((dragged.endMs - dragged.startMs) / 1000).toFixed(1) })}`}
               </span>
             )}
           </div>
