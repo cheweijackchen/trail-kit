@@ -4,7 +4,7 @@ import { ActionIcon, NumberInput } from '@mantine/core'
 import { IconMinus, IconPlus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
-import { clampPhotoSeconds, PHOTO_SECONDS } from '@/lib/trailStory/photos'
+import { PHOTO_SECONDS } from '@/lib/trailStory/photos'
 
 /** In the text color: only a button at its limit looks faded. */
 const BUTTON_CLASS = 'h-8.5! w-8.5! max-lg:h-10! max-lg:w-10! text-(--mantine-color-text)! disabled:bg-transparent! disabled:opacity-35'
@@ -13,20 +13,28 @@ interface Props {
   /** Name of the input. */
   label: string;
   value: number;
+  /** Absent = the display time of a photo. */
+  range?: { min: number; max: number; step: number; };
   /** False when the time is refused. */
   onChange: (seconds: number) => unknown;
 }
 
 /** A display time with − / + around a field that can be typed into. */
-export function SecondsStepper({ label, value, onChange }: Props) {
+export function SecondsStepper({ label, value, range = PHOTO_SECONDS, onChange }: Props) {
   const t = useTranslations('trail-story.media')
   /** What is being typed; null shows the stored value. */
   const [draft, setDraft] = useState<number | string | null>(null)
 
+  const { min, max, step } = range
+
+  function clamp(seconds: number) {
+    return Math.min(max, Math.max(min, Math.round(seconds / step) * step))
+  }
+
   function handleType(next: number | string) {
     setDraft(next)
     // "2." stays a string, and "1" on the way to "10" is a value of its own.
-    if (typeof next === 'number' && next >= PHOTO_SECONDS.min && next <= PHOTO_SECONDS.max) {
+    if (typeof next === 'number' && next >= min && next <= max) {
       onChange(next)
     }
   }
@@ -34,14 +42,14 @@ export function SecondsStepper({ label, value, onChange }: Props) {
   function handleBlur() {
     const typed = draft === null || draft === '' ? NaN : Number(draft)
     if (Number.isFinite(typed)) {
-      onChange(clampPhotoSeconds(typed))
+      onChange(clamp(typed))
     }
     setDraft(null)
   }
 
   function handleStep(delta: number) {
     setDraft(null)
-    onChange(clampPhotoSeconds(value + delta))
+    onChange(clamp(value + delta))
   }
 
   return (
@@ -51,8 +59,8 @@ export function SecondsStepper({ label, value, onChange }: Props) {
         color="gray"
         className={BUTTON_CLASS}
         aria-label={t('secondsDown')}
-        disabled={value <= PHOTO_SECONDS.min}
-        onClick={() => handleStep(-PHOTO_SECONDS.step)}
+        disabled={value <= min}
+        onClick={() => handleStep(-step)}
       >
         <IconMinus
           aria-hidden
@@ -66,9 +74,9 @@ export function SecondsStepper({ label, value, onChange }: Props) {
         inputMode="decimal"
         allowNegative={false}
         decimalScale={1}
-        step={PHOTO_SECONDS.step}
-        min={PHOTO_SECONDS.min}
-        max={PHOTO_SECONDS.max}
+        step={step}
+        min={min}
+        max={max}
         clampBehavior="none"
         value={draft ?? value}
         classNames={{
@@ -89,8 +97,8 @@ export function SecondsStepper({ label, value, onChange }: Props) {
         color="gray"
         className={BUTTON_CLASS}
         aria-label={t('secondsUp')}
-        disabled={value >= PHOTO_SECONDS.max}
-        onClick={() => handleStep(PHOTO_SECONDS.step)}
+        disabled={value >= max}
+        onClick={() => handleStep(step)}
       >
         <IconPlus
           aria-hidden

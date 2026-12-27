@@ -22,6 +22,7 @@ import { useTrailStoryRenderer } from '@/hooks/trailStory/useTrailStoryRenderer'
 import { useTrailStoryRouteLoader } from '@/hooks/trailStory/useTrailStoryRouteLoader'
 import { FRAME_SIZES } from '@/lib/shareVideo/videoSize'
 import { IDLE_FRAME_SIZE } from '@/lib/trailStory/idleStageRenderer'
+import { NOTE_DRAFT_ID } from '@/lib/trailStory/notes'
 import { splitDroppedFiles } from '@/lib/trailStory/photoFiles'
 import type { StageLayout } from '@/lib/trailStory/stageLayout'
 import type { TrailStoryStep } from '@/store/trailStory/trailStorySlice'
@@ -84,7 +85,20 @@ export function TrailStoryApp() {
   const showSegmentNames = useTrailStoryStore.use.showSegmentNames()
   // A blank name is not drawn in the video; the panel and the playbar keep the names.
   const videoNames = showSegmentNames ? segmentNames : segmentNames.map(() => '')
-  const { data, template, renderer, videoRenderer, previewRenderer, schedule, idleRenderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage, videoNames)
+  const noteDraft = useTrailStoryStore.use.noteDraft()
+  const mediaKind = useTrailStoryStore.use.mediaKind()
+  /** Playing, making or picking on the map: the note being written stays out of sight. */
+  const [draftHeld, setDraftHeld] = useState(false)
+  // It shows on the notes tab, and with the panel closed to look at the map.
+  const draftShown = !draftHeld && mediaKind === 'notes' && (activeStep === 'media' || activeStep === null)
+  const untitled = t('media.notes.untitled')
+  const previewDraft = useMemo(() => (draftShown && noteDraft
+    ? {
+      ...noteDraft,
+      title: noteDraft.title.trim() ? noteDraft.title : untitled,
+    }
+    : null), [draftShown, noteDraft, untitled])
+  const { data, template, renderer, videoRenderer, previewRenderer, schedule, idleRenderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage, videoNames, previewDraft)
   // The length of the video itself: the route plus what the photos and notes add.
   const videoDurationMs = durationMs + (schedule ? schedule.durationMs - schedule.contentDurationMs : 0)
   const capability = useTrailStoryCapability({
@@ -155,13 +169,31 @@ export function TrailStoryApp() {
     },
   })
 
+  const holdDraft = player.isPlaying || making || media.pickingId !== null
+  if (draftHeld !== holdDraft) {
+    setDraftHeld(holdDraft)
+  }
+
   const pickingPhoto = useTrailStoryStore.use.photos().find(photo => photo.id === media.pickingId)
+  const notes = useTrailStoryStore.use.notes()
+  const pickingNote = media.pickingId === NOTE_DRAFT_ID ? noteDraft : notes.find(note => note.id === media.pickingId)
   usePinClicks({
     canvas,
     renderer: data ? previewRenderer : null,
-    enabled: !making && !pickingPhoto,
-    onPick: media.open,
+    enabled: !making && media.pickingId === null,
+    onPick: handlePickPin,
   })
+
+  /** A photo marker goes to its photo; a note's marker or badge also opens its card. */
+  function handlePickPin(id: string) {
+    if (useTrailStoryStore.getState().photos.some(photo => photo.id === id)) {
+      media.open(id)
+      return
+    }
+    media.openNote(id)
+    setInfoOpen(false)
+    setActiveStep('media')
+  }
 
   // Narrow screens start with the panel closed, so it does not cover the upload guide.
   useEffect(() => {
@@ -435,6 +467,7 @@ export function TrailStoryApp() {
       <PhotoUndoToast
         locked={making}
         focusRequest={media.undoFocus}
+        noteFocusRequest={media.noteUndoFocus}
         onRestored={media.focusCard}
       />
       <LeaveConfirmModal
@@ -521,7 +554,7 @@ export function TrailStoryApp() {
               onMoveView={cameraViews.selected ? cameraViews.orbit : player.moveView}
               onExitView={player.exitView}
             />
-            {pickingPhoto && (
+            {(pickingPhoto || pickingNote) && (
               <PhotoPickLayer
                 // Over the playbar, its tab and the source line, and over an open sheet. Narrow screens have the line
                 // of the video frame higher up.
@@ -530,6 +563,7 @@ export function TrailStoryApp() {
                 canvas={canvas}
                 projectStage={videoRenderer?.projectStage}
                 photo={pickingPhoto}
+                note={pickingNote ?? undefined}
                 onPick={media.pickAt}
                 onCancel={media.cancelPick}
               />

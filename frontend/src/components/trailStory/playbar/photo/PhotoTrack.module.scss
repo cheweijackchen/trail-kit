@@ -117,6 +117,7 @@
   color: #{white(80%)};
 }
 
-.warning {
-  color: var(--mantine-color-orange-3);
+.refusal {
+  color: var(--mantine-color-black);
+  background: var(--mantine-color-orange-3);
 }

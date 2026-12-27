@@ -6,6 +6,9 @@ import { PHOTO_POP_MS } from '@/lib/trailStory/photoDraw'
 import type { TrailPhoto } from '@/lib/trailStory/photos'
 import { getPhotoStartMs, type PhotoSchedule, toVideoMoment, toVideoMs } from '@/lib/trailStory/photoTimeline'
 
+/** Of a card, past its fade at either end. */
+const CARD_INSET_MS = 300
+
 interface Player {
   getTime: () => number;
   seek: (tMs: number) => void;
@@ -26,6 +29,26 @@ export function remapVideoMs(from: PhotoSchedule, to: PhotoSchedule, tMs: number
 }
 
 /**
+ * Where to go for a photo or a note; null while the schedule does not have it. For a note `contentMs` is when the point
+ * gets to its place: the video goes there, or as near to it as its card is up.
+ */
+function getJumpMs(schedule: PhotoSchedule, { id, contentMs }: { id: string; contentMs?: number; }): number | null {
+  const photoStartMs = getPhotoStartMs(schedule, id)
+  if (photoStartMs !== null) {
+    // Past the pop, where the card is at its full size.
+    return photoStartMs + PHOTO_POP_MS
+  }
+  if (contentMs === undefined) {
+    return null
+  }
+  const arrivalMs = toVideoMs(schedule, contentMs)
+  const card = schedule.cards?.find(item => item.note.id === id)
+  return card
+    ? Math.min(card.startMs + card.durationMs - CARD_INSET_MS, Math.max(card.startMs + CARD_INSET_MS, arrivalMs))
+    : arrivalMs
+}
+
+/**
  * Keeps the playhead at the same place of the route when the photos or notes change the length of the video, and jumps to a
  * photo once it is in the schedule. Call it after the player hook: it seeks in the player's new video.
  */
@@ -37,7 +60,7 @@ export function usePhotoPlayhead(
   noteSettings?: NoteSettings,
 ) {
   /** A new object for every request, so the same photo can be gone to again. */
-  const [jump, setJump] = useState<{ id: string; } | null>(null)
+  const [jump, setJump] = useState<{ id: string; contentMs?: number; } | null>(null)
   const doneRef = useRef<typeof jump>(null)
   const previousRef = useRef({
     schedule,
@@ -73,11 +96,10 @@ export function usePhotoPlayhead(
   useEffect(() => {
     const kept = keptRef.current
     keptRef.current = null
-    const startMs = jump && jump !== doneRef.current && schedule ? getPhotoStartMs(schedule, jump.id) : null
-    if (startMs !== null) {
+    const jumpMs = jump && jump !== doneRef.current && schedule ? getJumpMs(schedule, jump) : null
+    if (jumpMs !== null) {
       player.pause()
-      // Past the pop, where the card is at its full size.
-      player.seek(startMs + PHOTO_POP_MS)
+      player.seek(jumpMs)
       doneRef.current = jump
     } else if (kept && schedule && player.getTime() === Math.min(kept.from, schedule.durationMs)) {
       // Unless someone else has moved the playhead meanwhile, as the photo track does after a drag.
@@ -85,5 +107,8 @@ export function usePhotoPlayhead(
     }
   }, [schedule, jump, player])
 
-  return useCallback((id: string) => setJump({ id }), [])
+  return useCallback((id: string, contentMs?: number) => setJump({
+    id,
+    contentMs,
+  }), [])
 }

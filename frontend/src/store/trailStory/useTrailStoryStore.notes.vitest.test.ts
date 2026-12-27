@@ -80,7 +80,7 @@ describe('trail story notes', () => {
     beforeEach(() => fill(115))
 
     it('refuses to add or place a slowing note or a photo that does not fit', () => {
-      // 10 s at the medium slowdown reserves 7 s.
+      // 10 s at the medium slowdown reserves 9.5 s.
       expect(actions().addNote(draft({ seconds: 10 }))).toEqual(OVER)
       expect(get().notes).toEqual([])
 
@@ -89,7 +89,7 @@ describe('trail story notes', () => {
         pacing: 'pass',
       })
       expect(note(passing)).toBeDefined()
-      const slow = addNote({ seconds: 6 })
+      const slow = addNote({ seconds: 5 })
       const id = addPhoto()
       expect(actions().placePhoto(id, at(0.2))).toEqual(OVER)
       expect(photo(id).position).toBeNull()
@@ -101,18 +101,20 @@ describe('trail story notes', () => {
     })
 
     it('keeps the setting when a longer time, slowing or a stronger slowdown does not fit', () => {
-      const slow = addNote({ seconds: 6 })
+      // 5.5 s reserves 4.95 s slowing lightly and 5.39 s all but standing still, with 5 s left.
+      actions().updateNoteSettings({ slowdown: 'light' })
+      const slow = addNote({ seconds: 5.5 })
       const passing = addNote({
-        seconds: 6,
+        seconds: 5.5,
         pacing: 'pass',
       })
 
       expect(actions().updateNote(slow, { seconds: 8 })).toEqual(OVER)
       expect(actions().updateNote(passing, { pacing: 'slow' })).toEqual(OVER)
       expect(actions().updateNoteSettings({ slowdown: 'strong' })).toEqual(OVER)
-      expect(note(slow).seconds).toBe(6)
+      expect(note(slow).seconds).toBe(5.5)
       expect(note(passing).pacing).toBe('pass')
-      expect(get().noteSettings.slowdown).toBe('medium')
+      expect(get().noteSettings.slowdown).toBe('light')
       expect(actions().updatePhoto(get().photos[11].id, { seconds: 10 })).toEqual(OVER)
 
       expect(actions().updateNoteSettings({ slowdown: 'light' })).toEqual({ ok: true })
@@ -120,9 +122,9 @@ describe('trail story notes', () => {
     })
 
     it('brings a deleted note or photo back unplaced when it no longer fits', () => {
-      const first = addNote({ seconds: 6 })
+      const first = addNote({ seconds: 5 })
       actions().removeNote(first)
-      addNote({ seconds: 6 })
+      addNote({ seconds: 5 })
 
       expect(actions().restoreNote()).toEqual(OVER)
       expect(note(first).position).toBeNull()
@@ -136,7 +138,7 @@ describe('trail story notes', () => {
     })
 
     it('refuses the display time for all photos with the notes counted', () => {
-      addNote({ seconds: 6 })
+      addNote({ seconds: 5 })
       actions().setPhotoSeconds(10)
 
       expect(actions().applyPhotoSecondsToAll()).toEqual(OVER)

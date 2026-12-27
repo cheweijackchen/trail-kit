@@ -727,7 +727,8 @@
       "routeCount": "{count} 條路線{locked, plural, =0 {} other {，# 條鎖住}}",
       "transitions": "路線間轉場",
       "lockRoute": "鎖住 {name} 的秒數",
-      "routeLength": "{name}秒數"
+      "routeLength": "{name}秒數",
+      "extraStops": "照片停留與標註減速共 {extra} 秒，影片實際長度 {total} 秒。"
     },
     "style": {
       "template": "模板",
@@ -852,14 +853,12 @@
       "cameraTrack": "鏡頭",
       "strip": "照片 {count} 張",
       "cameraStrip": "鏡頭視角 {count} 個（僅供對照）",
-      "empty": "照片決定位置後會出現在這裡",
-      "hint": "拖曳照片換位置，拉右端改秒數",
-      "hintTouch": "點選照片後可拖曳、改秒數",
       "block": "{name}，{place}，顯示 {seconds} 秒",
       "handle": "{name} 的顯示秒數",
       "seconds": "{value} 秒",
       "km": "{value} 公里",
-      "overLimit": "照片停留合計最多 120 秒，沒有加長"
+      "overLimit": "照片停留合計最多 120 秒，沒有加長",
+      "overLimitWithNotes": "照片停留與標註減速合計最多 120 秒，沒有加長"
     },
     "cameraViews": {
       "tab": "鏡頭視角",
@@ -903,8 +902,7 @@
       },
       "soon": {
         "title": "即將推出",
-        "videos": "之後可以把影片放到路線上。",
-        "notes": "之後可以在路線上加入文字標註。"
+        "videos": "之後可以把影片放到路線上。"
       },
       "upload": "上傳照片",
       "uploadHint": "JPG / PNG，可多選，最多 {max} 張，拖放或點擊選擇",
@@ -943,7 +941,7 @@
       "coordinateHint": "可直接貼上座標，會放在最近的路線點。",
       "choose": "路線經過這裡不只一次，要放在哪一次？",
       "errors": {
-        "stopLimit": "照片停留合計最多 120 秒，請先縮短秒數或移除部分照片。",
+        "stopLimit": "照片停留與標註減速合計最多 120 秒，請先縮短秒數或移除部分照片、標註。",
         "badCoordinate": "請輸入「緯度, 經度」，例如 24.47550, 121.21350",
         "tooFar": "離路線約 {km} 公里，請確認經緯度"
       },
@@ -951,7 +949,8 @@
         "prompt": "點一下路線，放置照片",
         "cancel": "取消放置",
         "tooFar": "離路線太遠，請點靠近路線的地方",
-        "notReady": "地圖還在載入，請稍後再試"
+        "notReady": "地圖還在載入，請稍後再試",
+        "notePrompt": "點一下路線，放置標註"
       },
       "caption": "文字註記",
       "captionPlaceholder": "選填，會顯示在照片上",
@@ -961,7 +960,7 @@
       "undo": {
         "deleted": "已刪除 {name}",
         "action": "復原",
-        "unplaced": "照片已復原，但停留合計會超過 120 秒，改為未放置。"
+        "unplaced": "照片已復原，但停留與減速合計會超過 120 秒，改為未放置。"
       },
       "crop": {
         "title": "裁切照片",
@@ -995,7 +994,80 @@
       },
       "captionPlaceholderBelow": "選填，會顯示在畫框下方",
       "uploadFull": "已達 {max} 張上限，刪除照片後才能再加入。",
-      "skipped": "照片最多 {max} 張，有 {count} 張沒有加入。"
+      "skipped": "照片最多 {max} 張，有 {count} 張沒有加入。",
+      "notes": {
+        "add": "新增標註",
+        "cancel": "取消",
+        "empty": "還沒有標註。按「新增標註」，在路線上加一段文字。",
+        "full": "已達 {max} 個上限，刪除標註後才能再新增。",
+        "display": "顯示位置",
+        "displays": {
+          "screen": "畫面上方",
+          "place": "地點旁邊"
+        },
+        "subtitle": "小標題",
+        "subtitleHint": "例如：第 2 天",
+        "title": "標題",
+        "titleHint": "例如：嘉明湖",
+        "description": "說明",
+        "descriptionHint": "想在這裡說的話",
+        "optional": "選填",
+        "position": "路線位置",
+        "needRoute": "要先上傳路線，才能放置標註。",
+        "pacing": "節奏",
+        "pacings": {
+          "slow": "減速通過",
+          "pass": "原速通過"
+        },
+        "summaries": {
+          "slow": "減速通過 {seconds} 秒",
+          "pass": "原速通過 {seconds} 秒"
+        },
+        "seconds": "顯示時間",
+        "icon": "符號",
+        "noIcon": "無符號",
+        "noIconShort": "無",
+        "moreIcons": "搜尋更多圖示",
+        "iconSearch": "搜尋圖示",
+        "iconSearchHint": "中文或英文，例如 水、camp",
+        "iconNotFound": "找不到「{query}」的圖示，試試別的詞，例如：山、水、camp。",
+        "color": "顏色",
+        "colors": {
+          "mint": "薄荷",
+          "sky": "天空",
+          "lavender": "薰衣草",
+          "rose": "玫瑰",
+          "peach": "蜜桃",
+          "cream": "奶油",
+          "oat": "燕麥",
+          "custom": "自訂顏色"
+        },
+        "missing": "還缺：{fields}",
+        "listSeparator": "、",
+        "untitled": "標題",
+        "unplacedNote": "{count} 個，不會播放",
+        "sequence": "{count} 個依序顯示",
+        "crowded": "這裡的標註太密集，文字不會顯示。",
+        "restoredUnplaced": "標註已復原，但停留與減速合計會超過 120 秒，改為未放置。",
+        "settings": "整體設定",
+        "slowdown": "減速程度",
+        "slowdowns": {
+          "light": "慢 {percent}%",
+          "medium": "很慢 {percent}%",
+          "strong": "幾乎停住 {percent}%"
+        },
+        "textSizes": {
+          "1": "標準",
+          "2": "大",
+          "3": "很大",
+          "4": "特大",
+          "5": "超大"
+        },
+        "slowdownRefused": "這個減速程度會超過 120 秒上限，維持原設定。",
+        "lead": "文字提前顯示",
+        "markerSizeLevel": "標記大小",
+        "textSizeLevel": "文字大小"
+      }
     },
     "export": {
       "ratio": "長寬比",

@@ -21,21 +21,17 @@ const bottom = (occupied: Rect[] = [], level = 3) => placeBottomCard({
   measure,
   withIcon: true,
 })
-const beside = (x: number, y = 1000, occupied: Rect[] = []) => placeBesideCard({
+const beside = (x: number, y = 1000) => placeBesideCard({
   size,
   content,
   level: 3,
-  occupied,
   measure,
   anchor: {
     x,
     y,
     clearance: 44,
   },
-  ...chooseBesideSide([{
-    x,
-    y,
-  }], size),
+  ...chooseBesideSide([{ x }], size),
 })
 
 describe('placeBottomCard', () => {
@@ -129,7 +125,7 @@ describe('placeTopCard', () => {
     expect(box.x + box.width).toBeLessThanOrEqual(880)
   })
 
-  it('covers what it cannot avoid, but not the source line, and keeps its text readable', () => {
+  it('keeps the picked text size over what it cannot avoid, but never covers the source line', () => {
     const box = top([{
       left: 0,
       top: 100,
@@ -137,7 +133,21 @@ describe('placeTopCard', () => {
       bottom: 1900,
     }], '很長的說明'.repeat(20))
     expect(box.y + box.height).toBeLessThan(1920 - 24)
-    expect(box.lines.at(-1)!.size).toBeCloseTo(33 * 0.7)
+    expect(box.lines.at(-1)!.size).toBeCloseTo(33 * 1.75)
+  })
+
+  it('sets the largest text at two and a half times the first size, the description under the icon', () => {
+    const of = (level: number) => placeTopCard({
+      size,
+      content,
+      level,
+      measure,
+      withIcon: true,
+    })
+    const [small, large] = [of(1), of(5)]
+    expect(large.lines.at(-1)!.size).toBeCloseTo(small.lines.at(-1)!.size * 2.5)
+    expect(small.lines.at(-1)!.x).toBeUndefined()
+    expect(large.lines.at(-1)!.x).toBeLessThan(large.textX)
   })
 
   it('leaves no room for an icon it does not have', () => {
@@ -154,36 +164,39 @@ describe('placeTopCard', () => {
 })
 
 describe('placeBesideCard', () => {
-  it('goes right of the marker, and left when it would leave the frame', () => {
-    expect(beside(200)!.x).toBeGreaterThan(200)
-    const box = beside(900)!
-    expect(box.x + box.width).toBeLessThan(900)
+  it('goes right of the marker, and left of one right of the middle', () => {
+    expect(beside(200).x).toBeGreaterThan(200 + 44)
+    const box = beside(900)
+    expect(box.x + box.width).toBeLessThan(900 - 44)
   })
 
-  it('stays under what the template has at the top of that half', () => {
-    const header = {
-      left: 0,
-      top: 0,
-      right: 1080,
-      bottom: 400,
-    }
-    expect(beside(200, 450, [header])!.y).toBeGreaterThanOrEqual(400 + 24)
+  it('follows its marker out of the frame, the same size all the way', () => {
+    const inside = beside(200, 1000)
+    const out = beside(-300, 2100)
+    expect(out.x - inside.x).toBeCloseTo(-500)
+    expect(out.y - inside.y).toBeCloseTo(1100)
+    expect([out.width, out.height]).toEqual([inside.width, inside.height])
   })
 
-  it('stays over what the template has at the bottom of that half', () => {
-    const data = {
-      left: 0,
-      top: 1500,
-      right: 1080,
-      bottom: 1800,
-    }
-    const box = beside(200, 1500, [data])!
-    expect(box.y + box.height).toBeLessThanOrEqual(1500 - 24)
-  })
-
-  it('is not there when the marker is outside the frame', () => {
-    expect(beside(-1)).toBeNull()
-    expect(beside(200, 2000)).toBeNull()
+  it('wraps the description at 16 Chinese characters and shrinks to short text', () => {
+    const of = (description: string) => placeBesideCard({
+      size,
+      content: {
+        subtitle: '',
+        title: '湖',
+        description,
+      },
+      level: 2,
+      measure,
+      anchor: {
+        x: 200,
+        y: 1000,
+        clearance: 44,
+      },
+      side: 'right',
+    })
+    expect(of('字'.repeat(40)).lines.filter(line => line.role === 'description').map(line => line.text.length)).toEqual([16, 16, 8])
+    expect(of('字').width).toBeLessThan(of('字'.repeat(40)).width / 4)
   })
 })
 

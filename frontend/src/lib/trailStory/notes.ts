@@ -27,9 +27,9 @@ export type NotePacing = typeof NOTE_PACINGS[number]
 
 /** Share of the full speed. */
 export const NOTE_SLOWDOWN_RATES = {
-  light: 0.5,
-  medium: 0.3,
-  strong: 0.15,
+  light: 0.1,
+  medium: 0.05,
+  strong: 0.02,
 } as const
 export type NoteSlowdown = keyof typeof NOTE_SLOWDOWN_RATES
 
@@ -68,7 +68,7 @@ export interface TrailNote extends Placeable {
   pacing: NotePacing;
   /** Display time of the card. */
   seconds: number;
-  /** Id of one of the picked icons; null = a dot alone. */
+  /** Id of one of the picked icons, shown in the text card and the panel; null = none. */
   icon: string | null;
   /** A CSS hex color. */
   color: string;
@@ -77,6 +77,10 @@ export interface TrailNote extends Placeable {
 export type NoteFields = Omit<TrailNote, 'id' | 'position'>
 export type NotePatch = Partial<NoteFields>
 export type NoteDraft = NotePatch & { position: PhotoPosition | null; }
+/** A note being written in the panel: every field, and its place once it has one. */
+export type NoteForm = NoteFields & { position: PhotoPosition | null; }
+/** Stands for the note being written wherever a note or photo id is taken. */
+export const NOTE_DRAFT_ID = 'note-draft'
 
 export const DEFAULT_NOTE_FIELDS: NoteFields = {
   display: 'screen',
@@ -101,7 +105,7 @@ export const DEFAULT_NOTE_SETTINGS: NoteSettings = {
   slowdown: 'medium',
   leadSeconds: NOTE_LEAD_SECONDS.default,
   markerSizeLevel: NOTE_SIZE_LEVELS.default,
-  textSizeLevel: NOTE_SIZE_LEVELS.default,
+  textSizeLevel: 2,
 }
 
 export type NoteResult =

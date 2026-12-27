@@ -27,11 +27,11 @@ const schedule = buildPhotoSchedule({
 
 describe('photo time with notes', () => {
   it('starts the photos later by what the notes before them add', () => {
-    const stopMs = createRouteClock(params).positionToContentMs(at(0.6))! + 2800
+    const stopMs = createRouteClock(params).positionToContentMs(at(0.6))! + 3800
 
     expect(getPhotoStartMs(schedule, 'p')).toBeCloseTo(stopMs)
     expect(getPhotoBlocks(schedule)[0].startMs).toBeCloseTo(stopMs)
-    expect(toContentMs(schedule, stopMs + 3000)).toBeCloseTo(stopMs - 2800)
+    expect(toContentMs(schedule, stopMs + 3000)).toBeCloseTo(stopMs - 3800)
   })
 
   it('keeps the playhead at its place of the route when a note appears', () => {
@@ -40,8 +40,8 @@ describe('photo time with notes', () => {
       photos,
     })
 
-    expect(remapVideoMs(before, schedule, 40_000)).toBeCloseTo(42_800)
-    expect(remapVideoMs(schedule, before, 42_800)).toBeCloseTo(40_000)
+    expect(remapVideoMs(before, schedule, 40_000)).toBeCloseTo(43_800)
+    expect(remapVideoMs(schedule, before, 43_800)).toBeCloseTo(40_000)
   })
 
   it('joins a dragged photo to a note it is dropped on', () => {
@@ -87,8 +87,8 @@ describe('photo time with notes', () => {
       },
     })
 
-    expect(wrapped.durationMs).toBeCloseTo(62_800)
+    expect(wrapped.durationMs).toBeCloseTo(63_800)
     wrapped.drawFrame({} as CanvasRenderingContext2D, 50_000)
-    expect(renderer.drawFrame.mock.lastCall?.[1]).toBeCloseTo(47_200)
+    expect(renderer.drawFrame.mock.lastCall?.[1]).toBeCloseTo(46_200)
   })
 })

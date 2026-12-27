@@ -17,7 +17,7 @@ export function PhotoPanel({ media, mapReady }: Props) {
   const t = useTranslations('trail-story.media')
   const uploadRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
-  const notice = media.notice?.photoId === null ? media.notice : null
+  const notice = media.notice?.itemId === null ? media.notice : null
 
   /** The card after the deleted one takes the focus, or the one before it; without any, the upload area. */
   function focusNeighbour(id: string) {

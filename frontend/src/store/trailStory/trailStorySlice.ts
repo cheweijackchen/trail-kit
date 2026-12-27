@@ -13,6 +13,7 @@ import {
   getExtraSeconds,
   NOTE_MAX_COUNT,
   type NoteDraft,
+  type NoteForm,
   type NotePatch,
   type NoteResult,
   type NoteSettings,
@@ -62,6 +63,8 @@ import {
 
 export const TRAIL_STORY_STEPS = ['route', 'time', 'style', 'map', 'camera', 'media', 'export'] as const
 export type TrailStoryStep = typeof TRAIL_STORY_STEPS[number]
+export const MEDIA_KINDS = ['photos', 'videos', 'notes'] as const
+export type MediaKind = typeof MEDIA_KINDS[number]
 
 export interface TrailStorySlice extends TrailStorySettings {
   /** Change them only through the actions. Photos of one place play in the order they have here. */
@@ -79,6 +82,10 @@ export interface TrailStorySlice extends TrailStorySettings {
   /** Change them only through the actions. Notes of one place play in the order they have here. */
   notes: readonly TrailNote[];
   noteSettings: NoteSettings;
+  /** Null = no note is being written. */
+  noteDraft: NoteForm | null;
+  /** The tab of the media step. */
+  mediaKind: MediaKind;
   /** Deleted notes that can still be brought back, the latest last. */
   removedNotes: readonly { note: TrailNote; index: number; }[];
   /** The routes of the video in playing order; change them only through the actions. */
@@ -153,6 +160,12 @@ export interface TrailStorySlice extends TrailStorySettings {
     setCaptionPlacement: (placement: CaptionPlacement) => void;
     /** Gives every photo the default display time, or none of them when that is over the limit. */
     applyPhotoSecondsToAll: () => PhotoResult;
+    setMediaKind: (kind: MediaKind) => void;
+    /** A note with the default fields at `position`; one already being written stays. */
+    startNoteDraft: (position: PhotoPosition | null) => void;
+    /** Each field within its rules; a place close to other photos or notes joins them. */
+    updateNoteDraft: (patch: NotePatch & { position?: PhotoPosition; }) => void;
+    discardNoteDraft: () => void;
     /** Adds a placed note with a title; `id` is that of the new note. */
     addNote: (draft: NoteDraft) => NoteResult & { id?: string; };
     /** Refused whole ('stop-limit') when it would take the video past its limit. */
@@ -184,6 +197,8 @@ const INITIAL_STATE: TrailStoryData = {
   notes: [],
   noteSettings: DEFAULT_NOTE_SETTINGS,
   removedNotes: [],
+  noteDraft: null,
+  mediaKind: 'photos',
   segments: [],
   data: null,
   manualOrder: false,
@@ -308,15 +323,27 @@ function keptViews(state: TrailStorySlice, segments: readonly TrailSegment[]): P
   }
 }
 
+/** The note being written loses a place on a segment that is gone. */
+function unplaceDraft(draft: NoteForm | null, segments: readonly TrailSegment[]): NoteForm | null {
+  return draft?.position && !segments.some(segment => segment.id === draft.position!.segmentId)
+    ? {
+      ...draft,
+      position: null,
+    }
+    : draft
+}
+
 /** Everything that follows from a new list of segments. */
 function withSegments(state: TrailStorySlice, segments: readonly TrailSegment[]): Partial<TrailStoryData> {
   const photos = unplaceMissing(state.photos, segments)
   const notes = unplaceMissing(state.notes, segments)
+  const noteDraft = unplaceDraft(state.noteDraft, segments)
   if (segments.length === 0) {
     return {
       ...REMOVED,
       photos,
       notes,
+      noteDraft,
     }
   }
   const data = mergeSegmentData(segments)
@@ -324,6 +351,7 @@ function withSegments(state: TrailStorySlice, segments: readonly TrailSegment[])
   return {
     photos,
     notes,
+    noteDraft,
     segments,
     data,
     ...keptViews(state, segments),
@@ -422,6 +450,7 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
       ...REMOVED,
       photos: unplaceMissing(state.photos, []),
       notes: unplaceMissing(state.notes, []),
+      noteDraft: unplaceDraft(state.noteDraft, []),
     })),
     setActiveStep: activeStep => set({ activeStep }),
     toggleStep: step => set(state => ({ activeStep: state.activeStep === step ? null : step })),
@@ -534,6 +563,7 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
           : restored,
         removedPhotos: removedPhotos.slice(0, -1),
         selectedPhotoId: photo.id,
+        mediaKind: 'photos',
       })
       return over ? OVER_LIMIT : DONE
     },
@@ -593,7 +623,11 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
       return DONE
     },
     movePhoto: (id, toIndex) => set(state => ({ photos: movePhotoInPlace(state.photos, id, toIndex) })),
-    selectPhoto: selectedPhotoId => set({ selectedPhotoId }),
+    // A photo picked anywhere brings its tab up.
+    selectPhoto: selectedPhotoId => set({
+      selectedPhotoId,
+      ...(selectedPhotoId && { mediaKind: 'photos' }),
+    }),
     setPhotoSeconds: seconds => set({ photoSeconds: clampPhotoSeconds(seconds) }),
     setKeepPhotoPins: keep => set({ keepPhotoPins: keep }),
     setCaptionPlacement: captionPlacement => set({ captionPlacement }),
@@ -612,6 +646,33 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
       set({ photos: updated })
       return DONE
     },
+    setMediaKind: mediaKind => set({ mediaKind }),
+    startNoteDraft: (position) => {
+      const { photos, notes, segments, noteDraft } = get()
+      if (!noteDraft) {
+        set({
+          noteDraft: {
+            ...DEFAULT_NOTE_FIELDS,
+            position: position && snapPhotoPosition([...photos, ...notes], segments, position),
+          },
+        })
+      }
+    },
+    updateNoteDraft: ({ position, ...fields }) => {
+      const { photos, notes, segments, noteDraft } = get()
+      if (!noteDraft) {
+        return
+      }
+      const place = position && snapPhotoPosition([...photos, ...notes], segments, position)
+      set({
+        noteDraft: {
+          ...noteDraft,
+          ...sanitizeNotePatch(fields),
+          ...(place && { position: place }),
+        },
+      })
+    },
+    discardNoteDraft: () => set({ noteDraft: null }),
     addNote: (draft) => {
       const { photos, notes, segments, removedNotes } = get()
       if (notes.length >= NOTE_MAX_COUNT) {

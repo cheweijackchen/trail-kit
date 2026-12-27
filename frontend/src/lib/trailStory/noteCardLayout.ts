@@ -9,7 +9,7 @@ import { wrapCaption } from './photoLayout'
 /** Lengths are for a frame with a 1080 short side and scale with it. */
 const DESIGN_SHORT_SIDE = 1080
 /** Of the text sizes 1..5. */
-const LEVEL_SCALES = [0.76, 0.88, 1, 1.14, 1.3]
+const LEVEL_SCALES = [1, 1.375, 1.75, 2.125, 2.5]
 const TEXT = {
   subtitle: {
     size: 31,
@@ -35,16 +35,25 @@ const RADIUS = 32
 const LINE_GAP = 6
 const ICON_BOX = 104
 const ICON_GAP = 32
-/** The widest a card gets: at the bottom it always does, beside its place only as far as its text needs. */
+/** The widest a card across the frame gets, at the first text size: it widens with the text as far as the frame goes. */
 const BOTTOM_WIDTH = 968
-const BESIDE_WIDTH = 500
+/** Beside its place, the longest line, in characters of the description's size: 16 Chinese ones, about 33 Latin ones. */
+const BESIDE_LINE_EMS = 16
+/** Around text with no card under it: room for its outline. */
+const PLAIN_PAD = 8
+/**
+ * With less than this many characters beside the icon, the description goes under it instead, and the title too when
+ * it would need a second line there.
+ */
+const STACK_BELOW_EMS = 12
 /** From the sides of the frame. */
 const BOTTOM_SIDE = 56
-const BESIDE_SIDE = 24
 /** Over the source line at the very bottom, and under whatever the template has there. */
 const SOURCE_GAP = 24
 const AREA_GAP = 24
+/** Between a card beside its marker and the marker's head: at least this, and this share of the clearance. */
 const MARKER_GAP = 14
+const MARKER_GAP_SHARE = 0.4
 /** Over a card at the top of a frame with nothing there. */
 const TOP_MARGIN = 56
 /** What is centered above this share of the height heads the frame: a card at the top goes under it. */
@@ -60,11 +69,6 @@ const LOWER_FROM = 0.45
 const BOTTOM_DATA = 0.8
 /** Of the width of the frame: no narrower than this to pass between the sides. */
 const MIN_WIDTH_SHARE = 0.4
-const BESIDE_MAX_HEIGHT = 0.35
-/** Of the room beside a marker in the middle of the frame: the width of a card there. */
-const BESIDE_ROOM_SHARE = 0.85
-/** How far before the frame pushes a card onto its marker it starts to move over or under it. */
-const BESIDE_EASE = 70
 /** Of the width: a marker further right than this has its card on the left. */
 const LEFT_FROM = 0.52
 /** How many set cards are kept. */
@@ -72,6 +76,8 @@ const CACHE_LIMIT = 200
 const SHRINK = 0.92
 /** Text smaller than this share of its size is too small to read. */
 const MIN_SHRINK = 0.7
+/** A card at the top shrinks only when it is taller than the frame, and then as far as this. */
+const MIN_TOP_SHRINK = 0.5
 
 export type NoteCardContent = Pick<TrailNote, 'subtitle' | 'title' | 'description'>
 export type MeasureNoteText = (text: string, size: number, weight: number) => number
@@ -83,6 +89,9 @@ export interface NoteCardLine {
   y: number;
   size: number;
   weight: number;
+  /** Where it starts and how wide it may be, when not as the rest of the text. */
+  x?: number;
+  width?: number;
 }
 
 export interface NoteCardBox {
@@ -108,32 +117,40 @@ export function clearNoteCardCache() {
   cardCache.clear()
 }
 
+/** How a card is set: `fill` makes it as wide as it may be, `plain` is text alone, with nothing to pad it from. */
+interface Style {
+  withIcon?: boolean;
+  fill?: boolean;
+  plain?: boolean;
+}
+
 /** `setLines`, once for the same card when `cacheKey` says what `measure` measures with. */
 function setCard(
-  content: NoteCardContent, scale: number, maxWidth: number, withIcon: boolean, fill: boolean, measure: MeasureNoteText, cacheKey?: string,
+  content: NoteCardContent, scale: number, maxWidth: number, style: Style, measure: MeasureNoteText, cacheKey?: string,
 ): Unplaced {
   if (cacheKey === undefined) {
-    return setLines(content, scale, maxWidth, withIcon, fill, measure)
+    return setLines(content, scale, maxWidth, style, measure)
   }
-  const key = JSON.stringify([cacheKey, content.subtitle, content.title, content.description, scale, maxWidth, withIcon, fill])
+  const key = JSON.stringify([cacheKey, content.subtitle, content.title, content.description, scale, maxWidth, style])
   let card = cardCache.get(key)
   if (!card) {
     if (cardCache.size >= CACHE_LIMIT) {
       cardCache.clear()
     }
-    card = setLines(content, scale, maxWidth, withIcon, fill, measure)
+    card = setLines(content, scale, maxWidth, style, measure)
     cardCache.set(key, card)
   }
   return card
 }
 
-/** The card at `scale`, no wider than `maxWidth`; `fill` makes it that wide, else it fits its text. */
-function setLines(content: NoteCardContent, scale: number, maxWidth: number, withIcon: boolean, fill: boolean, measure: MeasureNoteText): Unplaced {
-  const padX = PAD_X * scale
-  const padY = PAD_Y * scale
+/** The card at `scale`, no wider than `maxWidth`, fitting its text unless it is to fill that. */
+function setLines(content: NoteCardContent, scale: number, maxWidth: number, { withIcon, fill, plain }: Style, measure: MeasureNoteText): Unplaced {
+  const padX = (plain ? PLAIN_PAD : PAD_X) * scale
+  const padY = (plain ? PLAIN_PAD : PAD_Y) * scale
   const side = withIcon ? ICON_BOX * scale : 0
   const textX = padX + (withIcon ? side + (ICON_GAP * scale) : 0)
   const room = Math.max(1, maxWidth - textX - padX)
+  const stacked = !!withIcon && room < STACK_BELOW_EMS * TEXT.description.size * scale
   const lines: NoteCardLine[] = []
   let height = padY
   let widest = 0
@@ -141,8 +158,13 @@ function setLines(content: NoteCardContent, scale: number, maxWidth: number, wit
     const { weight, lineHeight } = TEXT[role]
     const size = TEXT[role].size * scale
     const width = (text: string) => measure(text, size, weight)
-    const wrapped = content[role].split('\n').flatMap(part => wrapCaption(part, room, width))
-    if (wrapped.length && lines.length) {
+    const under = stacked && (role === 'description' || (role === 'title' && width(content.title) > room))
+    const lineRoom = under ? Math.max(1, maxWidth - (2 * padX)) : room
+    const wrapped = content[role].split('\n').flatMap(part => wrapCaption(part, lineRoom, width))
+    if (wrapped.length && under) {
+      height = Math.max(height, padY + side)
+    }
+    if (wrapped.length && (lines.length || under)) {
       height += LINE_GAP * scale
     }
     for (const text of wrapped) {
@@ -152,9 +174,13 @@ function setLines(content: NoteCardContent, scale: number, maxWidth: number, wit
         y: height + ((size * lineHeight) / 2),
         size,
         weight,
+        ...(under && {
+          x: padX,
+          width: lineRoom,
+        }),
       })
       height += size * lineHeight
-      widest = Math.max(widest, width(text))
+      widest = Math.max(widest, under ? width(text) - (textX - padX) : width(text))
     }
   }
   // A title alone is shorter than the icon: the two are centered on each other.
@@ -179,17 +205,6 @@ function setLines(content: NoteCardContent, scale: number, maxWidth: number, wit
       y: line.y + (spare / 2),
     })),
   }
-}
-
-/** The first card from the full size down that is no taller than `maxHeight`, or the smallest one. */
-function shrinkToFit(set: (shrink: number) => Unplaced, maxHeight: number): Unplaced {
-  let shrink = 1
-  let card = set(shrink)
-  while (card.height > maxHeight && shrink > MIN_SHRINK) {
-    shrink = Math.max(MIN_SHRINK, shrink * SHRINK)
-    card = set(shrink)
-  }
-  return card
 }
 
 const scaleOf = (size: VideoSize, level: number) => frameUnit(size, DESIGN_SHORT_SIDE) * (LEVEL_SCALES[level - 1] ?? 1)
@@ -255,7 +270,10 @@ export function placeBottomCard({ size, content, level, occupied = [], measure, 
   /** The card at `shrink` in the first span that has room for it no higher than `highest`. */
   const fit = (shrink: number, highest: number, areas: readonly Rect[]): NoteCardBox | null => {
     for (const { x, width } of spans) {
-      const card = setCard(content, scaleOf(size, level) * shrink, width, withIcon, true, measure, cacheKey)
+      const card = setCard(content, scaleOf(size, level) * shrink, width, {
+        withIcon,
+        fill: true,
+      }, measure, cacheKey)
       const bottom = bottomsOver(areas).find(edge => edge - card.height >= highest && isClearOf(areas, x, edge - card.height, card))
       if (bottom !== undefined) {
         return {
@@ -281,7 +299,10 @@ export function placeBottomCard({ size, content, level, occupied = [], measure, 
   if (higher) {
     return higher
   }
-  const card = setCard(content, scaleOf(size, level) * MIN_SHRINK, full, withIcon, true, measure, cacheKey)
+  const card = setCard(content, scaleOf(size, level) * MIN_SHRINK, full, {
+    withIcon,
+    fill: true,
+  }, measure, cacheKey)
   return {
     ...card,
     x: centered.x,
@@ -290,13 +311,13 @@ export function placeBottomCard({ size, content, level, occupied = [], measure, 
 }
 
 /**
- * The card across the top of the frame, under what heads it and clear of everything else the template draws, narrower
- * between columns at the sides and then smaller. What there is no room for even then it covers, but never the source line.
+ * The card across the top of the frame, under what heads it, narrower to pass between columns at the sides. It keeps
+ * the text size that was picked: what there is no room for it covers, but never the source line.
  */
 export function placeTopCard({ size, content, level, occupied = [], measure, cacheKey, withIcon }: CardParams & { withIcon: boolean; }): NoteCardBox {
   const unit = frameUnit(size, DESIGN_SHORT_SIDE)
   const gap = AREA_GAP * unit
-  const full = Math.min(size.width - (2 * BOTTOM_SIDE * unit), BOTTOM_WIDTH * unit)
+  const full = Math.min(size.width - (2 * BOTTOM_SIDE * unit), BOTTOM_WIDTH * scaleOf(size, level))
   const floor = size.height - ((MAP_ATTRIBUTION_RESERVE + SOURCE_GAP) * unit)
   const header = occupied.filter(area => (area.top + area.bottom) / 2 < size.height * HEADER_UNTIL)
   const centered = {
@@ -311,23 +332,27 @@ export function placeTopCard({ size, content, level, occupied = [], measure, cac
     (y, area) => (area.right > x && area.left < x + width ? Math.max(y, area.bottom + gap) : y),
     TOP_MARGIN * unit,
   )
-  for (let shrink = 1; ; shrink = Math.max(MIN_SHRINK, shrink * SHRINK)) {
-    for (const { x, width } of spans) {
-      const card = setCard(content, scaleOf(size, level) * shrink, width, withIcon, true, measure, cacheKey)
-      const y = under(x, card.width)
-      if (y + card.height <= floor && isClearOf(occupied, x, y, card)) {
-        return {
-          ...card,
-          x,
-          y,
-        }
+  const set = (shrink: number, width: number) => setCard(content, scaleOf(size, level) * shrink, width, {
+    withIcon,
+    fill: true,
+  }, measure, cacheKey)
+  for (const { x, width } of spans) {
+    const card = set(1, width)
+    const y = under(x, card.width)
+    if (y + card.height <= floor && isClearOf(occupied, x, y, card)) {
+      return {
+        ...card,
+        x,
+        y,
       }
     }
-    if (shrink <= MIN_SHRINK) {
-      break
-    }
   }
-  const card = setCard(content, scaleOf(size, level) * MIN_SHRINK, full, withIcon, true, measure, cacheKey)
+  let shrink = 1
+  let card = set(shrink, full)
+  while (card.height > floor && shrink > MIN_TOP_SHRINK) {
+    shrink = Math.max(MIN_TOP_SHRINK, shrink * SHRINK)
+    card = set(shrink, full)
+  }
   return {
     ...card,
     x: centered.x,
@@ -350,72 +375,31 @@ export interface NoteAnchor {
 
 export interface BesidePlacement {
   side: 'left' | 'right';
-  /** Where the card goes when the frame pushes it onto its marker. */
-  lift: 'above' | 'below';
 }
 
 /**
  * On which side of its marker a card stays for as long as it is up, from where the marker is through that time
  * (none = not known): the right, unless the marker is mostly right of the middle.
  */
-export function chooseBesideSide(points: readonly { x: number; y: number; }[], size: VideoSize): BesidePlacement {
-  const mean = (values: number[], fallback: number) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : fallback)
-  return {
-    side: mean(points.map(point => point.x), size.width / 2) > size.width * LEFT_FROM ? 'left' : 'right',
-    lift: mean(points.map(point => point.y), size.height) > size.height / 2 ? 'above' : 'below',
-  }
-}
-
-const smoothstep = (value: number) => {
-  const t = Math.min(1, Math.max(0, value))
-  return t * t * (3 - (2 * t))
+export function chooseBesideSide(points: readonly { x: number; }[], size: VideoSize): BesidePlacement {
+  const mean = points.length ? points.reduce((sum, point) => sum + point.x, 0) / points.length : size.width / 2
+  return { side: mean > size.width * LEFT_FROM ? 'left' : 'right' }
 }
 
 /**
- * The card beside its marker. Its width, lines and side do not depend on where the marker is, so it only follows it:
- * held inside the frame, and sliding over or under the marker where that would put it on the marker's head. Null when
- * the marker is not inside the frame.
+ * The text beside its marker. Its width, lines and side do not depend on where the marker is, and nothing holds it in
+ * the frame: it goes wherever the marker goes, out of the picture with it.
  */
 export function placeBesideCard({
-  size, content, level, occupied = [], measure, cacheKey, anchor, side, lift,
-}: CardParams & BesidePlacement & { anchor: NoteAnchor; }): NoteCardBox | null {
-  if (!(anchor.x >= 0 && anchor.x <= size.width && anchor.y >= 0 && anchor.y <= size.height)) {
-    return null
-  }
+  size, content, level, measure, cacheKey, anchor, side,
+}: CardParams & BesidePlacement & { anchor: NoteAnchor; }): NoteCardBox {
   const unit = frameUnit(size, DESIGN_SHORT_SIDE)
-  const margin = BESIDE_SIDE * unit
-  const gap = MARKER_GAP * unit
-  const reach = anchor.clearance + gap
-  // Some short of the room beside a marker in the middle, so that it can move a little before the card is pushed.
-  const widest = Math.min(BESIDE_WIDTH * scaleOf(size, level), ((size.width / 2) - margin - reach) * BESIDE_ROOM_SHARE)
-  const card = shrinkToFit(
-    shrink => setCard(content, scaleOf(size, level) * shrink, widest, false, false, measure, cacheKey),
-    size.height * BESIDE_MAX_HEIGHT,
-  )
-  const right = side === 'right'
-  const x = Math.max(margin, Math.min(size.width - margin - card.width, right ? anchor.x + reach : anchor.x - reach - card.width))
-  // How far the marker is past where the card still fits beside it.
-  const past = right
-    ? anchor.x - (size.width - margin - card.width - reach)
-    : margin + card.width + reach - anchor.x
-  const ease = BESIDE_EASE * unit
-  // All the way by the time the card would touch the head.
-  const lifted = smoothstep((past + ease) / (ease + gap))
-
-  const lowest = size.height - ((MAP_ATTRIBUTION_RESERVE + SOURCE_GAP) * unit) - card.height
-  // What the template has at the top and the bottom of that half: the same all through, unlike the card's own place.
-  const own = occupied.filter(area => (right ? area.right > size.width / 2 : area.left < size.width / 2))
-  const middleOf = (area: Rect) => (area.top + area.bottom) / 2
-  const top = own.filter(area => middleOf(area) < size.height * HEADER_UNTIL)
-    .reduce((edge, area) => Math.max(edge, area.bottom + (AREA_GAP * unit)), margin)
-  const bottom = own.filter(area => middleOf(area) > size.height * (1 - HEADER_UNTIL))
-    .reduce((edge, area) => Math.min(edge, area.top - (AREA_GAP * unit) - card.height), lowest)
-  const beside = Math.max(Math.min(top, bottom), Math.min(bottom, anchor.y - (card.height / 2)))
-  const away = lift === 'above' ? anchor.y - reach - card.height : anchor.y + reach
-  const y = beside + ((Math.max(margin, Math.min(lowest, away)) - beside) * lifted)
+  const scale = scaleOf(size, level)
+  const reach = anchor.clearance + Math.max(MARKER_GAP * unit, anchor.clearance * MARKER_GAP_SHARE)
+  const card = setCard(content, scale, ((BESIDE_LINE_EMS * TEXT.description.size) + (2 * PLAIN_PAD)) * scale, { plain: true }, measure, cacheKey)
   return {
     ...card,
-    x,
-    y,
+    x: side === 'right' ? anchor.x + reach : anchor.x - reach - card.width,
+    y: anchor.y - (card.height / 2),
   }
 }

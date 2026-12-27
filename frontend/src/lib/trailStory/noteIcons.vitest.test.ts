@@ -7,8 +7,8 @@ describe('note icons', () => {
     expect(new Set(NOTE_ICONS.map(icon => icon.id)).size).toBe(100)
   })
 
-  it('has every one of the 16 common icons', () => {
-    expect(new Set(COMMON_NOTE_ICON_IDS).size).toBe(16)
+  it('has every one of the 10 common icons', () => {
+    expect(new Set(COMMON_NOTE_ICON_IDS).size).toBe(10)
     COMMON_NOTE_ICON_IDS.forEach(id => expect(getNoteIcon(id)).toBeDefined())
   })
 

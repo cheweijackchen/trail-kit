@@ -13,7 +13,7 @@ import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
 import type { MapLabelLanguage, ShareVideoOptions, VideoTemplate } from '@/lib/shareVideo/types'
 import { FRAME_SIZES, getOutputSize } from '@/lib/shareVideo/videoSize'
 import { createIdleStageRenderer } from '@/lib/trailStory/idleStageRenderer'
-import { DEFAULT_NOTE_FIELDS, DEFAULT_NOTE_SETTINGS, type NoteDraft, sanitizeNotePatch, type TrailNote } from '@/lib/trailStory/notes'
+import { DEFAULT_NOTE_FIELDS, DEFAULT_NOTE_SETTINGS, NOTE_DRAFT_ID, type NoteDraft, sanitizeNotePatch, type TrailNote } from '@/lib/trailStory/notes'
 import { loadCaptionFonts, loadNoteFonts, withPhotos } from '@/lib/trailStory/photoRenderer'
 import { buildPhotoSchedule, createRouteClock } from '@/lib/trailStory/photoTimeline'
 import { getTrailTimeline, resolveSegmentsTravelPacing, type TrailSegment } from '@/lib/trailStory/segments'
@@ -274,7 +274,7 @@ export function useTrailStoryRenderer(
     return {
       ...DEFAULT_NOTE_FIELDS,
       ...sanitizeNotePatch(fields),
-      id: 'note-draft',
+      id: NOTE_DRAFT_ID,
       position,
     }
   }, [noteDraft])

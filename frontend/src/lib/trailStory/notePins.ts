@@ -2,10 +2,8 @@
 import { canvasScale } from '@/lib/shareVideo/flyover/flyoverOverlayKit'
 import type { VideoContext2D, VideoPin } from '@/lib/shareVideo/types'
 import { frameUnit, type VideoSize } from '@/lib/shareVideo/videoSize'
-import { drawNoteIcon } from './noteIconDraw'
-import { getNoteIcon } from './noteIcons'
 import type { TrailNote } from './notes'
-import { getNoteIconColor, NOTE_SHADOW_COLOR, NOTE_WHITE } from './noteStyle'
+import { NOTE_HOLE_EDGE, NOTE_SHADOW_COLOR, NOTE_WHITE } from './noteStyle'
 import { getPinCircle, getRoutePoint } from './photoPins'
 import { groupByPlace, isSamePlace, type PhotoPosition } from './photos'
 import type { TrailSegment } from './segments'
@@ -20,10 +18,13 @@ const LEVEL_SCALES = [0.72, 0.86, 1, 1.18, 1.38]
 const HEIGHT = 1.65
 /** Between the moving point at the tip and the head above it. */
 const POINT_GAP = 2
-/** Of the radius: the white outline, the icon, and the dot of a pin without one. */
+/** Of the radius: the white outline, the hole in the head, and its edge. */
 const BORDER = 0.13
-const ICON_SIZE = 1.15
-const DOT = 0.34
+const HOLE = 0.4
+const HOLE_EDGE = 0.07
+/** Of the radius of a badge: the head of the pin in it, and how high that is over its point. */
+const BADGE_PIN_RADIUS = 0.46
+const BADGE_PIN_HEIGHT = 0.75
 const BADGE_RADIUS = 28
 /** Of the radius of a badge: how far from its middle a click still takes it. */
 const BADGE_REACH = 1.4
@@ -57,18 +58,15 @@ function tracePin(ctx: VideoContext2D, x: number, y: number, radius: number, hei
   ctx.closePath()
 }
 
-/** The icon of the note, or a dot, in the middle of a colored head. */
-function drawSymbol(ctx: VideoContext2D, x: number, y: number, radius: number, note: TrailNote) {
-  const icon = getNoteIcon(note.icon)
-  const color = getNoteIconColor(note.color)
-  if (icon) {
-    drawNoteIcon(ctx, icon, x, y, radius * ICON_SIZE, color)
-    return
-  }
-  ctx.fillStyle = color
+/** A white hole, edged so that it also shows on a light color. */
+function drawHole(ctx: VideoContext2D, x: number, y: number, radius: number) {
+  ctx.fillStyle = NOTE_WHITE
+  ctx.strokeStyle = NOTE_HOLE_EDGE
+  ctx.lineWidth = radius * HOLE_EDGE
   ctx.beginPath()
-  ctx.arc(x, y, radius * DOT, 0, Math.PI * 2)
+  ctx.arc(x, y, radius * HOLE, 0, Math.PI * 2)
   ctx.fill()
+  ctx.stroke()
 }
 
 function setShadow(ctx: VideoContext2D, size: VideoSize) {
@@ -98,11 +96,11 @@ function drawPin(ctx: VideoContext2D, x: number, y: number, shape: { radius: num
   ctx.lineJoin = 'round'
   ctx.strokeStyle = NOTE_WHITE
   ctx.stroke()
-  drawSymbol(ctx, x, y - height, radius, note)
+  drawHole(ctx, x, y - height, radius)
   ctx.restore()
 }
 
-/** A small round version of the pin's head, for the corner of a photo marker. */
+/** A small white pin on a disc of the note's color, for the corner of a photo marker. */
 function drawBadge(ctx: VideoContext2D, x: number, y: number, radius: number, note: TrailNote, size: VideoSize) {
   const inner = radius * (1 - BORDER)
   ctx.save()
@@ -117,7 +115,20 @@ function drawBadge(ctx: VideoContext2D, x: number, y: number, radius: number, no
   ctx.beginPath()
   ctx.arc(x, y, inner, 0, Math.PI * 2)
   ctx.fill()
-  drawSymbol(ctx, x, y, inner, note)
+  const pinRadius = inner * BADGE_PIN_RADIUS
+  const pinHeight = inner * BADGE_PIN_HEIGHT
+  // The whole pin, head and point, in the middle of the disc.
+  const tip = y + ((pinHeight + pinRadius) / 2)
+  ctx.fillStyle = NOTE_WHITE
+  ctx.strokeStyle = NOTE_HOLE_EDGE
+  ctx.lineWidth = pinRadius * HOLE_EDGE
+  tracePin(ctx, x, tip, pinRadius, pinHeight)
+  ctx.fill()
+  ctx.stroke()
+  ctx.fillStyle = note.color
+  ctx.beginPath()
+  ctx.arc(x, tip - pinHeight, pinRadius * HOLE, 0, Math.PI * 2)
+  ctx.fill()
   ctx.restore()
 }
 

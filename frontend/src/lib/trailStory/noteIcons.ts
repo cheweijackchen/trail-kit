@@ -55,11 +55,10 @@ export interface NoteIcon {
   paths: readonly string[];
 }
 
-/** Offered directly in the form, in this order. */
+/** Offered directly in the form, in this order, before "none". */
 export const COMMON_NOTE_ICON_IDS: readonly string[] = [
-  'mountain', 'tent', 'droplet', 'home-2', 'flag', 'binoculars',
-  'alert-triangle', 'coffee', 'camera', 'trees', 'sunrise', 'map-pin',
-  'building-bridge', 'stairs-up', 'first-aid-kit', 'parking',
+  'mountain', 'tent', 'droplet', 'home-2', 'binoculars',
+  'map-pin', 'alert-triangle', 'coffee', 'camera', 'tree',
 ]
 
 export const NOTE_ICONS: readonly NoteIcon[] = [
@@ -171,9 +170,9 @@ export const NOTE_ICONS: readonly NoteIcon[] = [
   {
     id: 'tree',
     category: 'terrain',
-    zh: '大樹',
-    en: 'Big tree',
-    keywords: ['神木', '樹', 'giant'],
+    zh: '樹',
+    en: 'Tree',
+    keywords: ['神木', '大樹', 'giant', 'big'],
     paths: [
       'M12 13l-2 -2',
       'M12 12l2 -2',

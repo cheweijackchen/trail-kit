@@ -37,7 +37,7 @@ export function PhotoCard({ photo, index, mileage, media, mapReady, onDelete }: 
   const focusRef = useRef<HTMLButtonElement>(null)
   const seconds = t('secondsValue', { seconds: photo.seconds })
 
-  const choosing = media.choice?.photoId === photo.id
+  const choosing = media.choice?.itemId === photo.id
 
   // When picked on the photo track, and when it asks which pass. A frame later: a panel that has just been opened
   // scrolls to its top after this.
@@ -130,13 +130,14 @@ export function PhotoCard({ photo, index, mileage, media, mapReady, onDelete }: 
       </div>
       {(editing || !placed) && (
         <PhotoPlaceControls
-          photo={photo}
+          item={photo}
+          name={photo.name}
           media={media}
           mapReady={mapReady}
           onMoveEarlier={index ? handleMoveEarlier : undefined}
         />
       )}
-      {media.notice?.photoId === photo.id && media.notice.kind === 'stopLimit' && (
+      {media.notice?.itemId === photo.id && media.notice.kind === 'stopLimit' && (
         <div
           role="alert"
           className="text-xs leading-relaxed text-(--mantine-color-error)"

@@ -6,8 +6,10 @@ import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { useMapPick } from '@/hooks/trailStory/useMapPick'
+import type { TrailNote } from '@/lib/trailStory/notes'
 import type { Projector } from '@/lib/trailStory/photoPick'
 import type { TrailPhoto } from '@/lib/trailStory/photos'
+import { NotePickMarker } from './NotePickMarker'
 import { PhotoPickMarker } from './PhotoPickMarker'
 
 interface Props {
@@ -17,14 +19,15 @@ interface Props {
   canvas: HTMLCanvasElement | null;
   /** Shares (0..1) of the canvas; null while the map is not drawn yet. */
   projectStage?: Projector;
-  /** The photo being placed. */
-  photo: TrailPhoto;
+  /** The photo being placed, or the note. */
+  photo?: TrailPhoto;
+  note?: Pick<TrailNote, 'color'>;
   onPick: (project: Projector, at: { x: number; y: number; }, maxDistancePx: number) => boolean;
   onCancel: () => void;
 }
 
 /** "Pick on the map": the pill at the bottom, and the photo that follows the mouse along the route. */
-export function PhotoPickLayer({ className, style, canvas, projectStage, photo, onPick, onCancel }: Props) {
+export function PhotoPickLayer({ className, style, canvas, projectStage, photo, note, onPick, onCancel }: Props) {
   const t = useTranslations('trail-story.media.pick')
   const [problem, setProblem] = useState<'tooFar' | 'notReady' | null>(null)
   const hover = useMapPick({
@@ -36,7 +39,13 @@ export function PhotoPickLayer({ className, style, canvas, projectStage, photo, 
 
   return (
     <>
-      {hover && (
+      {hover && note && (
+        <NotePickMarker
+          note={note}
+          hover={hover}
+        />
+      )}
+      {hover && photo && (
         <PhotoPickMarker
           photo={photo}
           hover={hover}
@@ -51,7 +60,7 @@ export function PhotoPickLayer({ className, style, canvas, projectStage, photo, 
           role="status"
           className="min-w-0 text-[13px] font-semibold"
         >
-          {t(problem ?? 'prompt')}
+          {t(problem ?? (note ? 'notePrompt' : 'prompt'))}
         </div>
         <ActionIcon
           autoFocus

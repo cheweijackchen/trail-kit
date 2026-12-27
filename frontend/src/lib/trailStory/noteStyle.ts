@@ -6,6 +6,8 @@ export const NOTE_WHITE = '#FFFFFF'
 export const NOTE_CARD_FILL = 'rgba(43, 39, 36, 0.86)'
 export const NOTE_DESCRIPTION_COLOR = '#EAE7DF'
 export const NOTE_SHADOW_COLOR = 'rgba(0, 0, 0, 0.35)'
+/** Around the white parts of a marker, which a light note color would swallow. */
+export const NOTE_HOLE_EDGE = 'rgba(43, 39, 36, 0.45)'
 
 /** Text of the subtitle's size needs this much contrast with the card. */
 const SUBTITLE_MIN_CONTRAST = 4.5

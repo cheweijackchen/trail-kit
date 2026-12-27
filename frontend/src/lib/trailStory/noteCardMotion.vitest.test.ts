@@ -29,7 +29,7 @@ const PATHS = {
 
 describe.each(Object.entries(FRAME_SIZES))('a card beside its marker through a video, %s', (_, size) => {
   describe.each(Object.entries(PATHS))('%s route', (__, path) => {
-    it.each([1, 3, 5])('keeps its side, lines and size and never jumps (text size %i)', (level) => {
+    it.each([1, 3, 5])('keeps its side, lines and size and follows the marker (text size %i)', (level) => {
       const anchors = Array.from({ length: FRAMES + 1 }, (___, i) => {
         const at = path(i / FRAMES)
         return {
@@ -55,14 +55,9 @@ describe.each(Object.entries(FRAME_SIZES))('a card beside its marker through a v
         const { x, y } = anchors[i]
         const nearX = Math.max(box.x, Math.min(x, box.x + box.width))
         const nearY = Math.max(box.y, Math.min(y, box.y + box.height))
-        expect(Math.hypot(nearX - x, nearY - y)).toBeGreaterThanOrEqual(CLEARANCE - 0.5)
-        expect(box.x).toBeGreaterThanOrEqual(0)
-        expect(box.x + box.width).toBeLessThanOrEqual(size.width)
-        if (i) {
-          // No more than a few times what the marker itself moved.
-          const moved = Math.hypot(x - anchors[i - 1].x, y - anchors[i - 1].y)
-          expect(Math.hypot(box.x - boxes[i - 1].x, box.y - boxes[i - 1].y)).toBeLessThanOrEqual((moved * 8) + 1)
-        }
+        expect(Math.hypot(nearX - x, nearY - y)).toBeGreaterThan(CLEARANCE)
+        // It moves as its marker does, wherever that goes.
+        expect([box.x - x, box.y - y]).toEqual([expect.closeTo(boxes[0].x - anchors[0].x), expect.closeTo(boxes[0].y - anchors[0].y)])
       })
     })
   })
@@ -76,14 +71,8 @@ describe('chooseBesideSide', () => {
   }]
 
   it('takes the right of a marker in the middle and the left of one right of it', () => {
-    expect(chooseBesideSide(at(0.5, 0.7), size)).toEqual({
-      side: 'right',
-      lift: 'above',
-    })
-    expect(chooseBesideSide(at(0.8, 0.2), size)).toEqual({
-      side: 'left',
-      lift: 'below',
-    })
+    expect(chooseBesideSide(at(0.5, 0.7), size)).toEqual({ side: 'right' })
+    expect(chooseBesideSide(at(0.8, 0.2), size)).toEqual({ side: 'left' })
   })
 
   it('has an answer with nothing to go by', () => {

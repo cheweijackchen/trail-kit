@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { NOTE_DRAFT_ID, type NotePatch, type NoteResult } from '@/lib/trailStory/notes'
 import { findRouteCandidates, parseLatLng, type RouteCandidate } from '@/lib/trailStory/photoLocate'
 import { projectRoutes, type Projector, snapToRoutes } from '@/lib/trailStory/photoPick'
 import type { PhotoPatch, PhotoPosition, PhotoResult } from '@/lib/trailStory/photos'
@@ -13,14 +14,15 @@ import { usePhotoPlayhead } from './usePhotoPlayhead'
 const SAME_PASS_KM = 0.05
 
 export interface MediaNotice {
-  /** Null = about all photos. */
-  photoId: string | null;
+  /** A photo, a note or the note being written; null = about all photos. */
+  itemId: string | null;
   kind: 'stopLimit' | 'badCoordinate' | 'tooFar';
   km?: number;
 }
 
 export interface PhotoChoice {
-  photoId: string;
+  /** A photo, a note or the note being written. */
+  itemId: string;
   candidates: readonly RouteCandidate[];
 }
 
@@ -60,8 +62,17 @@ export function useTrailStoryMedia({ schedule, player, locked, onTakeStage, onYi
   const timelineParts = useTrailStoryStore.use.timelineParts()
   const travelPacing = useTrailStoryStore.use.travelPacing()
   const activeStep = useTrailStoryStore.use.activeStep()
-  const { placePhoto, updatePhoto, removePhoto, movePhoto, selectPhoto, applyPhotoSecondsToAll } = useTrailStoryActions()
+  const noteDraft = useTrailStoryStore.use.noteDraft()
+  const {
+    placePhoto, updatePhoto, removePhoto, movePhoto, selectPhoto, applyPhotoSecondsToAll,
+    setMediaKind, startNoteDraft, updateNoteDraft, discardNoteDraft, addNote, updateNote, placeNote, moveNote, removeNote,
+  } = useTrailStoryActions()
   const files = usePhotoFiles()
+  /** Photos left out of a pick or a drop are reported on the photo tab. */
+  function addFiles(picked: File[]) {
+    setMediaKind('photos')
+    return files.addFiles(picked)
+  }
   const jumpTo = usePhotoPlayhead(schedule, photos, player, notes, noteSettings)
   const [notice, setNotice] = useState<MediaNotice | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -71,6 +82,9 @@ export function useTrailStoryMedia({ schedule, player, locked, onTakeStage, onYi
   /** A card that is to take the focus. */
   const [focusId, setFocusId] = useState<string | null>(null)
   const [pickingId, setPickingId] = useState<string | null>(null)
+  /** The note whose card is open. */
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null)
+  const [noteUndoFocus, setNoteUndoFocus] = useState(0)
 
   const contentDurationMs = schedule?.contentDurationMs ?? durationMs
   const clock = useMemo(() => createRouteClock({
@@ -88,7 +102,9 @@ export function useTrailStoryMedia({ schedule, player, locked, onTakeStage, onYi
     setPickingId(null)
     setChoice(null)
   }
-  if (pickingId !== null && (interrupted || !photos.some(photo => photo.id === pickingId))) {
+  const isDraft = (id: string) => id === NOTE_DRAFT_ID && !!noteDraft
+  const isNote = (id: string) => notes.some(note => note.id === id)
+  if (pickingId !== null && (interrupted || !(isDraft(pickingId) || isNote(pickingId) || photos.some(photo => photo.id === pickingId)))) {
     setPickingId(null)
   }
 
@@ -118,19 +134,47 @@ export function useTrailStoryMedia({ schedule, player, locked, onTakeStage, onYi
     jumpTo(id)
   }
 
-  function report(photoId: string | null, result: PhotoResult) {
+  /** Goes to where a note, or the one being written, is on the route. */
+  function jumpToNote(id: string, position: PhotoPosition | null) {
+    const contentMs = position && clock.positionToContentMs(position)
+    if (contentMs === null) {
+      return
+    }
+    onTakeStage()
+    jumpTo(id, contentMs)
+  }
+
+  /** Where the note is by now: placing it may have moved it onto a neighbor. */
+  function jumpToStoredNote(id: string) {
+    jumpToNote(id, useTrailStoryStore.getState().notes.find(note => note.id === id)?.position ?? null)
+  }
+
+  function report(itemId: string | null, result: PhotoResult | NoteResult) {
     setNotice(!result.ok && result.reason === 'stop-limit'
       ? {
-        photoId,
+        itemId,
         kind: 'stopLimit',
       }
       : null)
     return result.ok
   }
 
-  /** Puts the photo there and goes to it. */
+  /** Puts the photo or note there and goes to it. */
   function place(id: string, position: PhotoPosition): boolean {
     setChoice(null)
+    if (id === NOTE_DRAFT_ID) {
+      setNotice(null)
+      updateNoteDraft({ position })
+      jumpToNote(id, useTrailStoryStore.getState().noteDraft?.position ?? null)
+      return true
+    }
+    if (isNote(id)) {
+      if (!report(id, placeNote(id, position))) {
+        return false
+      }
+      jumpToStoredNote(id)
+      return true
+    }
     if (!report(id, placePhoto(id, position))) {
       return false
     }
@@ -146,7 +190,7 @@ export function useTrailStoryMedia({ schedule, player, locked, onTakeStage, onYi
     }
     setNotice(null)
     setChoice({
-      photoId: id,
+      itemId: id,
       candidates: passes,
     })
     return true
@@ -156,7 +200,7 @@ export function useTrailStoryMedia({ schedule, player, locked, onTakeStage, onYi
     loading: files.loading,
     fileErrors: files.errors,
     skippedFiles: files.skipped,
-    addFiles: files.addFiles,
+    addFiles,
     notice,
     editingId,
     choice,
@@ -195,7 +239,7 @@ export function useTrailStoryMedia({ schedule, player, locked, onTakeStage, onYi
       const point = parseLatLng(text)
       if (!point) {
         setNotice({
-          photoId: id,
+          itemId: id,
           kind: 'badCoordinate',
         })
         return false
@@ -204,7 +248,7 @@ export function useTrailStoryMedia({ schedule, player, locked, onTakeStage, onYi
       if (!candidates.length) {
         const all = findRouteCandidates(segments, point, Infinity)
         setNotice({
-          photoId: id,
+          itemId: id,
           kind: 'tooFar',
           km: Math.min(...all.map(candidate => candidate.offsetM)) / 1000,
         })
@@ -214,14 +258,16 @@ export function useTrailStoryMedia({ schedule, player, locked, onTakeStage, onYi
     },
     choose(candidate: RouteCandidate) {
       if (choice) {
-        place(choice.photoId, candidate.position)
+        place(choice.itemId, candidate.position)
       }
     },
     cancelChoice: () => setChoice(null),
     startPick(id: string) {
       player.pause()
       onTakeStage()
-      selectPhoto(id)
+      if (!isDraft(id) && !isNote(id)) {
+        selectPhoto(id)
+      }
       setNotice(null)
       setChoice(null)
       // A photo card on screen would cover the map: go to where it has just left.
@@ -265,6 +311,79 @@ export function useTrailStoryMedia({ schedule, player, locked, onTakeStage, onYi
     applyAll() {
       report(null, applyPhotoSecondsToAll())
     },
+    editingNoteId,
+    noteUndoFocus,
+    /** A new note starts where the video is, and the preview stops there. */
+    startNote() {
+      player.pause()
+      setNotice(null)
+      setChoice(null)
+      startNoteDraft(schedule ? getPhotoPositionAt(schedule, clock, player.getTime()) : null)
+      jumpToNote(NOTE_DRAFT_ID, useTrailStoryStore.getState().noteDraft?.position ?? null)
+    },
+    updateDraft(patch: NotePatch) {
+      setNotice(null)
+      updateNoteDraft(patch)
+    },
+    cancelNote() {
+      setNotice(null)
+      setChoice(null)
+      discardNoteDraft()
+    },
+    /** False when the draft cannot be added; the notice says why when it is the time limit. */
+    addDraft(): boolean {
+      if (!noteDraft) {
+        return false
+      }
+      const result = addNote(noteDraft)
+      if (!report(NOTE_DRAFT_ID, result) || !result.id) {
+        return false
+      }
+      discardNoteDraft()
+      setChoice(null)
+      setFocusId(result.id)
+      jumpToStoredNote(result.id)
+      return true
+    },
+    /** Opens or closes the card of a note; opening it also goes to its place. */
+    toggleNote(id: string) {
+      const opening = editingNoteId !== id
+      setEditingNoteId(opening ? id : null)
+      setNotice(null)
+      setChoice(null)
+      if (opening) {
+        jumpToStoredNote(id)
+      }
+    },
+    /** From its marker on the map: the notes tab with that card open. */
+    openNote(id: string) {
+      setMediaKind('notes')
+      if (isNote(id)) {
+        setEditingNoteId(id)
+        setNotice(null)
+        setChoice(null)
+        jumpToStoredNote(id)
+      }
+    },
+    /** Goes to a placed note. */
+    showNote: jumpToStoredNote,
+    changeNote(id: string, patch: NotePatch): boolean {
+      return report(id, updateNote(id, patch))
+    },
+    deleteNote(id: string, byKeyboard: boolean) {
+      removeNote(id)
+      setNotice(null)
+      setChoice(null)
+      setEditingNoteId(current => (current === id ? null : current))
+      if (byKeyboard) {
+        setNoteUndoFocus(count => count + 1)
+      }
+    },
+    moveNoteEarlier(id: string, index: number) {
+      moveNote(id, index - 1)
+    },
+    /** False for a placed note that is too crowded to get a card. */
+    hasCard: (id: string) => !!schedule?.cards?.some(card => card.note.id === id),
   }
 }
 

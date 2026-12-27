@@ -11,6 +11,7 @@ import { toVideoMs } from '@/lib/trailStory/photoTimeline'
 import type { TrailElevationProfile } from '@/lib/trailStory/playbar'
 import type { TrailStoryTimelineParts } from '@/lib/trailStory/settings'
 import { timelineTicks, timelineWidth } from '@/lib/trailStory/timelineScale'
+import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import classes from './CameraTimeline.module.scss'
 import { TimelineToolbar } from './TimelineToolbar'
 import { TimelineTrack } from './TimelineTrack'
@@ -19,7 +20,6 @@ import { useTimelineGestures } from './useTimelineGestures'
 import { useTimelinePlayhead } from './useTimelinePlayhead'
 import { CameraStrip } from '../photo/CameraStrip'
 import { PhotoStrip } from '../photo/PhotoStrip'
-import { PhotoToolbar } from '../photo/PhotoToolbar'
 import { PhotoTrack } from '../photo/PhotoTrack'
 import photoClasses from '../photo/PhotoTrack.module.scss'
 
@@ -106,6 +106,9 @@ export function CameraTimeline({
     subscribeTime,
   })
   const dragged = placed.find(view => view.id === gestures.dragging)
+  const slowed = useTrailStoryStore(s => s.notes.some(note => note.position && note.pacing === 'slow'))
+  /** A longer photo was just refused, or would be. */
+  const refused = photoTrack && (photos.overLimit || (photos.preview?.mode === 'resize' && photos.preview.overLimit))
 
   return (
     <div
@@ -114,22 +117,26 @@ export function CameraTimeline({
       aria-label={photoTrack ? tPhoto('timeline') : t('timeline')}
       className="relative px-1 pt-2 select-none"
     >
-      {photoTrack
-        ? (
-          <PhotoToolbar
-            track={photos}
-            compact={compact}
-          />
-        )
-        : (
-          <TimelineToolbar
-            addRef={addRef}
-            editor={editor}
-            slotKind={slotKind}
-            isPlaying={isPlaying}
-            compact={compact}
-          />
+      {!photoTrack && (
+        <TimelineToolbar
+          addRef={addRef}
+          editor={editor}
+          slotKind={slotKind}
+          isPlaying={isPlaying}
+          compact={compact}
+        />
+      )}
+      {/* Always there, so that what appears in it is read out. It floats over the timeline and takes no room. */}
+      <div
+        role="status"
+        className="pointer-events-none absolute inset-x-2 top-0 z-50 flex justify-center"
+      >
+        {refused && (
+          <span className={clsx('rounded px-1.5 py-0.5 text-center text-xs font-medium', photoClasses.refusal)}>
+            {tPhoto(slowed ? 'overLimitWithNotes' : 'overLimit')}
+          </span>
         )}
+      </div>
       {padStart === LABEL_PAD_PX && (
         // Placed from the bottom: the rows above differ between the two layouts, those of the tracks do not.
         <div

@@ -183,10 +183,10 @@ describe('withPhotos with notes', () => {
   function cardAt(wrapped: VideoFrameRenderer, calls: ReturnType<typeof record>['calls'], tMs: number, at: { x: number; y: number; }) {
     wrapped.drawFrame({} as VideoContext2D, tMs)
     const { ctx } = createRecordingContext()
-    const roundRect = vi.fn()
-    Object.assign(ctx, { roundRect })
+    const fillText = vi.fn()
+    Object.assign(ctx, { fillText })
     calls.at(-1)!.foreground?.(ctx, () => at)
-    return roundRect.mock.calls[0]
+    return fillText.mock.calls[0]
   }
 
   it('marks the place all along and draws the card only while it is up', () => {
@@ -216,7 +216,7 @@ describe('withPhotos with notes', () => {
 
     expect(cardAt(sought, second.calls, 4000, middle)).toEqual(afterPlaying)
     // Left of the marker, though the marker is in the middle now.
-    expect(afterPlaying[0] + afterPlaying[2]).toBeLessThan(middle.x)
+    expect(afterPlaying[1]).toBeLessThan(middle.x)
   })
 
   it('shows a draft whatever the time, without the card of the schedule', () => {

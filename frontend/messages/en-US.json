@@ -727,7 +727,8 @@
       "routeCount": "{count} routes{locked, plural, =0 {} other {, # locked}}",
       "transitions": "Transitions between routes",
       "lockRoute": "Lock the length of {name}",
-      "routeLength": "{name} length"
+      "routeLength": "{name} length",
+      "extraStops": "Photos and notes add {extra} s; the video is {total} s long."
     },
     "style": {
       "template": "Template",
@@ -852,14 +853,12 @@
       "cameraTrack": "Camera",
       "strip": "{count, plural, one {# photo} other {# photos}}",
       "cameraStrip": "{count, plural, one {# camera view} other {# camera views}} (for reference)",
-      "empty": "Placed photos show up here",
-      "hint": "Drag a photo to move it, its right end to resize",
-      "hintTouch": "Tap a photo, then drag to move or resize",
       "block": "{name}, {place}, shown for {seconds} seconds",
       "handle": "Display time of {name}",
       "seconds": "{value} s",
       "km": "{value} km",
-      "overLimit": "Photos can stop the video for 120 s at most"
+      "overLimit": "Photos can stop the video for 120 s at most",
+      "overLimitWithNotes": "Photos and notes can add 120 s at most"
     },
     "cameraViews": {
       "tab": "Camera views",
@@ -903,8 +902,7 @@
       },
       "soon": {
         "title": "Coming soon",
-        "videos": "You will be able to place videos along the route.",
-        "notes": "You will be able to add text notes along the route."
+        "videos": "You will be able to place videos along the route."
       },
       "upload": "Upload photos",
       "uploadHint": "JPG / PNG, up to {max} photos, drop or click to choose",
@@ -943,7 +941,7 @@
       "coordinateHint": "Paste a coordinate; the photo goes to the nearest point of the route.",
       "choose": "The route passes here more than once. Which one?",
       "errors": {
-        "stopLimit": "Photos can stop the video for 120 seconds at most. Shorten or remove some first.",
+        "stopLimit": "Photo stops and note slowdowns can add 120 seconds at most. Shorten or remove some first.",
         "badCoordinate": "Enter “latitude, longitude”, e.g. 24.47550, 121.21350",
         "tooFar": "That is about {km} km from the route. Please check the coordinate."
       },
@@ -951,7 +949,8 @@
         "prompt": "Click the route to place the photo",
         "cancel": "Cancel placing",
         "tooFar": "Too far from the route. Click closer to it.",
-        "notReady": "The map is still loading. Try again shortly."
+        "notReady": "The map is still loading. Try again shortly.",
+        "notePrompt": "Click the route to place the note"
       },
       "caption": "Caption",
       "captionPlaceholder": "Optional, shown on the photo",
@@ -961,7 +960,7 @@
       "undo": {
         "deleted": "Deleted {name}",
         "action": "Undo",
-        "unplaced": "Photo restored, but not placed: the stops would be longer than 120 seconds."
+        "unplaced": "Photo restored, but not placed: photo stops and slowdowns would add more than 120 seconds."
       },
       "crop": {
         "title": "Crop photo",
@@ -995,7 +994,80 @@
       },
       "captionPlaceholderBelow": "Optional, shown below the frame",
       "uploadFull": "You have {max} photos, the most there can be. Delete one to add more.",
-      "skipped": "{max} photos at most: {count, plural, one {# photo was} other {# photos were}} not added."
+      "skipped": "{max} photos at most: {count, plural, one {# photo was} other {# photos were}} not added.",
+      "notes": {
+        "add": "Add note",
+        "cancel": "Cancel",
+        "empty": "No notes yet. Press “Add note” to put some text on the route.",
+        "full": "You have {max} notes, the most there can be. Delete one to add more.",
+        "display": "Where it shows",
+        "displays": {
+          "screen": "Top of video",
+          "place": "By the place"
+        },
+        "subtitle": "Subtitle",
+        "subtitleHint": "e.g. Day 2",
+        "title": "Title",
+        "titleHint": "e.g. Jiaming Lake",
+        "description": "Description",
+        "descriptionHint": "What you want to say here",
+        "optional": "Optional",
+        "position": "Place on route",
+        "needRoute": "Upload a route first to place notes.",
+        "pacing": "Pace",
+        "pacings": {
+          "slow": "Slow down",
+          "pass": "Full speed"
+        },
+        "summaries": {
+          "slow": "slow down, {seconds} s",
+          "pass": "full speed, {seconds} s"
+        },
+        "seconds": "Display time",
+        "icon": "Icon",
+        "noIcon": "No icon",
+        "noIconShort": "None",
+        "moreIcons": "Search more icons",
+        "iconSearch": "Search icons",
+        "iconSearchHint": "e.g. water, camp",
+        "iconNotFound": "No icon for “{query}”. Try another word, such as summit, water or camp.",
+        "color": "Color",
+        "colors": {
+          "mint": "Mint",
+          "sky": "Sky",
+          "lavender": "Lavender",
+          "rose": "Rose",
+          "peach": "Peach",
+          "cream": "Cream",
+          "oat": "Oat",
+          "custom": "Custom color"
+        },
+        "missing": "Still needed: {fields}",
+        "listSeparator": ", ",
+        "untitled": "Title",
+        "unplacedNote": "{count, plural, one {# note, not played} other {# notes, not played}}",
+        "sequence": "{count} notes in turn",
+        "crowded": "Notes are too close together here: this text will not show.",
+        "restoredUnplaced": "Note restored, but not placed: photo stops and slowdowns would add more than 120 seconds.",
+        "settings": "Settings for all notes",
+        "slowdown": "Slowdown",
+        "slowdowns": {
+          "light": "Slow {percent}%",
+          "medium": "Slower {percent}%",
+          "strong": "Almost still {percent}%"
+        },
+        "textSizes": {
+          "1": "Standard",
+          "2": "Large",
+          "3": "Larger",
+          "4": "Extra large",
+          "5": "Huge"
+        },
+        "slowdownRefused": "That slowdown would pass the 120-second limit, so it was not changed.",
+        "lead": "Text comes up early by",
+        "markerSizeLevel": "Marker size",
+        "textSizeLevel": "Text size"
+      }
     },
     "export": {
       "ratio": "Aspect ratio",

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { FLYOVER_DURATION_SECONDS, FLYOVER_PART_RANGES } from '@/lib/shareVideo/flyover/constants'
 import type { FlyoverPartId } from '@/lib/shareVideo/types'
 import { getPhotoStopSeconds } from '@/lib/trailStory/photos'
+import { buildPhotoSchedule } from '@/lib/trailStory/photoTimeline'
 import { getTrailMinimumDurationMs, getTrailTimeline, hasPickedLength } from '@/lib/trailStory/segments'
 import { DEFAULT_TIMELINE_PARTS, resolvePartSeconds } from '@/lib/trailStory/settings'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
@@ -23,7 +24,24 @@ export function TimeStep() {
   const timelineParts = useTrailStoryStore.use.timelineParts()
   const trailSegments = useTrailStoryStore.use.segments()
   const { updateSettings } = useTrailStoryActions()
-  const photoSeconds = getPhotoStopSeconds(useTrailStoryStore.use.photos())
+  const photos = useTrailStoryStore.use.photos()
+  const notes = useTrailStoryStore.use.notes()
+  const { slowdown, leadSeconds } = useTrailStoryStore.use.noteSettings()
+  const travelPacing = useTrailStoryStore.use.travelPacing()
+  const photoSeconds = getPhotoStopSeconds(photos)
+  // What the photos and notes add to the length of the video.
+  const schedule = buildPhotoSchedule({
+    photos,
+    notes,
+    slowdown,
+    leadSeconds,
+    segments: trailSegments,
+    durationMs,
+    timelineParts,
+    travelPacing,
+  })
+  const extraSeconds = Math.round((schedule.durationMs - schedule.contentDurationMs) / 100) / 10
+  const slowed = extraSeconds - photoSeconds > 0.05
   const totalPicked = hasPickedLength(trailSegments)
   const seconds = (ms: number) => t('seconds', { value: Math.round(ms / 100) / 10 })
 
@@ -82,11 +100,12 @@ export function TimeStep() {
           onChange={value => updateSettings({ durationMs: value * 1000 })}
         />
         <div className="text-xs leading-relaxed text-(--ts-muted)">{t(totalPicked ? 'time.totalPicked' : 'time.totalHint')}</div>
-        {photoSeconds > 0 && (
+        {(photoSeconds > 0 || slowed) && (
           <div className="text-xs leading-relaxed text-(--ts-muted)">
-            {t('time.photoStops', {
+            {t(slowed ? 'time.extraStops' : 'time.photoStops', {
               photos: photoSeconds,
-              total: Math.round((durationMs / 100) + (photoSeconds * 10)) / 10,
+              extra: extraSeconds,
+              total: Math.round((durationMs / 100) + ((slowed ? extraSeconds : photoSeconds) * 10)) / 10,
             })}
           </div>
         )}

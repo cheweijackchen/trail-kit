@@ -124,7 +124,11 @@ function expectWithinLead(schedule: PhotoSchedule, segments = one) {
   }
 }
 
+/** A start this close to the longest lead is at it: near a standstill the video runs 50 ms for 1 ms of content. */
+const AT_LEAD_MS = 0.1
+
 /**
+ * With a card at its longest lead, a longer one before it would slow the point further: time may then stay unused.
  * A shortened card has no time left beside it that it could use: it is cut by a card of another place that comes up on
  * time or later, or it is in a run of touching cards from the longest lead (or the start) to the end of its stretch.
  */
@@ -160,6 +164,10 @@ function expectNoTimeWasted(schedule: PhotoSchedule, { segments = one, leadSecon
     }, contentAt(note.position!, segments))
     return !!stopOf(note) || arrivalMs - startMs <= (Math.min(leadSeconds, note.seconds - 0.5) * 1000) + 1e-2
   }
+  const isAtLead = ({ note, startMs }: typeof cards[number]) => (
+    Math.abs((stopOf(note)?.startMs ?? placeMs(note.position!)) - startMs - (NOTE_MAX_LEAD_SECONDS * 1000)) < AT_LEAD_MS
+  )
+  const leadBound = cards.some(card => card.note.pacing === 'slow') && cards.some(isAtLead)
   cards.forEach((card, i) => {
     if (card.durationMs >= (card.note.seconds * 1000) - 1e-2) {
       return
@@ -172,15 +180,13 @@ function expectNoTimeWasted(schedule: PhotoSchedule, { segments = one, leadSecon
     while (touches(last)) {
       last++
     }
-    expect(isEdge(endOf(cards[last])), `${card.note.id}: time left behind it`).toBe(true)
+    expect(isEdge(endOf(cards[last])) || leadBound, `${card.note.id}: time left behind it`).toBe(true)
     let first = i
-    const isHeld = ({ note, startMs }: typeof cards[number]) => (
-      isEdge(startMs) || Math.abs((stopOf(note)?.startMs ?? placeMs(note.position!)) - startMs - (NOTE_MAX_LEAD_SECONDS * 1000)) < 1e-2
-    )
+    const isHeld = (held: typeof cards[number]) => isEdge(held.startMs) || isAtLead(held)
     while (!isHeld(cards[first]) && touches(first - 1)) {
       first--
     }
-    expect(isHeld(cards[first]), `${card.note.id}: time left before it`).toBe(true)
+    expect(isHeld(cards[first]) || leadBound, `${card.note.id}: time left before it`).toBe(true)
   })
 }
 
@@ -207,16 +213,16 @@ function toVideoTravels(schedule: PhotoSchedule, segments: typeof one) {
 }
 
 describe('slowing down', () => {
-  it.each([['light', 0.5], ['medium', 0.3], ['strong', 0.15]] as const)('%s slows to %d', (slowdown, rate) => {
+  it.each([['light', 0.1], ['medium', 0.05], ['strong', 0.02]] as const)('%s slows to %d', (slowdown, rate) => {
     expect(getSlowdownRate(slowdown)).toBe(rate)
   })
 
-  it('adds 2.8 s for one note shown 5 s at the medium slowdown, with the place passed 2.5 s in', () => {
+  it('adds 3.8 s for one note shown 5 s at the medium slowdown, with the place passed 2.5 s in', () => {
     const schedule = build([makeNote('a', at(0.5))])
     const [card] = cardsOf(schedule)
 
     expect(card.durationMs).toBeCloseTo(5000)
-    expect(extraMs(schedule)).toBeCloseTo(2800)
+    expect(extraMs(schedule)).toBeCloseTo(3800)
     expect(toVideoMs(schedule, contentAt(at(0.5))) - card.startMs).toBeCloseTo(2500, 3)
     expect(schedule.slows).toHaveLength(1)
     expect(schedule.slows![0]).toMatchObject({
@@ -226,8 +232,8 @@ describe('slowing down', () => {
     // One second down, three at the slow speed, one up.
     const speed = (ms: number) => (toContentMs(schedule, card.startMs + ms + 1) - toContentMs(schedule, card.startMs + ms)) / 1
     expect(speed(-100)).toBeCloseTo(1)
-    expect(speed(500)).toBeCloseTo(0.65, 2)
-    expect(speed(2500)).toBeCloseTo(0.3)
+    expect(speed(500)).toBeCloseTo(0.525, 2)
+    expect(speed(2500)).toBeCloseTo(0.05)
     expect(speed(5100)).toBeCloseTo(1)
     expect(getNoteCardAt(schedule, card.startMs + 100)?.note.id).toBe('a')
     expect(getNoteCardAt(schedule, endOf(card) + 1)).toBeNull()
@@ -257,7 +263,7 @@ describe('slowing down', () => {
     expect(b.startMs).toBeCloseTo(endOf(a), 3)
     expect(schedule.slows).toHaveLength(1)
     expect(schedule.slows![0].durationMs).toBeCloseTo(10_000)
-    expect(extraMs(schedule)).toBeCloseTo(0.7 * 9000)
+    expect(extraMs(schedule)).toBeCloseTo(0.95 * 9000)
   })
 
   it('brings a card less than a second behind right after the one before', () => {
@@ -499,13 +505,13 @@ describe('the end of a photo', () => {
 describe('notes and photos', () => {
   const photos = [makePhoto('p', at(0.5))]
 
-  it('plays the card up to the arrival at a photo of the same place, adding 3.15 s', () => {
+  it('plays the card up to the arrival at a photo of the same place, adding 4.275 s', () => {
     const schedule = build([makeNote('a', at(0.5))], { photos })
     const [card] = cardsOf(schedule)
 
     expect(card.durationMs).toBeCloseTo(5000)
     expect(endOf(card)).toBeCloseTo(getPhotoStartMs(schedule, 'p')!, 3)
-    expect(extraMs(schedule)).toBeCloseTo(3150)
+    expect(extraMs(schedule)).toBeCloseTo(4275)
     // Full speed again once the photo has gone.
     const after = schedule.stops[0].startMs + 3000
     expect(toContentMs(schedule, after + 100) - toContentMs(schedule, after)).toBeCloseTo(100)
@@ -518,7 +524,7 @@ describe('notes and photos', () => {
 
     expect(card.startMs).toBeCloseTo(schedule.stops[0].startMs + 3000, 3)
     expect(card.durationMs).toBeCloseTo(5000)
-    expect(extraMs(schedule)).toBeCloseTo(2800)
+    expect(extraMs(schedule)).toBeCloseTo(3800)
     expectSound(schedule)
   })
 
@@ -560,7 +566,7 @@ describe('the ends of a segment', () => {
     expect([early.note.id, late.note.id]).toEqual(['early', 'late'])
     expect(endOf(early)).toBeCloseTo(toVideoMs(schedule, travels[0].endMs), 3)
     expect(late.startMs).toBeCloseTo(toVideoMs(schedule, travels[1].startMs), 3)
-    expect(extraMs(schedule)).toBeCloseTo(5600)
+    expect(extraMs(schedule)).toBeCloseTo(7600)
     expectSound(schedule, two)
   })
 })
@@ -626,7 +632,7 @@ describe('video time', () => {
     const schedule = build([makeNote('a', at(0.5))])
     const shown = toVideoSections(sections, schedule)
 
-    expect(shown[shown.length - 1].endMs).toBeCloseTo(DURATION_MS + 2800)
+    expect(shown[shown.length - 1].endMs).toBeCloseTo(DURATION_MS + 3800)
     expect(shown.reduce((sum, section) => sum + section.ratio, 0)).toBeCloseTo(1)
   })
 })
