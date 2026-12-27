@@ -98,7 +98,7 @@ export function usePhotoTrack({ schedule, timelineParts, travelPacing, contentRe
 
   const getLimit = useLengthLimit()
   /** What refused the last change; a new object each time, so that its message stays anew. */
-  const [refusal, setRefusal] = useState<{ limit: LengthLimit; } | null>(null)
+  const [refusal, setRefusal] = useState<{ limit: LengthLimit; moved?: boolean; } | null>(null)
   useEffect(() => {
     if (!refusal) {
       return
@@ -106,9 +106,12 @@ export function usePhotoTrack({ schedule, timelineParts, travelPacing, contentRe
     const timer = window.setTimeout(() => setRefusal(null), PHOTO_MESSAGE_MS)
     return () => window.clearTimeout(timer)
   }, [refusal])
-  function refuse(reason: string) {
+  function refuse(reason: string, moved = false) {
     if (reason === 'stop-limit' || reason === 'lock-limit') {
-      setRefusal({ limit: reason })
+      setRefusal({
+        limit: reason,
+        moved,
+      })
     }
   }
 
@@ -173,7 +176,7 @@ export function usePhotoTrack({ schedule, timelineParts, travelPacing, contentRe
     const result = placePhoto(id, position)
     if (!result.ok) {
       followRef.current = null
-      refuse(result.reason)
+      refuse(result.reason, true)
     }
   }
 
@@ -332,6 +335,8 @@ export function usePhotoTrack({ schedule, timelineParts, travelPacing, contentRe
     selectedId,
     preview,
     refusal: (preview?.mode === 'resize' ? preview.limit : null) ?? refusal?.limit ?? null,
+    /** The refused change was a move: nothing was moved, rather than nothing made longer. */
+    refusedMove: !(preview?.mode === 'resize' && preview.limit) && !!refusal?.moved,
     disabled,
     placeLabel,
     focusRef,

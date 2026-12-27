@@ -861,7 +861,8 @@
       "km": "{value} 公里",
       "overLimit": "照片停留合計最多 120 秒，沒有加長",
       "overLimitWithNotes": "照片停留與標註減速合計最多 120 秒，沒有加長",
-      "lockLimit": "總長度已鎖住，路線會太短，沒有加長"
+      "lockLimit": "總長度已鎖住，路線會太短，沒有加長",
+      "lockLimitMove": "總長度已鎖住，移過去路線會太短，沒有移動"
     },
     "cameraViews": {
       "tab": "鏡頭視角",

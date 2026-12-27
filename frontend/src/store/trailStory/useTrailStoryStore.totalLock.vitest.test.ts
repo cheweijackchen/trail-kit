@@ -75,6 +75,17 @@ describe('total length, not locked', () => {
     expect(get().durationMs).toBe(47_000)
     expect(totalMs()).toBe(50_000)
   })
+
+  // From a short route, where the notes are crowded and add less than they will.
+  it.each([[15, 10], [30, 5]])('reaches the total picked from %i seconds with notes of %i seconds', (start, seconds) => {
+    setup(1, start)
+    for (const share of [0.18, 0.21, 0.28]) {
+      addNote(share, seconds)
+    }
+    actions().setTotalMs(95_000)
+
+    expect(Math.abs(totalMs() - 95_000)).toBeLessThanOrEqual(1)
+  })
 })
 
 describe('total length, locked', () => {

@@ -73,7 +73,14 @@ export function useTrailStoryMedia({ schedule, player, locked, onTakeStage, onYi
     setMediaKind('photos')
     return files.addFiles(picked)
   }
-  const jumpTo = usePhotoPlayhead(schedule, photos, player, notes, noteSettings)
+  const lockedTotalMs = useTrailStoryStore.use.lockedTotalMs()
+  const route = useMemo(() => ({
+    segments,
+    timelineParts,
+    travelPacing,
+    lockedTotalMs,
+  }), [segments, timelineParts, travelPacing, lockedTotalMs])
+  const jumpTo = usePhotoPlayhead(schedule, photos, player, notes, noteSettings, route)
   const [notice, setNotice] = useState<MediaNotice | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [choice, setChoice] = useState<PhotoChoice | null>(null)

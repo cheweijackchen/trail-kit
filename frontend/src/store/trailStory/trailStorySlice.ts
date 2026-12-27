@@ -58,7 +58,7 @@ import {
   DEFAULT_TRAIL_STORY_SETTINGS,
   type TrailStorySettings,
 } from '@/lib/trailStory/settings'
-import { getExtraMs, getLengthLimit, getRelockPatch, getRouteBoundsMs, type LengthLimit } from '@/lib/trailStory/totalLength'
+import { getExtraMs, getLengthLimit, getRelockPatch, getRouteBoundsMs, type LengthLimit, solveRouteMs } from '@/lib/trailStory/totalLength'
 
 export const TRAIL_STORY_STEPS = ['route', 'time', 'style', 'map', 'camera', 'media', 'export'] as const
 export type TrailStoryStep = typeof TRAIL_STORY_STEPS[number]
@@ -517,11 +517,12 @@ const createSlice = (set: ReturnType<typeof keepingTotal>, get: () => TrailStory
     },
     setTotalMs: (totalMs) => {
       const state = get()
-      const extraMs = getExtraMs(state, state.durationMs)
       if (state.lockedTotalMs === null) {
-        get().actions.updateSettings({ durationMs: totalMs - extraMs })
+        // Solved for: what the notes add changes with the length of the route.
+        get().actions.updateSettings({ durationMs: solveRouteMs(state, totalMs) })
         return
       }
+      const extraMs = getExtraMs(state, state.durationMs)
       const { minMs, maxMs } = getRouteBoundsMs(state)
       set({ lockedTotalMs: Math.min(maxMs + extraMs, Math.max(minMs + extraMs, totalMs)) })
     },

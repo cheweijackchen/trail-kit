@@ -91,7 +91,7 @@ export function useNoteTrack({ schedule, timelineParts, travelPacing, contentWid
   }
 
   /** What refused the last change; a new object each time, so that its message stays anew. */
-  const [refusal, setRefusal] = useState<{ limit: LengthLimit; } | null>(null)
+  const [refusal, setRefusal] = useState<{ limit: LengthLimit; moved?: boolean; } | null>(null)
   useEffect(() => {
     if (!refusal) {
       return
@@ -123,7 +123,10 @@ export function useNoteTrack({ schedule, timelineParts, travelPacing, contentWid
     if (result.ok) {
       onPick?.(id)
     } else if (result.reason === 'stop-limit' || result.reason === 'lock-limit') {
-      setRefusal({ limit: result.reason })
+      setRefusal({
+        limit: result.reason,
+        moved: true,
+      })
     }
   }
 
@@ -270,6 +273,8 @@ export function useNoteTrack({ schedule, timelineParts, travelPacing, contentWid
     travels,
     preview,
     refusal: (preview?.mode === 'resize' ? preview.limit : null) ?? refusal?.limit ?? null,
+    /** The refused change was a move: nothing was moved, rather than nothing made longer. */
+    refusedMove: !(preview?.mode === 'resize' && preview.limit) && !!refusal?.moved,
     disabled,
     /** True while a note is being dragged: the timeline must not scroll under it. */
     isHeld: () => !!dragRef.current,

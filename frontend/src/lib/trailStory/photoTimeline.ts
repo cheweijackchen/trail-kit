@@ -116,6 +116,24 @@ export function createRouteClock({ segments, durationMs, timelineParts, travelPa
   }
 }
 
+/**
+ * The same moment of the route when its length changes: the same place while travelling, else as far into (or from the
+ * end of) the opening, transition or ending, which last the same.
+ */
+export function mapContentMs(from: RouteClockParams, to: RouteClockParams, contentMs: number): number {
+  const before = getTrailTimeline(from.segments, from.durationMs, from.timelineParts).travels
+  const after = getTrailTimeline(to.segments, to.durationMs, to.timelineParts).travels
+  const i = before.findLastIndex(({ startMs }) => contentMs >= startMs)
+  if (i < 0) {
+    return contentMs
+  }
+  if (contentMs >= before[i].endMs) {
+    return after[i].endMs + (contentMs - before[i].endMs)
+  }
+  const position = createRouteClock(from).contentMsToPosition(contentMs)
+  return (position && createRouteClock(to).positionToContentMs(position)) ?? contentMs
+}
+
 export function emptyPhotoSchedule(contentDurationMs: number): PhotoSchedule {
   return {
     contentDurationMs,

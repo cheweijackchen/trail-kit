@@ -861,7 +861,8 @@
       "km": "{value} km",
       "overLimit": "Photos can stop the video for 120 s at most",
       "overLimitWithNotes": "Photos and notes can add 120 s at most",
-      "lockLimit": "Total length is locked and the route would be too short: not made longer"
+      "lockLimit": "Total length is locked and the route would be too short: not made longer",
+      "lockLimitMove": "Total length is locked and the route would be too short: not moved"
     },
     "cameraViews": {
       "tab": "Camera views",

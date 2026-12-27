@@ -133,6 +133,8 @@ export function CameraTimeline({
   const slowed = useTrailStoryStore(s => s.notes.some(note => note.position && note.pacing === 'slow'))
   /** What refused the last change on the edited track, or would refuse the one being dragged. */
   const refusal = photoTrack ? (editsNotes ? noteTrack.refusal : photos.refusal) : null
+  const refusedMove = editsNotes ? noteTrack.refusedMove : photos.refusedMove
+  const lockMessage = refusedMove ? 'lockLimitMove' : 'lockLimit'
   const sharedLimit = slowed ? 'overLimitWithNotes' : 'overLimit'
   /** The names of the tracks, top to bottom, with the height of each. */
   const strip = 'mt-1 h-3'
@@ -170,7 +172,7 @@ export function CameraTimeline({
       >
         {refusal && (
           <span className={clsx('rounded px-1.5 py-0.5 text-center text-xs font-medium', photoClasses.refusal)}>
-            {tPhoto(refusal === 'lock-limit' ? 'lockLimit' : sharedLimit)}
+            {tPhoto(refusal === 'lock-limit' ? lockMessage : sharedLimit)}
           </span>
         )}
       </div>

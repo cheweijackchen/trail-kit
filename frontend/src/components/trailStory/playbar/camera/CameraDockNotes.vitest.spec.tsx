@@ -288,6 +288,29 @@ describe('CameraDock note track', () => {
     expect(screen.getByRole('status').textContent).toContain('Total length is locked')
   })
 
+  it('says a move was not made when the lock refuses it', () => {
+    addNote('a', 0.5)
+    const { actions } = state()
+    useTrailStoryStore.setState({
+      actions: {
+        ...actions,
+        placeNote: () => ({
+          ok: false,
+          reason: 'lock-limit',
+        }),
+      },
+    })
+    renderDock()
+
+    fireEvent.keyDown(block('a'), {
+      key: 'ArrowRight',
+      shiftKey: true,
+    })
+
+    expect(screen.getByRole('status').textContent).toContain('not moved')
+    useTrailStoryStore.setState({ actions })
+  })
+
   it('does nothing while disabled', () => {
     addNote('a', 0.2)
     renderDock({ disabled: true })

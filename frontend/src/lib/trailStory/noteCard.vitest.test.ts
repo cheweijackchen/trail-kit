@@ -154,6 +154,15 @@ describe('placeTopCard', () => {
     expect(large.lines.at(-1)!.x).toBeLessThan(large.textX)
   })
 
+  it('cuts the description short when the smallest size is still taller than the frame', () => {
+    const box = top([], '很長的說明'.repeat(400))
+    const described = box.lines.filter(line => line.role === 'description')
+    expect(box.y + box.height).toBeLessThan(1920 - 24)
+    expect(described.length).toBeGreaterThan(0)
+    expect(described.at(-1)!.text.endsWith('…')).toBe(true)
+    expect(box.lines.filter(line => line.role !== 'description').map(line => line.text).join('')).toBe('第 2 天嘉明湖')
+  })
+
   it('leaves no room for an icon it does not have', () => {
     const plain = placeTopCard({
       size,

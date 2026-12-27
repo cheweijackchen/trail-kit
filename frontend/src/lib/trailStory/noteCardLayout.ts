@@ -128,6 +128,17 @@ interface Style {
   lineIcon?: boolean;
   fill?: boolean;
   plain?: boolean;
+  /** Of the description: the rest is cut off and the last line says so. */
+  maxDescriptionLines?: number;
+}
+
+/** `lines` with the last one ending in an ellipsis that still fits. */
+function cutShort(lines: readonly string[], maxWidth: number, width: (text: string) => number): string[] {
+  const last = [...lines.at(-1) ?? '']
+  while (last.length && width(`${last.join('')}…`) > maxWidth) {
+    last.pop()
+  }
+  return lines.length ? [...lines.slice(0, -1), `${last.join('').trimEnd()}…`] : []
 }
 
 /** `setLines`, once for the same card when `cacheKey` says what `measure` measures with. */
@@ -150,7 +161,7 @@ function setCard(
 }
 
 /** The card at `scale`, no wider than `maxWidth`, fitting its text unless it is to fill that. */
-function setLines(content: NoteCardContent, scale: number, maxWidth: number, { withIcon, lineIcon, fill, plain }: Style, measure: MeasureNoteText): Unplaced {
+function setLines(content: NoteCardContent, scale: number, maxWidth: number, { withIcon, lineIcon, fill, plain, maxDescriptionLines = Infinity }: Style, measure: MeasureNoteText): Unplaced {
   const padX = (plain ? PLAIN_PAD : PAD_X) * scale
   const padY = (plain ? PLAIN_PAD : PAD_Y) * scale
   const side = withIcon ? (lineIcon ? LINE_ICON_BOX : ICON_BOX) * scale : 0
@@ -166,7 +177,10 @@ function setLines(content: NoteCardContent, scale: number, maxWidth: number, { w
     const width = (text: string) => measure(text, size, weight)
     const under = stacked && (role === 'description' || (role === 'title' && width(content.title) > room))
     const lineRoom = under ? Math.max(1, maxWidth - (2 * padX)) : room
-    const wrapped = content[role].split('\n').flatMap(part => wrapCaption(part, lineRoom, width))
+    let wrapped = content[role].split('\n').flatMap(part => wrapCaption(part, lineRoom, width))
+    if (role === 'description' && wrapped.length > maxDescriptionLines) {
+      wrapped = cutShort(wrapped.slice(0, maxDescriptionLines), lineRoom, width)
+    }
     if (wrapped.length && under) {
       height = Math.max(height, padY + side)
     }
@@ -349,10 +363,11 @@ export function placeTopCard({ size, content, level, occupied = [], measure, cac
     (y, area) => (area.right > x && area.left < x + width ? Math.max(y, area.bottom + gap) : y),
     TOP_MARGIN * unit,
   )
-  const set = (shrink: number, width: number) => setCard(content, scaleOf(size, level) * shrink, width, {
+  const set = (shrink: number, width: number, maxDescriptionLines?: number) => setCard(content, scaleOf(size, level) * shrink, width, {
     withIcon,
     lineIcon,
     fill: true,
+    maxDescriptionLines,
   }, measure, cacheKey)
   for (const { x, width } of spans) {
     const card = set(1, width)
@@ -370,6 +385,12 @@ export function placeTopCard({ size, content, level, occupied = [], measure, cac
   while (card.height > floor && shrink > MIN_TOP_SHRINK) {
     shrink = Math.max(MIN_TOP_SHRINK, shrink * SHRINK)
     card = set(shrink, full)
+  }
+  // At the smallest size and still too tall: the description gives way, the title and subtitle stay.
+  let kept = card.lines.filter(line => line.role === 'description').length
+  while (card.height > floor && kept > 0) {
+    kept--
+    card = set(shrink, full, kept)
   }
   return {
     ...card,
