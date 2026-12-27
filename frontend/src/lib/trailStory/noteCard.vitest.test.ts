@@ -4,7 +4,7 @@ import type { ShareVideoOptions, VideoContext2D } from '@/lib/shareVideo/types'
 import { drawNoteCard } from './noteCardDraw'
 import { chooseBesideSide, type MeasureNoteText, placeBesideCard, placeBottomCard, placeTopCard } from './noteCardLayout'
 import { NOTE_COLORS } from './notes'
-import { getContrast, getNoteCardAlpha, getNoteIconColor, getNoteMarkerAlpha, getNoteSubtitleColor, NOTE_INK, NOTE_WHITE } from './noteStyle'
+import { getContrast, getNoteCardAlpha, getNoteIconColor, getNoteMarkerAlpha, NOTE_INK, NOTE_WHITE } from './noteStyle'
 import { makeNote } from './photoTestData'
 
 const size = {
@@ -229,11 +229,6 @@ describe('note colors', () => {
     expect(getNoteIconColor('#A8D5BA')).toBe(NOTE_INK)
     expect(getNoteIconColor('#3A2A6B')).toBe(NOTE_WHITE)
   })
-
-  it('turns a subtitle too dark for the card white', () => {
-    expect(getNoteSubtitleColor('#A8D5BA')).toBe('#A8D5BA')
-    expect(getNoteSubtitleColor('#3A2A6B')).toBe(NOTE_WHITE)
-  })
 })
 
 describe('note fades', () => {
@@ -257,6 +252,8 @@ describe('icon in lines', () => {
     /** The colors of the rounded boxes filled, and of the lines stroked. */
     const boxes: unknown[] = []
     const strokes: unknown[] = []
+    /** The color each text was filled with. */
+    const texts = new Map<string, unknown>()
     const ctx = {
       save() {},
       restore() {},
@@ -264,7 +261,9 @@ describe('icon in lines', () => {
       scale() {},
       beginPath() {},
       fill() {},
-      fillText() {},
+      fillText(text: string) {
+        texts.set(text, this.fillStyle)
+      },
       measureText: (text: string) => ({ width: text.length * 30 }),
       roundRect() {
         boxes.push(this.fillStyle)
@@ -294,6 +293,7 @@ describe('icon in lines', () => {
       box,
       boxes,
       strokes,
+      texts,
     }
   }
 
@@ -306,11 +306,11 @@ describe('icon in lines', () => {
     expect(line.strokes).toContain(NOTE_COLORS.yellow)
   })
 
-  it('turns white when its color is too dark for the card', () => {
-    const { strokes } = draw('outline', '#112233')
+  it('keeps a color however dark it is, in the lines and the subtitle', () => {
+    const { strokes, texts } = draw('outline', '#112233')
 
-    expect(strokes).not.toContain('#112233')
-    expect(strokes).toContain(NOTE_WHITE)
+    expect(strokes).toContain('#112233')
+    expect(texts.get('Day 2')).toBe('#112233')
   })
 
   it('is centered on the title and stays inside the card', () => {

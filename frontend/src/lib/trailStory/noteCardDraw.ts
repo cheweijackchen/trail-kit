@@ -8,7 +8,7 @@ import { drawNoteIcon } from './noteIconDraw'
 import { getNoteIcon } from './noteIcons'
 import type { TrailNote } from './notes'
 import {
-  getNoteIconColor, getNoteSubtitleColor, NOTE_CARD_FILL, NOTE_DESCRIPTION_COLOR, NOTE_INK, NOTE_SHADOW_COLOR, NOTE_WHITE,
+  getNoteIconColor, NOTE_CARD_FILL, NOTE_DESCRIPTION_COLOR, NOTE_INK, NOTE_SHADOW_COLOR, NOTE_WHITE,
 } from './noteStyle'
 
 /** Of the icon's square. */
@@ -48,7 +48,7 @@ function paint(ctx: VideoContext2D, box: NoteCardBox, note: TrailNote, options: 
 
   const glyph = getNoteIcon(note.icon)
   if (icon && glyph && note.iconStyle === 'outline') {
-    drawNoteIcon(ctx, glyph, x + icon.x + (icon.side / 2), y + icon.y + (icon.side / 2), icon.side * LINE_ICON_SIZE, getNoteSubtitleColor(note.color))
+    drawNoteIcon(ctx, glyph, x + icon.x + (icon.side / 2), y + icon.y + (icon.side / 2), icon.side * LINE_ICON_SIZE, note.color)
   } else if (icon && glyph) {
     ctx.fillStyle = note.color
     ctx.beginPath()
@@ -58,7 +58,7 @@ function paint(ctx: VideoContext2D, box: NoteCardBox, note: TrailNote, options: 
   }
 
   const colors = {
-    subtitle: getNoteSubtitleColor(note.color),
+    subtitle: note.color,
     title: NOTE_WHITE,
     description: plain ? NOTE_WHITE : NOTE_DESCRIPTION_COLOR,
   }

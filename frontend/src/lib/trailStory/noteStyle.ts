@@ -10,9 +10,6 @@ export const NOTE_SHADOW_COLOR = 'rgba(0, 0, 0, 0.35)'
 /** Around the white parts of a marker, which a light note color would swallow. */
 export const NOTE_HOLE_EDGE = 'rgba(43, 39, 36, 0.45)'
 
-/** Text of the subtitle's size needs this much contrast with the card. */
-const SUBTITLE_MIN_CONTRAST = 4.5
-
 /** Both are part of the card's display time. */
 export const NOTE_CARD_FADE_MS = 300
 /** How long the markers take to go once the last travel is over. */
@@ -42,18 +39,13 @@ export function getNoteIconColor(fill: string): string {
   return getContrast(fill, NOTE_INK) >= getContrast(fill, NOTE_WHITE) ? NOTE_INK : NOTE_WHITE
 }
 
-/** The subtitle, and an icon drawn in lines, take the note's color unless that is too dark to read on the card. */
-export function getNoteSubtitleColor(color: string): string {
-  return getContrast(color, NOTE_INK) >= SUBTITLE_MIN_CONTRAST ? color : NOTE_WHITE
-}
-
 /** How a note's icon is shown in the panel; without an icon the color is always behind. */
 export function getNoteSwatchStyle(color: string, iconStyle: NoteIconStyle, icon: string | null): { backgroundColor: string; color: string; } {
   // Lines of a light color need the card's dark surface to be seen.
   return iconStyle === 'outline' && icon !== null
     ? {
       backgroundColor: NOTE_INK,
-      color: getNoteSubtitleColor(color),
+      color,
     }
     : {
       backgroundColor: color,
