@@ -958,7 +958,6 @@
       "ratio": "照片比例",
       "cropAction": "裁切",
       "delete": "刪除{name}",
-      "deleteAction": "刪除",
       "undo": {
         "deleted": "已刪除 {name}",
         "action": "復原",

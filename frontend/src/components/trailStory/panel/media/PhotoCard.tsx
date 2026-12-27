@@ -8,13 +8,13 @@ import { useEffect, useRef } from 'react'
 import type { TrailStoryMedia } from '@/hooks/trailStory/useTrailStoryMedia'
 import type { TrailPhoto } from '@/lib/trailStory/photos'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
+import { CARD_ICON_CLASS } from './cardIcon'
 import { CroppedPhoto } from './CroppedPhoto'
 import { PhotoCardActions } from './PhotoCardActions'
+import { PhotoDeleteButton } from './PhotoDeleteButton'
 import { PhotoEditor } from './PhotoEditor'
 import { PhotoPlaceControls } from './PhotoPlaceControls'
 
-/** A bare icon; on touch screens an unseen margin around it takes the taps too (the button must not clip it). */
-const TOGGLE_CLASS = '-mt-1 -mr-1 shrink-0 overflow-visible! text-(--mantine-color-text)! pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5'
 const THUMBNAIL_PX = 56
 
 interface Props {
@@ -31,9 +31,11 @@ interface Props {
 export function PhotoCard({ photo, index, mileage, media, mapReady, onDelete }: Props) {
   const t = useTranslations('trail-story.media')
   const selected = useTrailStoryStore.use.selectedPhotoId() === photo.id
-  const editing = media.editingId === photo.id
+  const placed = photo.position !== null
+  // Its settings wait until it has a place.
+  const editing = placed && media.editingId === photo.id
   const cardRef = useRef<HTMLLIElement>(null)
-  const toggleRef = useRef<HTMLButtonElement>(null)
+  const focusRef = useRef<HTMLButtonElement>(null)
   const seconds = t('secondsValue', { seconds: photo.seconds })
 
   const choosing = media.choice?.photoId === photo.id
@@ -53,7 +55,7 @@ export function PhotoCard({ photo, index, mileage, media, mapReady, onDelete }: 
   // Brought back by "undo".
   useEffect(() => {
     if (focusRequested) {
-      toggleRef.current?.focus()
+      focusRef.current?.focus()
       focusCard(null)
     }
   }, [focusRequested, focusCard])
@@ -61,7 +63,7 @@ export function PhotoCard({ photo, index, mileage, media, mapReady, onDelete }: 
   function handleMoveEarlier() {
     media.moveEarlier(photo.id, index!)
     // The button goes away once the photo is the first.
-    toggleRef.current?.focus()
+    focusRef.current?.focus()
   }
 
   return (
@@ -77,7 +79,9 @@ export function PhotoCard({ photo, index, mileage, media, mapReady, onDelete }: 
     >
       <div className="flex items-start gap-1">
         <UnstyledButton
-          aria-label={t(photo.position ? 'jumpTo' : 'select', { name: photo.name })}
+          ref={placed ? undefined : focusRef}
+          data-photo-focus={!placed || undefined}
+          aria-label={t(placed ? 'jumpTo' : 'select', { name: photo.name })}
           className="flex! min-w-0 flex-1 items-center gap-2"
           onClick={() => media.open(photo.id)}
         >
@@ -95,33 +99,43 @@ export function PhotoCard({ photo, index, mileage, media, mapReady, onDelete }: 
             <span className="text-xs text-(--ts-muted)">{mileage ? `${mileage}・${seconds}` : seconds}</span>
           </span>
         </UnstyledButton>
-        {/* At the card's top right corner. */}
-        <ActionIcon
-          ref={toggleRef}
-          data-photo-toggle
-          variant="subtle"
-          color="gray"
-          size={32}
-          className={TOGGLE_CLASS}
-          aria-expanded={editing}
-          aria-label={t('settings', { name: photo.name })}
-          onClick={() => media.toggleEdit(photo.id)}
-        >
-          <IconChevronDown
-            aria-hidden
-            size={17}
-            className={clsx('transition-transform motion-reduce:transition-none', editing && 'rotate-180')}
-          />
-        </ActionIcon>
+        {/* At the card's top right corner: a photo without a place has no settings to open, only delete. */}
+        {placed
+          ? (
+            <ActionIcon
+              ref={focusRef}
+              data-photo-focus
+              variant="subtle"
+              color="gray"
+              size={32}
+              className={clsx(CARD_ICON_CLASS, '-mt-1 -mr-1')}
+              aria-expanded={editing}
+              aria-label={t('settings', { name: photo.name })}
+              onClick={() => media.toggleEdit(photo.id)}
+            >
+              <IconChevronDown
+                aria-hidden
+                size={17}
+                className={clsx('transition-transform motion-reduce:transition-none', editing && 'rotate-180')}
+              />
+            </ActionIcon>
+          )
+          : (
+            <PhotoDeleteButton
+              className="-mt-1 -mr-1"
+              name={photo.name}
+              onDelete={onDelete}
+            />
+          )}
       </div>
-      {(editing || !photo.position) && (
+      {editing && (
         <PhotoCardActions
           name={photo.name}
           onMoveEarlier={index ? handleMoveEarlier : undefined}
           onDelete={onDelete}
         />
       )}
-      {(editing || !photo.position) && (
+      {(editing || !placed) && (
         <PhotoPlaceControls
           photo={photo}
           media={media}

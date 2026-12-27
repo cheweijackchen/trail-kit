@@ -90,6 +90,21 @@ function addPhoto(name = 'a.jpg') {
   return state().photos.at(-1)!.id
 }
 
+/** Only a photo with a place has settings to open. */
+function addPlacedPhoto(name?: string) {
+  if (!state().segments.length) {
+    setRoute()
+  }
+  const id = addPhoto(name)
+  act(() => {
+    state().actions.placePhoto(id, {
+      segmentId: state().segments[0].id,
+      share: 0.5,
+    })
+  })
+  return id
+}
+
 async function upload(...names: string[]) {
   const input = document.querySelector<HTMLInputElement>('input[type=file]')!
   await act(async () => {
@@ -339,7 +354,7 @@ describe('photo panel', () => {
   })
 
   it('edits the caption without cutting into an input method', () => {
-    addPhoto()
+    addPlacedPhoto()
     fireEvent.click(button('Settings of a.jpg'))
     const field = screen.getByRole<HTMLTextAreaElement>('textbox', { name: /Caption/ })
 
@@ -358,7 +373,7 @@ describe('photo panel', () => {
   })
 
   it('sets one time by typing or stepping, and applies the default to all', () => {
-    addPhoto('a.jpg')
+    addPlacedPhoto('a.jpg')
     addPhoto('b.jpg')
     fireEvent.click(button('Settings of a.jpg'))
     const own = screen.getByRole('textbox', { name: 'Display time of a.jpg' })
@@ -373,6 +388,18 @@ describe('photo panel', () => {
 
     fireEvent.click(button('Apply to all'))
     expect(state().photos.map(photo => photo.seconds)).toEqual([3.5, 3.5])
+  })
+
+  it('offers delete instead of the settings until a photo has a place', () => {
+    setRoute()
+    addPhoto()
+    expect(button('Delete a.jpg')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Settings of a.jpg' })).toBeNull()
+
+    fireEvent.click(button('Place at playhead'))
+
+    expect(button('Settings of a.jpg').getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('button', { name: 'Delete a.jpg' })).toBeNull()
   })
 
   it('reorders the photos of a place and deletes one', () => {
@@ -408,10 +435,10 @@ describe('photo panel', () => {
     }
 
     fireEvent.click(button('Delete b.jpg'), { detail: 1 })
-    expectFocus('Settings of c.jpg')
+    expectFocus('Select c.jpg')
     // The last card: the one before it.
     fireEvent.click(button('Delete c.jpg'), { detail: 1 })
-    expectFocus('Settings of a.jpg')
+    expectFocus('Select a.jpg')
     fireEvent.click(button('Delete a.jpg'), { detail: 1 })
     expectFocus(/^Upload photos/)
   })
@@ -443,8 +470,7 @@ describe('photo panel', () => {
   })
 
   it('has the display time and the look of the photos in two blocks', () => {
-    setRoute()
-    addPhoto()
+    addPlacedPhoto()
     const look = screen.getByRole('group', { name: 'Display' })
     const time = screen.getByRole('group', { name: 'Display time each' })
     expect(within(time).getByRole('button', { name: 'Apply to all' })).toBeTruthy()
@@ -474,7 +500,7 @@ describe('photo panel', () => {
     fireEvent.click(button('Undo'))
 
     expect(state().photos.map(photo => photo.name)).toEqual(['a.jpg', 'b.jpg'])
-    expect(document.activeElement).toBe(button('Settings of a.jpg'))
+    expect(document.activeElement).toBe(button('Select a.jpg'))
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
   })
 
@@ -533,7 +559,7 @@ describe('photo panel', () => {
   })
 
   it('changes the crop only when the dialog is applied', async () => {
-    addPhoto()
+    addPlacedPhoto()
     fireEvent.click(button('Settings of a.jpg'))
 
     fireEvent.click(button('Crop'))
@@ -561,7 +587,7 @@ describe('photo panel', () => {
   })
 
   it('resizes the box from a handle and lights "Crop" for a free one, until reset', async () => {
-    addPhoto()
+    addPlacedPhoto()
     fireEvent.click(button('Settings of a.jpg'))
     fireEvent.click(button('Crop'))
     let dialog = await screen.findByRole('dialog')
@@ -587,7 +613,7 @@ describe('photo panel', () => {
   })
 
   it('applies a ratio of the row at once, as one of a radio group', () => {
-    addPhoto()
+    addPlacedPhoto()
     fireEvent.click(button('Settings of a.jpg'))
     const radio = (name: string) => screen.getByRole<HTMLInputElement>('radio', { name })
     expect(radio('Original').checked).toBe(true)

@@ -958,7 +958,6 @@
       "ratio": "Photo shape",
       "cropAction": "Crop",
       "delete": "Delete {name}",
-      "deleteAction": "Delete",
       "undo": {
         "deleted": "Deleted {name}",
         "action": "Undo",
