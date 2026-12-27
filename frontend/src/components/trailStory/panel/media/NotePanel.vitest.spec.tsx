@@ -113,7 +113,7 @@ describe('NotePanel', () => {
     fireEvent.change(titleField(), { target: { value: 'Jiaming Lake' } })
     fireEvent.click(button('By the place'))
     fireEvent.click(screen.getByRole('radio', { name: 'Full speed' }))
-    fireEvent.click(button('Rose'))
+    fireEvent.click(button('Blue'))
     fireEvent.click(submit())
 
     expect(state().noteDraft).toBeNull()
@@ -121,7 +121,7 @@ describe('NotePanel', () => {
       title: 'Jiaming Lake',
       display: 'place',
       pacing: 'pass',
-      color: NOTE_COLORS.rose,
+      color: NOTE_COLORS.blue,
     }])
     expect(button('Go to Jiaming Lake').textContent).toContain('full speed, 3 s')
     expect(player.seek).toHaveBeenCalled()

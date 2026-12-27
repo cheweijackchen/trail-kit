@@ -5,8 +5,6 @@ const COLOR_VARIABLES: Record<ShareColorId, string> = {
   white: '--mantine-color-white',
   black: '--mantine-color-black',
   brand: '--mantine-color-yellow-5',
-  orange: '--mantine-color-yellow-7',
-  tiffany: '--route-tiffany',
 }
 
 // Safety net used only when the CSS variable cannot be read. CSS named colors; `gold` is the
@@ -15,8 +13,6 @@ const COLOR_FALLBACKS: Record<ShareColorId, string> = {
   white: 'white',
   black: 'black',
   brand: 'gold',
-  orange: 'orange',
-  tiffany: 'mediumturquoise',
 }
 
 export function getShareColorVariable(id: ShareColorId): string {

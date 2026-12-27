@@ -1,4 +1,5 @@
 /** The text notes of a video: what one is, the settings they share, and the time limit they share with the photos. */
+import { COLOR_PALETTES } from '@/lib/colorPalettes'
 import { type Placeable, type PhotoPosition, PHOTO_STOP_MAX_SECONDS, type TrailPhoto } from './photos'
 
 export const NOTE_SECONDS = {
@@ -39,14 +40,13 @@ export type NoteSlowdown = keyof typeof NOTE_SLOWDOWN_RATES
 export const NOTE_ICON_STYLES = ['filled', 'outline'] as const
 export type NoteIconStyle = typeof NOTE_ICON_STYLES[number]
 
+/** The preset colors of a note: a row out of the retro palette, the first being the default. */
 export const NOTE_COLORS = {
-  mint: '#A8D5BA',
-  sky: '#A9CCE3',
-  lavender: '#C3B1E1',
-  rose: '#F2B8C6',
-  peach: '#F7C8A0',
-  cream: '#F5E1A4',
-  oat: '#D9CBB8',
+  red: COLOR_PALETTES.retro[0],
+  orange: COLOR_PALETTES.retro[1],
+  yellow: COLOR_PALETTES.retro[2],
+  lime: COLOR_PALETTES.retro[3],
+  blue: COLOR_PALETTES.retro[6],
 } as const
 
 /** How long before the point gets to the place the card comes up, in video time. */
@@ -104,7 +104,7 @@ export const DEFAULT_NOTE_FIELDS: NoteFields = {
   seconds: NOTE_SECONDS.default,
   icon: null,
   iconStyle: 'filled',
-  color: NOTE_COLORS.mint,
+  color: NOTE_COLORS.red,
 }
 
 /** Shared by every note. */

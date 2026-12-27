@@ -748,8 +748,6 @@
       "color": "Track color",
       "colors": {
         "brand": "Yellow",
-        "orange": "Orange",
-        "tiffany": "Tiffany blue",
         "custom": "Custom color"
       },
       "width": "Line width",
@@ -1039,13 +1037,11 @@
         "iconNotFound": "No icon for “{query}”. Try another word, such as summit, water or camp.",
         "color": "Color",
         "colors": {
-          "mint": "Mint",
-          "sky": "Sky",
-          "lavender": "Lavender",
-          "rose": "Rose",
-          "peach": "Peach",
-          "cream": "Cream",
-          "oat": "Oat",
+          "red": "Red",
+          "orange": "Orange",
+          "yellow": "Yellow",
+          "lime": "Lime",
+          "blue": "Blue",
           "custom": "Custom color"
         },
         "missing": "Still needed: {fields}",

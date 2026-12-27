@@ -9,12 +9,12 @@ import { SWATCH_FOCUS } from '@/components/colorSwatch/swatchClassNames'
 import { SwatchRing } from '@/components/colorSwatch/SwatchRing'
 import { ROUTE_PALETTE_IDS } from '@/lib/colorPalettes'
 import { getShareColorVariable } from '@/lib/shareImage/resolveStyle'
-import { ROUTE_COLOR_IDS, type ShareColor } from '@/lib/shareImage/types'
+import type { ShareColor } from '@/lib/shareImage/types'
 import { Field } from '../Field'
 
 const SWATCH_SIZE = 30
-// The pseudo-element widens the click target to 44px; two neighbors only just touch at a gap of 8px.
-const SWATCH_BUTTON = clsx('cursor-pointer disabled:cursor-default before:absolute before:-inset-[7px]', SWATCH_FOCUS)
+// The pseudo-element widens the click target to 42px; two neighbors only just touch at a gap of 6px.
+const SWATCH_BUTTON = clsx('cursor-pointer disabled:cursor-default before:absolute before:-inset-[6px]', SWATCH_FOCUS)
 
 interface InheritedColor {
   /** The color that is followed. */
@@ -38,16 +38,17 @@ function swatchColor(color: ShareColor) {
   return color.kind === 'custom' ? color.value : getShareColorVariable(color.id)
 }
 
-/** Presets and a custom color for a route line. */
+/** The brand color and a custom one for a route line. */
 export function RouteColorField({ color, inherited, disabled = false, onChange, children }: Props) {
   const t = useTranslations('trail-story.style')
+  const brandActive = !inherited?.active && color.kind === 'preset' && color.id === 'brand'
 
   return (
     <Field
       label={t('color')}
       value={inherited?.active ? inherited.label : undefined}
     >
-      <div className="flex gap-2">
+      <div className="flex gap-1.5">
         {inherited && (
           <SwatchRing selected={inherited.active}>
             <ColorSwatch
@@ -88,32 +89,24 @@ export function RouteColorField({ color, inherited, disabled = false, onChange, 
             value: next,
           })}
         />
-        {ROUTE_COLOR_IDS.map((id) => {
-          const active = !inherited?.active && color.kind === 'preset' && color.id === id
-          return (
-            <SwatchRing
-              key={id}
-              selected={active}
-            >
-              <ColorSwatch
-                withShadow
-                component="button"
-                className={SWATCH_BUTTON}
-                type="button"
-                size={SWATCH_SIZE}
-                color={getShareColorVariable(id)}
-                disabled={disabled}
-                aria-label={t(`colors.${id}`)}
-                aria-pressed={active}
-                title={t(`colors.${id}`)}
-                onClick={() => onChange({
-                  kind: 'preset',
-                  id,
-                })}
-              />
-            </SwatchRing>
-          )
-        })}
+        <SwatchRing selected={brandActive}>
+          <ColorSwatch
+            withShadow
+            component="button"
+            className={SWATCH_BUTTON}
+            type="button"
+            size={SWATCH_SIZE}
+            color={getShareColorVariable('brand')}
+            disabled={disabled}
+            aria-label={t('colors.brand')}
+            aria-pressed={brandActive}
+            title={t('colors.brand')}
+            onClick={() => onChange({
+              kind: 'preset',
+              id: 'brand',
+            })}
+          />
+        </SwatchRing>
       </div>
       {children}
     </Field>

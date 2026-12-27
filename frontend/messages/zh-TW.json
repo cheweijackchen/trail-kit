@@ -748,8 +748,6 @@
       "color": "軌跡顏色",
       "colors": {
         "brand": "黃色",
-        "orange": "橙色",
-        "tiffany": "Tiffany 藍",
         "custom": "自訂顏色"
       },
       "width": "線條粗細",
@@ -1039,13 +1037,11 @@
         "iconNotFound": "找不到「{query}」的圖示，試試別的詞，例如：山、水、camp。",
         "color": "顏色",
         "colors": {
-          "mint": "薄荷",
-          "sky": "天空",
-          "lavender": "薰衣草",
-          "rose": "玫瑰",
-          "peach": "蜜桃",
-          "cream": "奶油",
-          "oat": "燕麥",
+          "red": "紅",
+          "orange": "橘",
+          "yellow": "黃",
+          "lime": "黃綠",
+          "blue": "藍",
           "custom": "自訂顏色"
         },
         "missing": "還缺：{fields}",

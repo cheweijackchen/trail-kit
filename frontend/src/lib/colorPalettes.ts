@@ -15,4 +15,4 @@ export type PaletteId = keyof typeof COLOR_PALETTES
 
 export const ROUTE_PALETTE_IDS = ['vivid', 'deepMacaron', 'retro', 'macaron', 'earth'] as const satisfies readonly PaletteId[]
 
-export const NOTE_PALETTE_IDS = ['macaron', 'deepMacaron', 'retro', 'earth', 'vivid'] as const satisfies readonly PaletteId[]
+export const NOTE_PALETTE_IDS = ['vivid', 'macaron', 'deepMacaron', 'retro', 'earth'] as const satisfies readonly PaletteId[]

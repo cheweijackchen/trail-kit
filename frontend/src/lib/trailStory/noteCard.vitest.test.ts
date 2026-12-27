@@ -253,7 +253,7 @@ describe('icon in lines', () => {
     vi.stubGlobal('Path2D', class {})
   })
 
-  function draw(iconStyle: 'filled' | 'outline', color: string = NOTE_COLORS.mint) {
+  function draw(iconStyle: 'filled' | 'outline', color: string = NOTE_COLORS.yellow) {
     /** The colors of the rounded boxes filled, and of the lines stroked. */
     const boxes: unknown[] = []
     const strokes: unknown[] = []
@@ -298,12 +298,12 @@ describe('icon in lines', () => {
   }
 
   it('has no square behind it, and takes the color of the note', () => {
-    expect(draw('filled').boxes).toContain(NOTE_COLORS.mint)
+    expect(draw('filled').boxes).toContain(NOTE_COLORS.yellow)
     const line = draw('outline')
 
     expect(line.boxes).toHaveLength(1)
-    expect(line.boxes).not.toContain(NOTE_COLORS.mint)
-    expect(line.strokes).toContain(NOTE_COLORS.mint)
+    expect(line.boxes).not.toContain(NOTE_COLORS.yellow)
+    expect(line.strokes).toContain(NOTE_COLORS.yellow)
   })
 
   it('turns white when its color is too dark for the card', () => {
