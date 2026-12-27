@@ -3,6 +3,7 @@
 import { TextInput } from '@mantine/core'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
+import { useComposedInput } from '@/hooks/useComposedInput'
 import { NOTE_MAX_LENGTH } from '@/lib/trailStory/notes'
 
 interface Props {
@@ -16,6 +17,7 @@ export function NoteTitleField({ value, keepsTitle, onChange }: Props) {
   const t = useTranslations('trail-story.media.notes')
   /** The emptied field; null shows the stored title. */
   const [empty, setEmpty] = useState<string | null>(null)
+  const input = useComposedInput(empty ?? value, handleChange)
 
   function handleChange(next: string) {
     const held = keepsTitle && !next.trim()
@@ -35,8 +37,7 @@ export function NoteTitleField({ value, keepsTitle, onChange }: Props) {
         label: 'text-xs!',
         input: 'max-lg:h-11!',
       }}
-      value={empty ?? value}
-      onChange={event => handleChange(event.currentTarget.value)}
+      {...input}
       onBlur={() => setEmpty(null)}
     />
   )

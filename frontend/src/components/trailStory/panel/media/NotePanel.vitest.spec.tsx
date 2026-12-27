@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTrailStoryMedia } from '@/hooks/trailStory/useTrailStoryMedia'
 import { createDemoTrailRoute } from '@/lib/routeFile/demoRoute'
-import { DEFAULT_NOTE_FIELDS, NOTE_COLORS, NOTE_MAX_COUNT } from '@/lib/trailStory/notes'
+import { DEFAULT_NOTE_FIELDS, NOTE_COLORS, NOTE_MAX_COUNT, NOTE_MAX_LENGTH } from '@/lib/trailStory/notes'
 import { buildPhotoSchedule } from '@/lib/trailStory/photoTimeline'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { PHOTO_UNDO_MS, PhotoUndoToast } from './PhotoUndoToast'
@@ -125,6 +125,34 @@ describe('NotePanel', () => {
     }])
     expect(button('Go to Jiaming Lake').textContent).toContain('full speed, 3 s')
     expect(player.seek).toHaveBeenCalled()
+  })
+
+  it.each([
+    [/^Subtitle/, 'subtitle', NOTE_MAX_LENGTH.subtitle],
+    [/^Title/, 'title', NOTE_MAX_LENGTH.title],
+    [/^Description/, 'description', NOTE_MAX_LENGTH.description],
+  ] as const)('leaves %s alone while an input method composes near its limit', (name, key, limit) => {
+    setup()
+    fireEvent.click(button('Add note'))
+    const field = screen.getByRole<HTMLInputElement>('textbox', { name })
+    const text = '山'.repeat(limit - 1)
+    fireEvent.change(field, { target: { value: text } })
+
+    fireEvent.compositionStart(field)
+    fireEvent.change(field, { target: { value: `${text}ㄓㄨㄥ` } })
+    expect(field.value).toBe(`${text}ㄓㄨㄥ`)
+    expect(state().noteDraft?.[key]).toBe(text)
+
+    fireEvent.change(field, { target: { value: `${text}中` } })
+    fireEvent.compositionEnd(field)
+    expect(field.value).toBe(`${text}中`)
+    expect(state().noteDraft?.[key]).toBe(`${text}中`)
+
+    // Composed past the limit: cut once the input method is done.
+    fireEvent.compositionStart(field)
+    fireEvent.change(field, { target: { value: `${text}中文` } })
+    fireEvent.compositionEnd(field)
+    expect(field.value).toBe(`${text}中`)
   })
 
   it('says the place is missing without a route', () => {

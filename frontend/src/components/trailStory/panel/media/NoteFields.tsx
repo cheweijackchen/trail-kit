@@ -3,6 +3,7 @@
 import { SegmentedControl, Textarea, TextInput } from '@mantine/core'
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
+import { useComposedInput } from '@/hooks/useComposedInput'
 import {
   NOTE_DISPLAYS,
   NOTE_MAX_LENGTH,
@@ -33,6 +34,8 @@ interface Props {
 export function NoteFields({ value, position, keepsTitle = false, onChange }: Props) {
   const t = useTranslations('trail-story.media.notes')
   const pacingId = useId()
+  const subtitleInput = useComposedInput(value.subtitle, subtitle => onChange({ subtitle }))
+  const descriptionInput = useComposedInput(value.description, description => onChange({ description }))
 
   return (
     <div className="flex flex-col gap-3">
@@ -59,8 +62,7 @@ export function NoteFields({ value, position, keepsTitle = false, onChange }: Pr
           input: 'max-lg:h-11!',
         }}
         inputWrapperOrder={['label', 'input', 'description', 'error']}
-        value={value.subtitle}
-        onChange={event => onChange({ subtitle: event.currentTarget.value })}
+        {...subtitleInput}
       />
       <NoteTitleField
         value={value.title}
@@ -76,8 +78,7 @@ export function NoteFields({ value, position, keepsTitle = false, onChange }: Pr
         maxLength={NOTE_MAX_LENGTH.description}
         classNames={{ label: 'text-xs!' }}
         inputWrapperOrder={['label', 'input', 'description', 'error']}
-        value={value.description}
-        onChange={event => onChange({ description: event.currentTarget.value })}
+        {...descriptionInput}
       />
       {position}
       <div className="flex flex-col gap-1.5">
