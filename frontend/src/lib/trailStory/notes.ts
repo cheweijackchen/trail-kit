@@ -17,8 +17,8 @@ export const NOTE_MAX_LENGTH = {
   description: 100,
 } as const
 
-/** Where the card is drawn: at the bottom of the video, or beside its place. */
-export const NOTE_DISPLAYS = ['bottom', 'place'] as const
+/** Where the card is drawn: across the video, clear of what the template draws, or beside its place. */
+export const NOTE_DISPLAYS = ['screen', 'place'] as const
 export type NoteDisplay = typeof NOTE_DISPLAYS[number]
 
 /** Slowing down while the card is up, or passing at full speed. */
@@ -79,7 +79,7 @@ export type NotePatch = Partial<NoteFields>
 export type NoteDraft = NotePatch & { position: PhotoPosition | null; }
 
 export const DEFAULT_NOTE_FIELDS: NoteFields = {
-  display: 'bottom',
+  display: 'screen',
   subtitle: '',
   title: '',
   description: '',

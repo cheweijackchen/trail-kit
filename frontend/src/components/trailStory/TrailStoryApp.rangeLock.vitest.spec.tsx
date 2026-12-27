@@ -58,6 +58,7 @@ vi.mock('@/hooks/trailStory/useTrailStoryRenderer', async () => {
       template: mocks.template,
       renderer: mocks.renderer,
       videoRenderer: mocks.renderer,
+      previewRenderer: mocks.renderer,
       idleRenderer: null,
       shownBaseMap: 'satellite',
       isPending: false,

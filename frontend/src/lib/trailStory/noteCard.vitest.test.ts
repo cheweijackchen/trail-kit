@@ -1,0 +1,215 @@
+import { describe, expect, it } from 'vitest'
+import type { Rect } from '@/lib/shareVideo/flyover/labelLayout'
+import { chooseBesideSide, type MeasureNoteText, placeBesideCard, placeBottomCard, placeTopCard } from './noteCardLayout'
+import { getContrast, getNoteCardAlpha, getNoteIconColor, getNoteMarkerAlpha, getNoteSubtitleColor, NOTE_INK, NOTE_WHITE } from './noteStyle'
+
+const size = {
+  width: 1080,
+  height: 1920,
+}
+const measure: MeasureNoteText = (text, fontSize) => text.length * fontSize
+const content = {
+  subtitle: '第 2 天',
+  title: '嘉明湖',
+  description: '天使的眼淚',
+}
+const bottom = (occupied: Rect[] = [], level = 3) => placeBottomCard({
+  size,
+  content,
+  level,
+  occupied,
+  measure,
+  withIcon: true,
+})
+const beside = (x: number, y = 1000, occupied: Rect[] = []) => placeBesideCard({
+  size,
+  content,
+  level: 3,
+  occupied,
+  measure,
+  anchor: {
+    x,
+    y,
+    clearance: 44,
+  },
+  ...chooseBesideSide([{
+    x,
+    y,
+  }], size),
+})
+
+describe('placeBottomCard', () => {
+  it('sits centered above the source line', () => {
+    const box = bottom()
+    expect(box.x + (box.width / 2)).toBeCloseTo(540)
+    expect(box.y + box.height).toBeLessThan(1920 - 24)
+  })
+
+  it('stays above data across the bottom', () => {
+    const box = bottom([{
+      left: 0,
+      top: 1650,
+      right: 1080,
+      bottom: 1850,
+    }])
+    expect(box.y + box.height).toBeLessThanOrEqual(1650 - 24)
+  })
+
+  it('ignores what stands in the upper part of the frame', () => {
+    expect(bottom([{
+      left: 0,
+      top: 0,
+      right: 1080,
+      bottom: 300,
+    }])).toEqual(bottom())
+  })
+
+  it('passes between columns at the sides', () => {
+    const box = bottom([
+      {
+        left: 0,
+        top: 800,
+        right: 150,
+        bottom: 1900,
+      },
+      {
+        left: 930,
+        top: 800,
+        right: 1080,
+        bottom: 1900,
+      },
+    ])
+    expect(box.x).toBeGreaterThanOrEqual(150)
+    expect(box.x + box.width).toBeLessThanOrEqual(930)
+  })
+
+  it('grows with the text size level', () => {
+    expect(bottom([], 5).lines[0].size).toBeGreaterThan(bottom([], 1).lines[0].size)
+  })
+})
+
+describe('placeTopCard', () => {
+  const top = (occupied: Rect[] = [], description = content.description) => placeTopCard({
+    size,
+    content: {
+      ...content,
+      description,
+    },
+    level: 3,
+    occupied,
+    measure,
+    withIcon: true,
+  })
+  const title = {
+    left: 300,
+    top: 60,
+    right: 780,
+    bottom: 180,
+  }
+
+  it('sits centered near the top, under what heads the frame', () => {
+    expect(top().x + (top().width / 2)).toBeCloseTo(540)
+    expect(top().y).toBeLessThan(100)
+    expect(top([title]).y).toBeGreaterThanOrEqual(180 + 24)
+  })
+
+  it('narrows to pass between columns at the sides', () => {
+    const column = {
+      left: 0,
+      top: 250,
+      right: 200,
+      bottom: 1600,
+    }
+    const box = top([title, column, {
+      ...column,
+      left: 880,
+      right: 1080,
+    }])
+    expect(box.x).toBeGreaterThanOrEqual(200)
+    expect(box.x + box.width).toBeLessThanOrEqual(880)
+  })
+
+  it('covers what it cannot avoid, but not the source line, and keeps its text readable', () => {
+    const box = top([{
+      left: 0,
+      top: 100,
+      right: 1080,
+      bottom: 1900,
+    }], '很長的說明'.repeat(20))
+    expect(box.y + box.height).toBeLessThan(1920 - 24)
+    expect(box.lines.at(-1)!.size).toBeCloseTo(33 * 0.7)
+  })
+
+  it('leaves no room for an icon it does not have', () => {
+    const plain = placeTopCard({
+      size,
+      content,
+      level: 3,
+      measure,
+      withIcon: false,
+    })
+    expect(plain.icon).toBeUndefined()
+    expect(plain.textX).toBeLessThan(top().textX)
+  })
+})
+
+describe('placeBesideCard', () => {
+  it('goes right of the marker, and left when it would leave the frame', () => {
+    expect(beside(200)!.x).toBeGreaterThan(200)
+    const box = beside(900)!
+    expect(box.x + box.width).toBeLessThan(900)
+  })
+
+  it('stays under what the template has at the top of that half', () => {
+    const header = {
+      left: 0,
+      top: 0,
+      right: 1080,
+      bottom: 400,
+    }
+    expect(beside(200, 450, [header])!.y).toBeGreaterThanOrEqual(400 + 24)
+  })
+
+  it('stays over what the template has at the bottom of that half', () => {
+    const data = {
+      left: 0,
+      top: 1500,
+      right: 1080,
+      bottom: 1800,
+    }
+    const box = beside(200, 1500, [data])!
+    expect(box.y + box.height).toBeLessThanOrEqual(1500 - 24)
+  })
+
+  it('is not there when the marker is outside the frame', () => {
+    expect(beside(-1)).toBeNull()
+    expect(beside(200, 2000)).toBeNull()
+  })
+})
+
+describe('note colors', () => {
+  it('measures contrast', () => {
+    expect(getContrast('#000000', '#FFFFFF')).toBeCloseTo(21)
+  })
+
+  it('picks a dark icon on light fills and a white one on dark fills', () => {
+    expect(getNoteIconColor('#A8D5BA')).toBe(NOTE_INK)
+    expect(getNoteIconColor('#3A2A6B')).toBe(NOTE_WHITE)
+  })
+
+  it('turns a subtitle too dark for the card white', () => {
+    expect(getNoteSubtitleColor('#A8D5BA')).toBe('#A8D5BA')
+    expect(getNoteSubtitleColor('#3A2A6B')).toBe(NOTE_WHITE)
+  })
+})
+
+describe('note fades', () => {
+  it('fades a card in and out within its time', () => {
+    expect([0, 150, 1000, 1850, 2000].map(ms => getNoteCardAlpha(ms, 2000))).toEqual([0, 0.5, 1, 0.5, 0])
+  })
+
+  it('fades the markers from the start of the ending', () => {
+    expect([0, 1000, 1250, 1500, 2000].map(ms => getNoteMarkerAlpha(ms, 1000))).toEqual([1, 1, 0.5, 0, 0])
+    expect(getNoteMarkerAlpha(1e9, Infinity)).toBe(1)
+  })
+})

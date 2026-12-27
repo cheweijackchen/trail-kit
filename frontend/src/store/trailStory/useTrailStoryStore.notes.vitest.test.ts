@@ -49,7 +49,7 @@ describe('trail story notes', () => {
     })
 
     expect(note(id)).toMatchObject({
-      display: 'bottom',
+      display: 'screen',
       pacing: 'slow',
       seconds: 10,
       icon: 'mountain',

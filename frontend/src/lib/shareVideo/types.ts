@@ -1,5 +1,6 @@
 import type { CameraOrbit, CameraViewLayout, CameraViewValues, FlyoverCameraView } from './flyover/cameraViews'
 import type { FlyoverViewCamera } from './flyover/flyoverCamera'
+import type { Rect } from './flyover/labelLayout'
 import type { VideoSize } from './videoSize'
 import type { ShareFonts, ShareLabels, ShareRenderData } from '../shareImage/types'
 
@@ -211,8 +212,11 @@ export interface StageView {
 /** Where a coordinate is in the frame, in video units; null behind the camera or while the map cannot say. */
 export type VideoLocator = (lng: number, lat: number) => { x: number; y: number; } | null
 
-/** Drawn over title and stats and under the source line, in video units. */
-export type VideoForeground = (ctx: VideoContext2D, locate: VideoLocator) => void
+/**
+ * Drawn over title and stats and under the source line, in video units. `occupied` tells what the template's overlay
+ * covers at that moment; absent = it covers nothing.
+ */
+export type VideoForeground = (ctx: VideoContext2D, locate: VideoLocator, occupied?: () => Rect[]) => void
 
 /** A canvas larger than the video frame: the map fills all of it, the frame is the part that gets exported. Canvas pixels. */
 export interface VideoStage {
@@ -251,6 +255,11 @@ export interface VideoFrameRenderer {
   drawFrame: (ctx: VideoContext2D, tMs: number, foreground?: VideoForeground, pins?: readonly VideoPin[]) => void;
   /** False while `drawFrame` still draws a stand-in for a map that is loading; absent = always ready. */
   isReady?: () => boolean;
+  /**
+   * Flyover only: where a place is in the frame at `tMs`, in video units, worked out from the camera alone without
+   * drawing. Null when it is behind the camera.
+   */
+  screenPointAt?: (tMs: number, lng: number, lat: number) => { x: number; y: number; } | null;
   /**
    * Optional async step awaited by the exporter before every `drawFrame` (e.g. wait for map tiles).
    * Renderers without it are purely synchronous.

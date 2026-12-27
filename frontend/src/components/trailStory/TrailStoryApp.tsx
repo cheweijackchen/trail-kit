@@ -84,7 +84,7 @@ export function TrailStoryApp() {
   const showSegmentNames = useTrailStoryStore.use.showSegmentNames()
   // A blank name is not drawn in the video; the panel and the playbar keep the names.
   const videoNames = showSegmentNames ? segmentNames : segmentNames.map(() => '')
-  const { data, template, renderer, videoRenderer, schedule, idleRenderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage, videoNames)
+  const { data, template, renderer, videoRenderer, previewRenderer, schedule, idleRenderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage, videoNames)
   // The length of the video itself: the route plus what the photos and notes add.
   const videoDurationMs = durationMs + (schedule ? schedule.durationMs - schedule.contentDurationMs : 0)
   const capability = useTrailStoryCapability({
@@ -105,7 +105,7 @@ export function TrailStoryApp() {
   const size = template?.size ?? FRAME_SIZES[aspect]
   const player = useTrailStoryPlayer({
     canvas,
-    renderer: data ? videoRenderer : idleRenderer,
+    renderer: data ? previewRenderer : idleRenderer,
     size: data ? template?.size ?? null : IDLE_FRAME_SIZE,
     layout,
     resetKey: data,
@@ -158,7 +158,7 @@ export function TrailStoryApp() {
   const pickingPhoto = useTrailStoryStore.use.photos().find(photo => photo.id === media.pickingId)
   usePinClicks({
     canvas,
-    renderer: data ? videoRenderer : null,
+    renderer: data ? previewRenderer : null,
     enabled: !making && !pickingPhoto,
     onPick: media.open,
   })

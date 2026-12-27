@@ -26,7 +26,7 @@ import { drawRouteThumbnail } from './routeThumbnail'
 import { createSegmentCamera, preloadStops, type SegmentCameraCache } from './segmentCamera'
 import { withSegmentNames } from './segmentNameOverlay'
 import { computeSegmentTimeline, timedExtent } from './segmentTimeline'
-import { freeViewCamera, isAheadOfCamera, stageVerticalFovRad } from './stageView'
+import { freeViewCamera, isAheadOfCamera, projectFromPose, stageVerticalFovRad } from './stageView'
 import { createTravelPacing } from './travelPacing'
 import { TERRAIN_EXAGGERATION } from '../../mapTiles'
 import type { ShareRenderData } from '../../shareImage/types'
@@ -516,6 +516,17 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     })
   }
 
+  /** For the foreground: what the overlay covers at `tMs`, measured only when asked. */
+  function occupiedAt(ctx: VideoContext2D, tMs: number) {
+    const measure = overlay?.occupied
+    return measure && (() => {
+      ctx.save()
+      const areas = measure(ctx, tMs)
+      ctx.restore()
+      return areas
+    })
+  }
+
   /** Darkens the map picture (`width` x `height` in the units of `ctx`) while the video fades to another segment. */
   function drawBlackout(ctx: VideoContext2D, { segment }: FlyoverFrame, width: number, height: number) {
     if (!segment?.blackout) {
@@ -707,7 +718,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       if (!handle) {
         drawPlaceholder(ctx)
         drawOverlay(ctx, tMs, camera.frameAt(tMs))
-        foreground?.(ctx, () => null)
+        foreground?.(ctx, () => null, occupiedAt(ctx, tMs))
         return
       }
       const frame = camera.frameAt(tMs)
@@ -739,7 +750,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
         x: 0,
         y: 0,
         scale: size.width / width,
-      }))
+      }), occupiedAt(ctx, tMs))
       drawAttribution(ctx, handle)
     },
     drawStage(ctx, tMs, stage) {
@@ -753,7 +764,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
           drawPlaceholder(ctx)
           if (!view) {
             drawOverlay(ctx, tMs, camera.frameAt(tMs))
-            stage.foreground?.(ctx, () => null)
+            stage.foreground?.(ctx, () => null, occupiedAt(ctx, tMs))
           }
         })
         return false
@@ -825,7 +836,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
               x: stage.frame.x,
               y: stage.frame.y,
               scale: size.width / stage.frame.width,
-            }))
+            }), occupiedAt(ctx, tMs))
           }
           drawAttribution(ctx, handle)
         })
@@ -833,6 +844,18 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       return true
     },
     isStageComplete: () => lease?.handle?.isComplete?.() ?? true,
+    screenPointAt(tMs, lng, lat) {
+      const frame = camera.frameAt(tMs)
+      const at = projectFromPose(toCameraPose(frame.camera, frame.camera.target.altM), {
+        lng,
+        lat,
+        altM: terrain?.(lng, lat) ?? frame.camera.target.altM,
+      }, size.width / size.height)
+      return at && {
+        x: at.x * size.width,
+        y: at.y * size.height,
+      }
+    },
     projectStage(lng, lat) {
       const handle = lease?.handle
       if (!handle || !stageFrame) {

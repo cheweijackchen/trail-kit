@@ -72,3 +72,21 @@ export function isAheadOfCamera(pose: FlyoverCameraPose, point: { lng: number; l
   const forward = (x * Math.sin(bearing)) + (y * Math.cos(bearing))
   return (forward * Math.sin(pitch)) - ((point.altM - pose.altitudeM) * Math.cos(pitch)) > 0
 }
+
+/** Where a point is in a picture of `aspect` (width / height) taken from `pose`, as shares of it; null = behind it. */
+export function projectFromPose(pose: FlyoverCameraPose, point: { lng: number; lat: number; altM: number; }, aspect: number): { x: number; y: number; } | null {
+  const { x, y } = toLocal(point.lat, point.lng, createLocalFrame(pose.lat, pose.lng))
+  const z = point.altM - pose.altitudeM
+  const pitch = pose.pitchDeg * DEG
+  const bearing = pose.bearingDeg * DEG
+  const ahead = (x * Math.sin(bearing)) + (y * Math.cos(bearing))
+  const depth = (ahead * Math.sin(pitch)) - (z * Math.cos(pitch))
+  if (depth <= 0) {
+    return null
+  }
+  const span = 2 * Math.tan(MAP_VERTICAL_FOV_RAD / 2) * depth
+  return {
+    x: 0.5 + (((x * Math.cos(bearing)) - (y * Math.sin(bearing))) / (span * aspect)),
+    y: 0.5 - (((ahead * Math.cos(pitch)) + (z * Math.sin(pitch))) / span),
+  }
+}

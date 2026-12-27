@@ -4,12 +4,25 @@ import { createDemoTrailRoute } from '@/lib/routeFile/demoRoute'
 import { loadShareFonts } from '@/lib/shareImage/resolveStyle'
 import type * as ResolveStyle from '@/lib/shareImage/resolveStyle'
 import type { ShareLabels } from '@/lib/shareImage/types'
+import type * as PhotoRenderer from '@/lib/trailStory/photoRenderer'
 import { makePhotoImage } from '@/lib/trailStory/photoTestData'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { useTrailStoryRenderer } from './useTrailStoryRenderer'
 
 const created = vi.hoisted(() => ({ options: [] as { onBaseMapError?: () => void; onOverlayError?: () => void; }[] }))
 
+const wrapped = vi.hoisted(() => ({ videos: [] as { draft?: { id: string; } | null; noteSettings?: { markerSizeLevel: number; textSizeLevel: number; }; }[] }))
+
+vi.mock('@/lib/trailStory/photoRenderer', async (importOriginal) => {
+  const actual = await importOriginal<typeof PhotoRenderer>()
+  return {
+    ...actual,
+    withPhotos: (...args: Parameters<typeof actual.withPhotos>) => {
+      wrapped.videos.push(args[2])
+      return actual.withPhotos(...args)
+    },
+  }
+})
 vi.mock('@/lib/trailStory/idleStageRenderer', () => ({
   createIdleStageRenderer: (options: typeof created.options[number]) => {
     created.options.push(options)
@@ -250,5 +263,28 @@ describe('useTrailStoryRenderer with note settings', () => {
       state().actions.updateNoteSettings({ leadSeconds: 1 })
     })
     expect(result.current.videoRenderer).not.toBe(video)
+  })
+
+  it('shows a draft in the preview only, in the sizes picked, before any note is placed', async () => {
+    const draft = {
+      title: 'Peak',
+      position: at(0.5),
+    }
+    const { result } = renderHook(() => useTrailStoryRenderer(LABELS, 'en', [], draft))
+    await act(async () => {})
+    const video = result.current.videoRenderer
+    expect(result.current.previewRenderer).not.toBe(video)
+
+    act(() => {
+      state().actions.updateNoteSettings({
+        markerSizeLevel: 5,
+        textSizeLevel: 1,
+      })
+    })
+    expect(result.current.videoRenderer).toBe(video)
+    expect(wrapped.videos.findLast(item => item.draft)?.noteSettings).toEqual({
+      markerSizeLevel: 5,
+      textSizeLevel: 1,
+    })
   })
 })

@@ -6,7 +6,7 @@ import type { FlyoverOverlayFactory } from './flyoverOverlay'
 import { createFlyoverRenderer } from './flyoverRenderer'
 import { toCameraPose } from './mapCamera'
 import { createRecordingContext, makeOverlayTestData, OVERLAY_TEST_OPTIONS, OVERLAY_TEST_SIZE } from './overlayTestContext'
-import { freeViewCamera, isAheadOfCamera, stageVerticalFovRad } from './stageView'
+import { freeViewCamera, isAheadOfCamera, stageVerticalFovRad, projectFromPose } from './stageView'
 import { flyoverTemplate } from '../templates/flyover'
 import { flyoverBroadcastTemplate } from '../templates/flyoverBroadcast'
 import { flyoverElevationTemplate } from '../templates/flyoverElevation'
@@ -391,5 +391,38 @@ describe('flyover foreground locator', () => {
     expect(found[2]).toEqual(middle)
     renderer.dispose?.()
     vi.clearAllMocks()
+  })
+})
+
+describe('projectFromPose', () => {
+  const target = {
+    lng: 121,
+    lat: 23.5,
+    altM: 1000,
+  }
+  const pose = toCameraPose({
+    target,
+    distanceM: 800,
+    bearingDeg: 40,
+    pitchDeg: 55,
+    aimOffsetDeg: 0,
+  }, target.altM)
+
+  it('puts the target in the middle of the frame', () => {
+    const at = projectFromPose(pose, target, 9 / 16)!
+    expect(at.x).toBeCloseTo(0.5, 3)
+    expect(at.y).toBeCloseTo(0.5, 3)
+  })
+
+  it('has higher ground higher up the frame, and nothing behind the camera', () => {
+    expect(projectFromPose(pose, {
+      ...target,
+      altM: 1100,
+    }, 9 / 16)!.y).toBeLessThan(0.5)
+    expect(projectFromPose(pose, {
+      lng: pose.lng - 0.05,
+      lat: pose.lat - 0.05,
+      altM: pose.altitudeM,
+    }, 9 / 16)).toBeNull()
   })
 })
