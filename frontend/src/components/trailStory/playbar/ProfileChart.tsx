@@ -36,7 +36,7 @@ export function ProfileChart({ ref, profile, label }: Props) {
       />
       <polygon
         points={area}
-        fill="var(--mantine-color-yellow-5)"
+        fill="var(--route-color, var(--mantine-color-yellow-5))"
         clipPath={`url(#${clipId})`}
       />
       <polyline

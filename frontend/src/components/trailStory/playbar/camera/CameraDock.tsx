@@ -4,6 +4,8 @@ import { useElementSize } from '@mantine/hooks'
 import clsx from 'clsx'
 import { type ComponentProps, useEffect, useEffectEvent, useMemo } from 'react'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
+import { getShareColorVariable } from '@/lib/shareImage/resolveStyle'
+import type { ShareColor } from '@/lib/shareImage/types'
 import { computeElevationProfile, computeSegmentProfiles } from '@/lib/trailStory/playbar'
 import { resolvePartSeconds, resolveTrailTravelPacing } from '@/lib/trailStory/settings'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
@@ -13,7 +15,9 @@ import { TimelineTab } from './TimelineTab'
 import { Playbar } from '../Playbar'
 import barClasses from '../Playbar.module.scss'
 
-interface Props extends Omit<ComponentProps<typeof Playbar>, 'className' | 'docked'> {
+const toCssColor = (color: ShareColor) => (color.kind === 'custom' ? color.value : getShareColorVariable(color.id))
+
+interface Props extends Omit<ComponentProps<typeof Playbar>, 'className' | 'docked' | 'colors'> {
   className?: string;
   editor: CameraViewEditor;
   expanded: boolean;
@@ -42,6 +46,12 @@ export function CameraDock({
   const photoCount = useTrailStoryStore.use.photos().length
   const noteCount = useTrailStoryStore.use.notes().length
   const notesTab = useTrailStoryStore.use.mediaKind() === 'notes' && photoTrack
+  const trackColor = useTrailStoryStore.use.trackColor()
+  const trailSegments = useTrailStoryStore.use.segments()
+  // A single route is drawn in the common color, like on the map.
+  const colors = trailSegments.length > 1
+    ? trailSegments.map(({ color }) => toCssColor(color ?? trackColor))
+    : [toCssColor(trackColor)]
   const { totalMs, travels, placed, unplaced } = editor
   const routes = useMemo(() => segments ?? [{ data }], [segments, data])
   /** One per travel of the editor. */
@@ -123,6 +133,7 @@ export function CameraDock({
         )}
         <Playbar
           {...playbar}
+          colors={colors}
           schedule={editor.schedule}
           docked={expanded}
         />

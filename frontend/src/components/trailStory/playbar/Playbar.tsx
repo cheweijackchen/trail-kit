@@ -38,6 +38,8 @@ interface Props {
   data: ShareRenderData;
   /** Two or more routes played one after another; `data` is then only their total and is not drawn. */
   segments?: readonly PlaybarSegment[];
+  /** CSS color of each route, in playing order. */
+  colors?: readonly string[];
   /** Of the route, without photos. */
   durationMs: number;
   /** Where the photos stop the video; the times shown and sought then include them. */
@@ -57,7 +59,7 @@ interface Props {
 }
 
 export function Playbar({
-  className, data, segments, durationMs, timelineParts, travelPacing, compact, isPlaying, disabled, onToggle, onSeek, getTime, subscribeTime,
+  className, data, segments, colors, durationMs, timelineParts, travelPacing, compact, isPlaying, disabled, onToggle, onSeek, getTime, subscribeTime,
   docked = false, schedule: photoSchedule,
 }: Props) {
   const t = useTranslations('trail-story.playbar')
@@ -129,6 +131,7 @@ export function Playbar({
             sections={sections}
             profiles={profiles}
             names={segments?.map(segment => segment.name)}
+            colors={colors}
             subscribeTime={subscribeTime}
           />
         )}

@@ -29,6 +29,11 @@
   background: linear-gradient(to right, var(--ts-soft) calc(var(--fill, 0) * 100%), var(--ts-inset) calc(var(--fill, 0) * 100%));
 }
 
+/* A travel fills in the color of its route. */
+.route {
+  --ts-soft: color-mix(in srgb, var(--route-color) 35%, transparent);
+}
+
 /* Lighter than the travel around it, and filled the same way. */
 .transition {
   display: block;
