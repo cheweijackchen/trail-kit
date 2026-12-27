@@ -8,23 +8,29 @@ import clsx from 'clsx'
 import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useCameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
+import { usePhotoTrackPrimary } from '@/hooks/trailStory/usePhotoTrackPrimary'
+import { usePinClicks } from '@/hooks/trailStory/usePinClicks'
 import { useSegmentNames } from '@/hooks/trailStory/useSegmentNames'
 import { useTrailStoryCapability } from '@/hooks/trailStory/useTrailStoryCapability'
 import { useTrailStoryExport } from '@/hooks/trailStory/useTrailStoryExport'
 import { useTrailStoryFullscreen } from '@/hooks/trailStory/useTrailStoryFullscreen'
 import { useTrailStoryLabels } from '@/hooks/trailStory/useTrailStoryLabels'
 import { useTrailStoryLeaveGuard } from '@/hooks/trailStory/useTrailStoryLeaveGuard'
+import { useTrailStoryMedia } from '@/hooks/trailStory/useTrailStoryMedia'
 import { useTrailStoryPlayer } from '@/hooks/trailStory/useTrailStoryPlayer'
 import { useTrailStoryRenderer } from '@/hooks/trailStory/useTrailStoryRenderer'
 import { useTrailStoryRouteLoader } from '@/hooks/trailStory/useTrailStoryRouteLoader'
 import { FRAME_SIZES } from '@/lib/shareVideo/videoSize'
 import { IDLE_FRAME_SIZE } from '@/lib/trailStory/idleStageRenderer'
+import { NOTE_DRAFT_ID } from '@/lib/trailStory/notes'
+import { splitDroppedFiles } from '@/lib/trailStory/photoFiles'
 import type { StageLayout } from '@/lib/trailStory/stageLayout'
 import type { TrailStoryStep } from '@/store/trailStory/trailStorySlice'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { InfoPanel } from './InfoPanel'
 import { LeaveConfirmModal } from './LeaveConfirmModal'
 import { ExportStep } from './panel/export/ExportStep'
+import { PhotoUndoToast } from './panel/media/PhotoUndoToast'
 import { SettingsPanel } from './panel/SettingsPanel'
 import { CameraStep } from './panel/steps/CameraStep'
 import { MapStep } from './panel/steps/MapStep'
@@ -34,6 +40,7 @@ import { StyleStep } from './panel/steps/StyleStep'
 import { TimeStep } from './panel/steps/TimeStep'
 import { CameraDock } from './playbar/camera/CameraDock'
 import { TIMELINE_TAB_ID } from './playbar/camera/TimelineTab'
+import { PhotoPickLayer } from './preview/PhotoPickLayer'
 import { PreviewStage } from './preview/PreviewStage'
 import { StepNav } from './StepNav'
 import classes from './trailStory.module.scss'
@@ -78,7 +85,22 @@ export function TrailStoryApp() {
   const showSegmentNames = useTrailStoryStore.use.showSegmentNames()
   // A blank name is not drawn in the video; the panel and the playbar keep the names.
   const videoNames = showSegmentNames ? segmentNames : segmentNames.map(() => '')
-  const { data, template, renderer, idleRenderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage, videoNames)
+  const noteDraft = useTrailStoryStore.use.noteDraft()
+  const mediaKind = useTrailStoryStore.use.mediaKind()
+  /** Playing, making or picking on the map: the note being written stays out of sight. */
+  const [draftHeld, setDraftHeld] = useState(false)
+  // It shows on the notes tab, and with the panel closed to look at the map.
+  const draftShown = !draftHeld && mediaKind === 'notes' && (activeStep === 'media' || activeStep === null)
+  const untitled = t('media.notes.untitled')
+  const previewDraft = useMemo(() => (draftShown && noteDraft
+    ? {
+      ...noteDraft,
+      title: noteDraft.title.trim() ? noteDraft.title : untitled,
+    }
+    : null), [draftShown, noteDraft, untitled])
+  const { data, template, renderer, videoRenderer, previewRenderer, schedule, idleRenderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage, videoNames, previewDraft)
+  // The length of the video itself: the route plus what the photos and notes add.
+  const videoDurationMs = durationMs + (schedule ? schedule.durationMs - schedule.contentDurationMs : 0)
   const capability = useTrailStoryCapability({
     aspect,
     quality,
@@ -86,7 +108,7 @@ export function TrailStoryApp() {
   })
   const video = useTrailStoryExport({
     template,
-    renderer,
+    renderer: videoRenderer,
     activityName: segments[0]?.route.name ?? '',
   })
   const making = video.state.status === 'making'
@@ -97,7 +119,7 @@ export function TrailStoryApp() {
   const size = template?.size ?? FRAME_SIZES[aspect]
   const player = useTrailStoryPlayer({
     canvas,
-    renderer: data ? renderer : idleRenderer,
+    renderer: data ? previewRenderer : idleRenderer,
     size: data ? template?.size ?? null : IDLE_FRAME_SIZE,
     layout,
     resetKey: data,
@@ -119,6 +141,7 @@ export function TrailStoryApp() {
 
   const cameraViews = useCameraViewEditor({
     renderer: data ? renderer : null,
+    schedule,
     player,
     durationMs,
     timelineParts,
@@ -127,6 +150,50 @@ export function TrailStoryApp() {
     segments: playbarSegments,
     onApplied: video.reset,
   })
+
+  const media = useTrailStoryMedia({
+    schedule,
+    player,
+    locked: making,
+    onTakeStage: () => cameraViews.deselect(),
+    onYieldMap() {
+      if (!isDesktop) {
+        setActiveStep(null)
+        setInfoOpen(false)
+      }
+    },
+    onReturnFromMap() {
+      if (!isDesktop) {
+        setActiveStep('media')
+      }
+    },
+  })
+
+  const holdDraft = player.isPlaying || making || media.pickingId !== null
+  if (draftHeld !== holdDraft) {
+    setDraftHeld(holdDraft)
+  }
+
+  const pickingPhoto = useTrailStoryStore.use.photos().find(photo => photo.id === media.pickingId)
+  const notes = useTrailStoryStore.use.notes()
+  const pickingNote = media.pickingId === NOTE_DRAFT_ID ? noteDraft : notes.find(note => note.id === media.pickingId)
+  usePinClicks({
+    canvas,
+    renderer: data ? previewRenderer : null,
+    enabled: !making && media.pickingId === null,
+    onPick: handlePickPin,
+  })
+
+  /** A photo marker goes to its photo; a note's marker or badge also opens its card. */
+  function handlePickPin(id: string) {
+    if (useTrailStoryStore.getState().photos.some(photo => photo.id === id)) {
+      media.open(id)
+      return
+    }
+    media.openNote(id)
+    setInfoOpen(false)
+    setActiveStep('media')
+  }
 
   // Narrow screens start with the panel closed, so it does not cover the upload guide.
   useEffect(() => {
@@ -140,10 +207,13 @@ export function TrailStoryApp() {
   const sheetOpen = !isDesktop && (infoOpen || panelStep !== null)
   // The overhead camera takes no views; they stay for when it is left.
   const overhead = cameraMode === 'overhead'
+  // The media step edits the photos on the timeline, whatever the camera does.
+  const photoTrack = usePhotoTrackPrimary()
+  const noViews = overhead && !photoTrack
   // A sheet leaves no room for the timeline.
-  const timelineShown = timelineOpen && !!data && !sheetOpen && !making && !overhead
+  const timelineShown = timelineOpen && !!data && !sheetOpen && !making && !noViews
   useEffect(() => {
-    if (panelStep === 'camera' && isDesktop) {
+    if ((panelStep === 'camera' || panelStep === 'media') && isDesktop) {
       setCameraTimelineOpen(true)
     }
   }, [panelStep, isDesktop, setCameraTimelineOpen])
@@ -294,9 +364,19 @@ export function TrailStoryApp() {
     }
   }
 
+  /** By type: photos go to the media step, everything else is read as a route. */
   function handleDrop(files: File[]) {
-    if (!making && files.length > 0) {
-      void loader.loadFiles(files)
+    if (making) {
+      return
+    }
+    const { photos, others } = splitDroppedFiles(files)
+    if (others.length > 0) {
+      void loader.loadFiles(others)
+    }
+    if (photos.length > 0) {
+      void media.addFiles(photos)
+      setInfoOpen(false)
+      setActiveStep('media')
     }
   }
 
@@ -331,7 +411,13 @@ export function TrailStoryApp() {
           />
         )
       case 'media':
-        return <MediaStep />
+        return (
+          <MediaStep
+            media={media}
+            locked={making}
+            mapReady={!!data && !!videoRenderer?.projectStage}
+          />
+        )
       case 'export':
         return (
           <ExportStep
@@ -340,8 +426,9 @@ export function TrailStoryApp() {
             unsupportedReason={capability.reason}
             supports={capability.supports}
             hasRoute={hasRoute}
-            ready={!!renderer && !isPending && !loader.loading}
-            durationMs={durationMs}
+            ready={!!renderer && !isPending && !loader.loading && !media.loading}
+            loadingPhotos={media.loading}
+            durationMs={videoDurationMs}
             aspect={aspect}
             quality={quality}
             fps={fps}
@@ -376,6 +463,12 @@ export function TrailStoryApp() {
         locked={making}
         onClose={menu.close}
         onNavigate={leaveGuard.handleNavigate}
+      />
+      <PhotoUndoToast
+        locked={making}
+        focusRequest={media.undoFocus}
+        noteFocusRequest={media.noteUndoFocus}
+        onRestored={media.focusCard}
       />
       <LeaveConfirmModal
         opened={leaveGuard.confirming}
@@ -450,7 +543,7 @@ export function TrailStoryApp() {
               subscribeOrientation={player.subscribeOrientation}
               isFullscreen={isFullscreen}
               dockHeight={data ? dockHeight : undefined}
-              tabWidth={data && !overhead ? tabWidth : 0}
+              tabWidth={data && !noViews ? tabWidth : 0}
               hasTrackball={timelineShown}
               adjusting={!!cameraViews.selected}
               getView={player.getView}
@@ -461,12 +554,28 @@ export function TrailStoryApp() {
               onMoveView={cameraViews.selected ? cameraViews.orbit : player.moveView}
               onExitView={player.exitView}
             />
+            {(pickingPhoto || pickingNote) && (
+              <PhotoPickLayer
+                // Over the playbar, its tab and the source line, and over an open sheet. Narrow screens have the line
+                // of the video frame higher up.
+                className="absolute left-1/2 z-10 -translate-x-1/2 [--pick-gap:44px] max-lg:[--pick-gap:80px]"
+                style={{ bottom: `calc(var(--sheet-h, 0px) + ${dockHeight}px + var(--pick-gap))` }}
+                canvas={canvas}
+                projectStage={videoRenderer?.projectStage}
+                photo={pickingPhoto}
+                note={pickingNote ?? undefined}
+                onPick={media.pickAt}
+                onCancel={media.cancelPick}
+              />
+            )}
             {data && (
               <CameraDock
                 className="absolute inset-x-2 bottom-2 z-10 max-lg:bottom-[calc(var(--sheet-h)+0.5rem)]"
                 editor={cameraViews}
                 expanded={timelineShown}
-                tabHidden={overhead}
+                tabHidden={noViews}
+                photoTrack={photoTrack}
+                selectedNoteId={media.editingNoteId}
                 data={data}
                 segments={playbarSegments}
                 durationMs={durationMs}
@@ -477,6 +586,7 @@ export function TrailStoryApp() {
                 disabled={making || !renderer}
                 getTime={player.getTime}
                 subscribeTime={player.subscribeTime}
+                onPickNote={media.openNote}
                 onToggleExpanded={handleToggleTimeline}
                 onHeight={setDockHeight}
                 onTabWidth={setTabWidth}

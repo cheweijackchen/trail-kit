@@ -6,6 +6,7 @@ import type { FlyoverMarkerStyle } from '@/lib/shareVideo/types'
 import { clampLevel } from '@/lib/trailStory/settings'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { Field } from '../Field'
+import { INVERSE_SEGMENT_CLASSES } from '../inverseSegments'
 import { LevelSlider } from '../LevelSlider'
 
 const STYLES: FlyoverMarkerStyle[] = ['dot', 'arrow']
@@ -26,6 +27,7 @@ export function MarkerSettings() {
           value,
           label: t(`markerStyles.${value}`),
         }))}
+        classNames={INVERSE_SEGMENT_CLASSES}
         onChange={value => updateSettings({ markerStyle: value as FlyoverMarkerStyle })}
       />
       <Field

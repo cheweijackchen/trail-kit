@@ -11,6 +11,10 @@ export const TIMELINE_TAB_ID = 'camera-views-toggle'
 
 interface Props {
   expanded: boolean;
+  /** The tab of the photo track, else of the camera views. */
+  photos?: boolean;
+  /** The tab of the note track. */
+  notes?: boolean;
   count: number;
   /** Views the video has become too short for. */
   unplaced: number;
@@ -18,14 +22,17 @@ interface Props {
   onToggle: () => void;
 }
 
-/** The tab on the playbar's top edge that unfolds the camera view timeline. */
-export function TimelineTab({ expanded, count, unplaced, disabled, onToggle }: Props) {
+/** The tab on the playbar's top edge that unfolds the timeline. */
+export function TimelineTab({ expanded, photos = false, notes = false, count, unplaced, disabled, onToggle }: Props) {
   const t = useTranslations('trail-story.cameraViews')
+  const tPhoto = useTranslations('trail-story.photoTrack')
+  const tNote = useTranslations('trail-story.noteTrack')
+  const media = notes ? tNote : photos ? tPhoto : null
   const Chevron = expanded ? IconChevronDown : IconChevronUp
 
   return (
     <Tooltip
-      label={t('tabTooltip')}
+      label={media ? media('tabTooltip') : t('tabTooltip')}
       position="top-start"
       events={{
         hover: true,
@@ -60,11 +67,11 @@ export function TimelineTab({ expanded, count, unplaced, disabled, onToggle }: P
           zIndex={1}
           disabled={expanded || count === 0}
         >
-          {t('tab')}
+          {media ? media('tab') : t('tab')}
         </Indicator>
         {/* The space keeps the count apart from the tab text in the accessible name; flex drops it on screen. */}
         {' '}
-        {count > 0 && <span className="sr-only">{t('tabCount', { count })}</span>}
+        {count > 0 && <span className="sr-only">{media ? media('strip', { count }) : t('tabCount', { count })}</span>}
         {unplaced > 0 && <span className="ml-1 text-xs text-(--mantine-color-orange-4)">{t('unplaced', { count: unplaced })}</span>}
       </UnstyledButton>
     </Tooltip>

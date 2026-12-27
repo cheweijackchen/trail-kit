@@ -12,6 +12,7 @@ function renderStep(overrides: Partial<ExportStepProps> = {}) {
     supports: () => true,
     hasRoute: true,
     ready: true,
+    loadingPhotos: false,
     durationMs: 16_000,
     aspect: '9:16',
     quality: '1080p',
@@ -49,6 +50,7 @@ function Harness() {
       <ExportStep
         hasRoute
         ready
+        loadingPhotos={false}
         supports={() => true}
         state={state}
         support="supported"

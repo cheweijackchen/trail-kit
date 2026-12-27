@@ -2,9 +2,10 @@ import type { TrailRoute } from '@/lib/routeFile/buildRoute'
 import { calcAvgSpeedKmh, calcPaceSecPerKm } from '@/lib/shareImage/extract'
 import type { ShareColor, ShareRenderData, ShareStats, TrackTimelinePoint } from '@/lib/shareImage/types'
 import { FLYOVER_DURATION_SECONDS, FLYOVER_SEGMENT_MAX_SECONDS, FLYOVER_SEGMENT_MIN_SECONDS } from '@/lib/shareVideo/flyover/constants'
-import { computeSegmentTimeline, getMinimumDurationMs, type SegmentExtent, timedExtent } from '@/lib/shareVideo/flyover/segmentTimeline'
+import { getFlyoverDefaultDurationMs } from '@/lib/shareVideo/flyover/flyoverTimeline'
+import { computeSegmentTimeline, getMinimumDurationMs, getNeededDurationMs, type SegmentExtent, type SegmentTimeline, timedExtent } from '@/lib/shareVideo/flyover/segmentTimeline'
 import type { FlyoverTravelPacing } from '@/lib/shareVideo/types'
-import { resolvePartSeconds, resolveTrailTravelPacing, type TrailStoryTimelineParts } from './settings'
+import { clampDurationMs, resolvePartSeconds, resolveTrailTravelPacing, type TrailStoryTimelineParts } from './settings'
 
 export const MAX_SEGMENTS = 10
 /** "Day N" is only used while the first and last segment are within this many calendar days. */
@@ -205,13 +206,39 @@ export function hasPickedLength(segments: readonly TrailSegment[]): boolean {
   return segments.length > 1 && segments.every(segment => segment.travelSeconds !== null)
 }
 
-/** How long the video travels along each segment, in seconds. */
-export function getTravelSeconds(segments: readonly TrailSegment[], durationMs: number, parts: TrailStoryTimelineParts): number[] {
+/** The timing the video really uses for these segments. */
+export function getTrailTimeline(segments: readonly TrailSegment[], durationMs: number, parts: TrailStoryTimelineParts): SegmentTimeline {
   return computeSegmentTimeline({
     durationMs,
     parts: resolvePartSeconds(parts),
     segments: segmentExtents(segments),
-  }).travels.map(({ startMs, endMs }) => (endMs - startMs) / 1000)
+  })
+}
+
+/**
+ * The video length in effect. The base (the length the user picked, else the default of the distance) is only
+ * stretched while the segments and parts need more, so shortening them again brings it back. With every segment
+ * of a picked length, the video is exactly as long as they need: rounding it up would lengthen the picked ones.
+ */
+export function resolveDurationMs({ baseDurationMs, distanceKm, segments, parts }: {
+  baseDurationMs: number | null;
+  distanceKm: number;
+  segments: readonly TrailSegment[];
+  parts: TrailStoryTimelineParts;
+}): number {
+  const needed = getNeededDurationMs(segmentExtents(segments), resolvePartSeconds(parts))
+  const base = baseDurationMs ?? getFlyoverDefaultDurationMs(distanceKm)
+  return clampDurationMs(hasPickedLength(segments) ? needed : Math.max(base, needed))
+}
+
+/** Setting a segment free again when all were picked starts from the current length, so the total does not jump. */
+export function getNextBaseDurationMs({ baseDurationMs, durationMs, before, after }: {
+  baseDurationMs: number | null;
+  durationMs: number;
+  before: readonly TrailSegment[];
+  after: readonly TrailSegment[];
+}): number | null {
+  return hasPickedLength(before) && !hasPickedLength(after) ? durationMs : baseDurationMs
 }
 
 /** The longest travel the segment `id` can have before the video gets longer than allowed. */

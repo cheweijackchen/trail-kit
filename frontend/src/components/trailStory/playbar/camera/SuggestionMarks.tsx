@@ -4,6 +4,7 @@ import { IconMountain } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
+import { toVideoMs } from '@/lib/trailStory/photoTimeline'
 import { layoutSuggestionChips } from '@/lib/trailStory/suggestionLayout'
 import classes from './CameraTimeline.module.scss'
 import { type CameraSegmentRoute, useSuggestionNames } from './useSuggestionNames'
@@ -22,11 +23,11 @@ interface Props {
 export function SuggestionMarks({ editor, routes, contentWidth }: Props) {
   const t = useTranslations('trail-story.cameraViews')
   const nameOf = useSuggestionNames(routes)
-  const { totalMs, placed, suggestions } = editor
+  const { schedule, placed, suggestions } = editor
   const marks = suggestions.map(suggestion => ({
     suggestion,
     name: nameOf(suggestion),
-    x: (suggestion.reachedMs / totalMs) * contentWidth,
+    x: (toVideoMs(schedule, suggestion.reachedMs) / schedule.durationMs) * contentWidth,
   }))
   const chips = layoutSuggestionChips(marks, contentWidth)
 
@@ -39,7 +40,7 @@ export function SuggestionMarks({ editor, routes, contentWidth }: Props) {
         const hitLeft = left - ((hitWidth - width) / 2)
         const label = t(full ? 'suggestionFull' : 'suggestion', {
           name,
-          time: (suggestion.reachedMs / 1000).toFixed(1),
+          time: (toVideoMs(schedule, suggestion.reachedMs) / 1000).toFixed(1),
         })
 
         return (

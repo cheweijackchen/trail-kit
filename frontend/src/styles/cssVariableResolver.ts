@@ -10,11 +10,17 @@ export const mantineCssVariableResolver: CSSVariablesResolver = () => ({
     '--text-secondary': '#5A5A5A',
     '--text-subtitle': '#8C8C8C',
     '--text-muted': '#B0B0B0',
+    '--surface-inverse': 'var(--mantine-color-stone-9)',
+    '--surface-inverse-hover': 'var(--mantine-color-stone-8)',
+    '--text-inverse': 'var(--mantine-color-white)',
   },
   dark: {
     '--text-emphasis': '#F0F0F0',
     '--text-secondary': '#A8A8A8',
     '--text-subtitle': '#7A7A7A',
     '--text-muted': '#5A5A5A',
+    '--surface-inverse': 'var(--mantine-color-stone-2)',
+    '--surface-inverse-hover': 'var(--mantine-color-stone-3)',
+    '--text-inverse': 'var(--mantine-color-stone-9)',
   },
 })

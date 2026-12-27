@@ -10,10 +10,13 @@ import { resolveVideoStyle } from '@/lib/shareVideo/resolveVideoStyle'
 import { limitStatKeys } from '@/lib/shareVideo/statSelection'
 import { resolveStatsPlacement, STATS_LAYOUTS } from '@/lib/shareVideo/statsPosition'
 import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
-import type { MapLabelLanguage, VideoFrameRenderer, VideoTemplate } from '@/lib/shareVideo/types'
+import type { MapLabelLanguage, ShareVideoOptions, VideoTemplate } from '@/lib/shareVideo/types'
 import { FRAME_SIZES, getOutputSize } from '@/lib/shareVideo/videoSize'
 import { createIdleStageRenderer } from '@/lib/trailStory/idleStageRenderer'
-import { resolveSegmentsTravelPacing, type TrailSegment } from '@/lib/trailStory/segments'
+import { DEFAULT_NOTE_FIELDS, DEFAULT_NOTE_SETTINGS, NOTE_DRAFT_ID, type NoteDraft, sanitizeNotePatch, type TrailNote } from '@/lib/trailStory/notes'
+import { loadCaptionFonts, loadNoteFonts, withPhotos } from '@/lib/trailStory/photoRenderer'
+import { buildPhotoSchedule, createRouteClock } from '@/lib/trailStory/photoTimeline'
+import { getTrailTimeline, resolveSegmentsTravelPacing, type TrailSegment } from '@/lib/trailStory/segments'
 import {
   MARKER_SCALES,
   resolvePartSeconds,
@@ -40,9 +43,14 @@ export const RENDERER_DEBOUNCE_MS = 200
 /**
  * The template and renderer for the current routes and settings. Both are null without one (the renderer also
  * until the fonts are loaded), where `idleRenderer` draws the preview instead. Call it once, at page level, and hand
- * the result to the player and export hooks.
+ * the result to the player and export hooks. `noteDraft`: a note being written, which only the preview shows.
  */
-export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLabelLanguage = 'en', segmentNames: readonly string[] = []) {
+export function useTrailStoryRenderer(
+  labels: ShareLabels,
+  labelLanguage: MapLabelLanguage = 'en',
+  segmentNames: readonly string[] = [],
+  noteDraft: NoteDraft | null = null,
+) {
   const input = useTrailStoryStore(useShallow(s => ({
     data: s.data,
     segments: s.segments,
@@ -151,12 +159,13 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
       : null
   ), [templateId, current.aspect, current.quality, current.fps])
 
-  const renderer = useMemo<VideoFrameRenderer | null>(() => {
+  /** The renderer of the route, in content time, and what it was built with. */
+  const content = useMemo(() => {
     if (!data || !template || !fonts || fontsKey === null) {
       return null
     }
     const placement = resolveStatsPlacement(STATS_LAYOUTS, current.statsArrangement, current.statsPosition)
-    return template.createRenderer(data, {
+    const options: ShareVideoOptions = {
       ...resolveVideoStyle(),
       ...(videoSegments && { segments: videoSegments }),
       frameSize: template.size,
@@ -189,7 +198,12 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
       markerScale: MARKER_SCALES[current.markerSizeLevel],
       // Read once: later changes are applied in place (`setCameraViews`), never by rebuilding the renderer.
       cameraViews: useTrailStoryStore.getState().cameraViews,
-    })
+    }
+    return {
+      options,
+      size: template.size,
+      renderer: template.createRenderer(data, options),
+    }
     // `fontsKey` is a dependency on purpose: newly loaded fonts need new text measurements.
   }, [
     data, videoSegments, template, fonts, fontsKey, stableLabels, title,
@@ -198,6 +212,93 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
     current.markerStyle, current.markerSizeLevel, current.baseMap, terrainExaggeration, handleBaseMapError,
     current.peakLabels, current.placeNames, current.contourLines, labelLanguage, handleOverlayError,
   ])
+
+  const renderer = content?.renderer ?? null
+
+  // Photos and notes never rebuild the renderer of the route: they only wrap it. Only placed ones are played, and only
+  // they may change the video renderer: a new one aborts the video being made and drops a finished one.
+  const photos = useTrailStoryStore(useShallow(s => s.photos.filter(photo => photo.position)))
+  const notes = useTrailStoryStore(useShallow(s => s.notes.filter(note => note.position)))
+  // A setting that changes nothing in the video stays at its default, so that it does not rebuild the video renderer.
+  const slowdown = useTrailStoryStore(s => (s.notes.some(note => note.position && note.pacing === 'slow')
+    ? s.noteSettings.slowdown
+    : DEFAULT_NOTE_SETTINGS.slowdown))
+  const leadSeconds = useTrailStoryStore(s => (s.notes.some(note => note.position)
+    ? s.noteSettings.leadSeconds
+    : DEFAULT_NOTE_SETTINGS.leadSeconds))
+  const schedule = useMemo(() => buildPhotoSchedule({
+    photos,
+    notes,
+    slowdown,
+    leadSeconds,
+    segments: current.segments,
+    durationMs: renderer?.durationMs ?? current.durationMs,
+    timelineParts: current.timelineParts,
+    travelPacing: current.travelPacing,
+  }), [photos, notes, slowdown, leadSeconds, renderer, current.segments, current.durationMs, current.timelineParts, current.travelPacing])
+  const keepPins = useTrailStoryStore.use.keepPhotoPins()
+  const captionPlacement = useTrailStoryStore.use.captionPlacement()
+  // As with the slowdown: a size nothing is drawn in stays at its default.
+  const markerSizeLevel = useTrailStoryStore(s => (s.notes.some(note => note.position)
+    ? s.noteSettings.markerSizeLevel
+    : DEFAULT_NOTE_SETTINGS.markerSizeLevel))
+  const textSizeLevel = useTrailStoryStore(s => (s.notes.some(note => note.position)
+    ? s.noteSettings.textSizeLevel
+    : DEFAULT_NOTE_SETTINGS.textSizeLevel))
+  const video = useMemo(() => content && {
+    ...content,
+    segments: current.segments,
+    keepPins,
+    captionPlacement,
+    notes,
+    noteSettings: {
+      markerSizeLevel,
+      textSizeLevel,
+    },
+    travelEndMs: getTrailTimeline(current.segments, content.renderer.durationMs, current.timelineParts).travels.at(-1)?.endMs,
+    getPlaceMs: createRouteClock({
+      segments: current.segments,
+      durationMs: content.renderer.durationMs,
+      timelineParts: current.timelineParts,
+      travelPacing: current.travelPacing,
+    }).positionToContentMs,
+  }, [content, current.segments, current.timelineParts, current.travelPacing, keepPins, captionPlacement, notes, markerSizeLevel, textSizeLevel])
+  const videoRenderer = useMemo(() => content && video && withPhotos(content.renderer, schedule, video), [content, video, schedule])
+
+  // The draft is not in the store's notes: it changes the preview without touching the video being made.
+  const draft = useMemo<TrailNote | null>(() => {
+    if (!noteDraft) {
+      return null
+    }
+    const { position, ...fields } = noteDraft
+    return {
+      ...DEFAULT_NOTE_FIELDS,
+      ...sanitizeNotePatch(fields),
+      id: NOTE_DRAFT_ID,
+      position,
+    }
+  }, [noteDraft])
+  // The draft takes the sizes picked, also before any note is placed, when the video still has the defaults.
+  const draftSettings = useTrailStoryStore(useShallow(s => ({
+    markerSizeLevel: s.noteSettings.markerSizeLevel,
+    textSizeLevel: s.noteSettings.textSizeLevel,
+  })))
+  const previewRenderer = useMemo(() => (
+    draft && content && video
+      ? withPhotos(content.renderer, schedule, {
+        ...video,
+        noteSettings: draftSettings,
+        draft,
+      })
+      : videoRenderer
+  ), [draft, draftSettings, content, video, schedule, videoRenderer])
+
+  useEffect(() => {
+    if (content) {
+      void loadCaptionFonts(schedule, content.options.fonts.text)
+      void loadNoteFonts(draft ? [...notes, draft] : notes, content.options.fonts.text)
+    }
+  }, [content, schedule, notes, draft])
 
   // A renderer may hold a WebGL map (pooled per route, so a quick rebuild reuses it).
   useEffect(() => () => {
@@ -223,7 +324,13 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
   return {
     data,
     template,
+    /** In content time (no photos): what camera views are edited with. */
     renderer,
+    /** In video time, photos included: what is played and exported. */
+    videoRenderer,
+    /** What the preview plays: `videoRenderer`, with the draft over it while a note is written. */
+    previewRenderer,
+    schedule,
     idleRenderer,
     /** Part of the chosen basemap could not be loaded. */
     baseMapFailed: failure,

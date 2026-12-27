@@ -29,6 +29,11 @@
   background: linear-gradient(to right, var(--ts-soft) calc(var(--fill, 0) * 100%), var(--ts-inset) calc(var(--fill, 0) * 100%));
 }
 
+/* A travel fills in the color of its route. */
+.route {
+  --ts-soft: color-mix(in srgb, var(--route-color) 35%, transparent);
+}
+
 /* Lighter than the travel around it, and filled the same way. */
 .transition {
   display: block;
@@ -40,6 +45,12 @@
 .played {
   transform-origin: left;
   transform: scaleX(var(--fill, 0));
+}
+
+/* The rest, so that the map and not the unplayed grey shows through the played part. */
+.unplayed {
+  transform-origin: right;
+  transform: scaleX(calc(1 - var(--fill, 0)));
 }
 
 .range {

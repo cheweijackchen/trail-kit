@@ -1,6 +1,7 @@
 'use client'
 
 import { useElementSize } from '@mantine/hooks'
+import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef } from 'react'
 import type { PlaybarSection, TrailElevationProfile } from '@/lib/trailStory/playbar'
@@ -24,10 +25,12 @@ interface Props {
   profiles: readonly (TrailElevationProfile | null)[];
   /** Of the segments, when there are several. */
   names?: readonly string[];
+  /** CSS color of the route of each travel block. */
+  colors?: readonly string[];
   subscribeTime: (listener: (tMs: number) => void) => () => void;
 }
 
-export function PlaybarTimeline({ sections, profiles, names, subscribeTime }: Props) {
+export function PlaybarTimeline({ sections, profiles, names, colors, subscribeTime }: Props) {
   const t = useTranslations('trail-story.sections')
   const tPlaybar = useTranslations('trail-story.playbar')
   const { ref, width } = useElementSize()
@@ -47,6 +50,12 @@ export function PlaybarTimeline({ sections, profiles, names, subscribeTime }: Pr
     } else {
       fillRefs.current.delete(key)
     }
+  }
+
+  /** The played part of a travel has the color of its route on the map. */
+  function routeColor({ id, segment = 0 }: PlaybarSection) {
+    const color = id === 'travel' ? colors?.[segment] : undefined
+    return color === undefined ? undefined : { '--route-color': color } as React.CSSProperties
   }
 
   function renderSection(section: PlaybarSection) {
@@ -126,14 +135,18 @@ export function PlaybarTimeline({ sections, profiles, names, subscribeTime }: Pr
         {sections.map(section => (
           <div
             key={keyOf(section)}
-            className={names ? 'absolute inset-y-0 min-w-0.5' : 'h-full min-w-0 shrink-0 grow-0'}
+            className={clsx(names ? 'absolute inset-y-0 min-w-0.5' : 'h-full min-w-0 shrink-0 grow-0', routeColor(section) && classes.route)}
             // Many blocks are placed by their times: a sliver keeps a visible width without pushing the others along.
             style={names
               ? {
+                ...routeColor(section),
                 left: `${(section.startMs / sections[sections.length - 1].endMs) * 100}%`,
                 width: `calc(${section.ratio * 100}% - 2px)`,
               }
-              : { flexBasis: `calc(${section.ratio * 100}% - 2px)` }}
+              : {
+                ...routeColor(section),
+                flexBasis: `calc(${section.ratio * 100}% - 2px)`,
+              }}
           >
             {renderSection(section)}
           </div>

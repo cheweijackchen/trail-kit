@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
 import { findViewSlot, type ViewSlot } from '@/lib/trailStory/cameraTimeline'
+import { toContentMs } from '@/lib/trailStory/photoTimeline'
 import { centeredInside, followScroll } from '@/lib/trailStory/timelineScale'
 
 interface Params {
@@ -17,7 +18,9 @@ interface Params {
 
 /** Moves the playhead with the video, keeps it in sight and keeps the add button over it. */
 export function useTimelinePlayhead({ editor, contentWidth, padding, isPlaying, isHeld, subscribeTime }: Params) {
-  const { totalMs, placed, regions } = editor
+  const { placed, regions, schedule } = editor
+  // The playhead moves in video time.
+  const totalMs = schedule.durationMs
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const playheadRef = useRef<HTMLDivElement>(null)
   const addRef = useRef<HTMLDivElement>(null)
@@ -49,7 +52,7 @@ export function useTimelinePlayhead({ editor, contentWidth, padding, isPlaying, 
         scroller.scrollLeft = left
       }
     }
-    setSlotKind(findViewSlot(placed, regions, tMs).kind)
+    setSlotKind(findViewSlot(placed, regions, toContentMs(schedule, tMs)).kind)
     placeAddButton()
   }))
 

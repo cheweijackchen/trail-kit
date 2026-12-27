@@ -3,10 +3,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { TimelineTab } from './TimelineTab'
 import { renderWithProviders } from '../../testUtils'
 
-function renderTab(expanded: boolean, count: number, unplaced = 0) {
+function renderTab(expanded: boolean, count: number, unplaced = 0, photos = false) {
   renderWithProviders(
     <TimelineTab
       expanded={expanded}
+      photos={photos}
       count={count}
       unplaced={unplaced}
       disabled={false}
@@ -39,6 +40,14 @@ describe('TimelineTab', () => {
 
     expect(dot()).toBeNull()
     expect(screen.getByRole('button', { name: 'Camera views' })).toBeTruthy()
+  })
+
+  it('marks placed photos the same way, without a number on screen', () => {
+    renderTab(false, 3, 0, true)
+
+    expect(dot()).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Photos 3 photos' })).toBeTruthy()
+    expect(screen.getByText('3 photos').className).toBe('sr-only')
   })
 
   it.each([false, true])('warns of views that will not fit, unfolded: %s', (expanded) => {

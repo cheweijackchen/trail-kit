@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { clampLevel } from '@/lib/trailStory/settings'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { Field } from '../Field'
+import { INVERSE_BUTTON_CLASS } from '../inverseButton'
 import { LevelSlider } from '../LevelSlider'
 import { RouteColorField } from './RouteColorField'
 
@@ -28,8 +29,8 @@ export function TrackSettings() {
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-(--ts-muted)">
             {t('ownColors', { count: ownColorCount })}
             <Button
-              variant="default"
               size="xs"
+              className={INVERSE_BUTTON_CLASS}
               onClick={clearSegmentColors}
             >
               {t('resetColors')}

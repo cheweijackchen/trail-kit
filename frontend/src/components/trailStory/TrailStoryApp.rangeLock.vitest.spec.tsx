@@ -57,6 +57,8 @@ vi.mock('@/hooks/trailStory/useTrailStoryRenderer', async () => {
       // Without a size nothing is drawn.
       template: mocks.template,
       renderer: mocks.renderer,
+      videoRenderer: mocks.renderer,
+      previewRenderer: mocks.renderer,
       idleRenderer: null,
       shownBaseMap: 'satellite',
       isPending: false,

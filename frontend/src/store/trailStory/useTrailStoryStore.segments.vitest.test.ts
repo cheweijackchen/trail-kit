@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createDemoTrailRoute } from '@/lib/routeFile/demoRoute'
 import type { LoadedSegment } from '@/lib/routeFile/loadSegments'
 import { getFlyoverDefaultDurationMs } from '@/lib/shareVideo/flyover/flyoverTimeline'
+import { getTrailTimeline } from '@/lib/trailStory/segments'
 import { useTrailStoryStore } from './useTrailStoryStore'
 
 const get = () => useTrailStoryStore.getState()
@@ -241,5 +242,151 @@ describe('the style of one segment', () => {
     actions().updateSegment(ids()[0], { travelSeconds: null })
     actions().updateSettings({ durationMs: 90_000 })
     expect(get().durationMs).toBe(90_000)
+  })
+})
+
+describe('the video length around locked segments', () => {
+  const lock = (index: number, travelSeconds: number | null) => actions().updateSegment(ids()[index], { travelSeconds })
+  const travels = () => getTrailTimeline(get().segments, get().durationMs, get().timelineParts).travels
+    .map(({ startMs, endMs }) => (endMs - startMs) / 1000)
+
+  beforeEach(() => {
+    actions().reset()
+    actions().addRoutes([loaded('a'), loaded('b'), loaded('c')])
+    actions().updateSettings({ durationMs: 40_000 })
+  })
+
+  it('keeps the total while the unlocked routes can give up the time', () => {
+    lock(0, 15)
+
+    expect(get().durationMs).toBe(40_000)
+    expect(travels()[0]).toBeCloseTo(15)
+    expect(travels()[1]).toBeCloseTo(travels()[2])
+  })
+
+  it('goes back to the picked total once a locked route is shortened again', () => {
+    lock(0, 60)
+    expect(get().durationMs).toBeGreaterThan(40_000)
+
+    lock(0, 10)
+    expect(get().durationMs).toBe(40_000)
+  })
+
+  it('goes back to the default total when none was picked', () => {
+    actions().reset()
+    actions().addRoutes([loaded('a'), loaded('b')])
+    const { durationMs } = get()
+    lock(0, 100)
+    lock(0, null)
+
+    expect(get().durationMs).toBe(durationMs)
+  })
+
+  it('follows a route up and down while all the others are locked', () => {
+    lock(1, 10)
+    lock(2, 10)
+    lock(0, 30)
+    const long = get().durationMs
+    lock(0, 40)
+    expect(get().durationMs).toBe(long + 10_000)
+    lock(0, 4)
+    expect(get().durationMs).toBe(long - 26_000)
+  })
+
+  it('does not jump on unlocking, and starts again from that total', () => {
+    lock(0, 30)
+    lock(1, 30)
+    lock(2, 30)
+    const total = get().durationMs
+    lock(2, null)
+    expect(get().durationMs).toBe(total)
+
+    lock(0, 10)
+    expect(get().durationMs).toBe(total)
+    lock(0, 60)
+    lock(0, 30)
+    expect(get().durationMs).toBe(total)
+  })
+
+  it('keeps locked lengths and the total when half seconds are left over', () => {
+    const { timelineParts } = get()
+    actions().updateSettings({
+      timelineParts: {
+        ...timelineParts,
+        flat: {
+          enabled: true,
+          seconds: timelineParts.flat.seconds + 0.5,
+        },
+      },
+    })
+    lock(0, 10)
+    lock(1, 10)
+    const relock = () => {
+      lock(2, null)
+      lock(2, Math.round(travels()[2]))
+      return get().durationMs
+    }
+    const total = relock()
+
+    expect(Math.abs(total - 40_000)).toBeLessThanOrEqual(500)
+    expect(travels()[0]).toBeCloseTo(10)
+    expect([relock(), relock(), relock()]).toEqual([total, total, total])
+  })
+
+  it('takes a newly dragged total as the one to go back to', () => {
+    lock(0, 30)
+    actions().updateSettings({ durationMs: 70_000 })
+    lock(0, 100)
+    lock(0, 10)
+
+    expect(get().durationMs).toBe(70_000)
+  })
+
+  it('does not take the stretched total as picked when it is set again unchanged', () => {
+    lock(0, 60)
+    actions().updateSettings({ durationMs: get().durationMs })
+    lock(0, 10)
+
+    expect(get().durationMs).toBe(40_000)
+  })
+
+  it('goes back after parts stretched it', () => {
+    lock(0, 20)
+    lock(1, 10)
+    const { timelineParts } = get()
+    actions().updateSettings({ durationMs: 50_000 })
+    actions().updateSettings({
+      timelineParts: {
+        ...timelineParts,
+        hold: {
+          enabled: true,
+          seconds: 8,
+        },
+      },
+    })
+    expect(get().durationMs).toBeGreaterThan(50_000)
+    actions().updateSettings({ timelineParts })
+    expect(get().durationMs).toBe(50_000)
+  })
+
+  it('keeps the picked total through adding and removing routes', () => {
+    lock(0, 30)
+    lock(1, 30)
+    actions().addRoutes([loaded('d')])
+    expect(get().durationMs).toBeGreaterThan(40_000)
+
+    actions().removeSegment(ids()[0])
+    actions().removeSegment(ids()[0])
+    expect(get().durationMs).toBe(40_000)
+  })
+
+  it('forgets the picked total with a new file or a reset', () => {
+    actions().setRoute(loaded('d').route)
+    expect(get().baseDurationMs).toBeNull()
+    expect(get().durationMs).toBe(getFlyoverDefaultDurationMs(10))
+
+    actions().updateSettings({ durationMs: 90_000 })
+    actions().reset()
+    expect(get().baseDurationMs).toBeNull()
   })
 })

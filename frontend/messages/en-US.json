@@ -649,7 +649,7 @@
       "media": {
         "name": "Media",
         "description": "Photos, videos and notes on the route",
-        "tip": "Adding photos and videos is coming soon."
+        "tip": "Upload photos, then place each one on the route. The video stops there and shows them."
       },
       "export": {
         "name": "Export",
@@ -699,12 +699,7 @@
       "dragOver": "{name} is at position {position} of {count}.",
       "dragEnd": "{name} was dropped at position {position} of {count}.",
       "dragCancel": "Moving {name} was cancelled.",
-      "followTrack": "Same as the video",
-      "travelSeconds": "Segment length",
-      "autoSeconds": "Auto, {value}",
-      "useAutoSeconds": "Set automatically",
-      "secondsShared": "Other automatic segments get shorter or longer to keep the total length where possible.",
-      "secondsAdded": "All other segments have a set length, so changing this one changes the total length."
+      "followTrack": "Same as the video"
     },
     "time": {
       "total": "Total length",
@@ -726,7 +721,16 @@
         "time": "The point follows the recorded timing: slower where you were slower, still during stops. Paused time is not counted."
       },
       "pacingUnavailable": "This route has no time data, so it plays by distance.",
-      "totalPicked": "Every segment has its own length, so the total follows from them. Change it in the Route step."
+      "totalPicked": "Every route is locked, so the total is the sum of the parts. Unlock any route to change it.",
+      "routesHint": "Changing a route’s length locks it, and unlocked routes share the remaining time. Unlock it to share by distance again.",
+      "routeCount": "{count} routes{locked, plural, =0 {} other {, # locked}}",
+      "transitions": "Transitions between routes",
+      "lockRoute": "Lock the length of {name}",
+      "routeLength": "{name} length",
+      "composition": "Route {route} s + photos and notes {extra} s",
+      "lockTotal": "Lock the total length",
+      "totalLocked": "The total length is locked: photos and notes now take their time from the route.",
+      "lastFreeRoute": "With the total length locked, one route has to stay unlocked."
     },
     "style": {
       "template": "Template",
@@ -743,9 +747,7 @@
       "track": "Route",
       "color": "Track color",
       "colors": {
-        "brand": "Brand",
-        "white": "White",
-        "black": "Black",
+        "brand": "Yellow",
         "custom": "Custom color"
       },
       "width": "Line width",
@@ -843,6 +845,23 @@
         "extraFar": "Farthest"
       }
     },
+    "photoTrack": {
+      "tab": "Photos",
+      "tabTooltip": "Where photos appear and for how long",
+      "timeline": "Photo timeline",
+      "track": "Photos",
+      "cameraTrack": "Camera",
+      "strip": "{count, plural, one {# photo} other {# photos}}",
+      "cameraStrip": "{count, plural, one {# camera view} other {# camera views}} (for reference)",
+      "block": "{name}, {place}, shown for {seconds} seconds",
+      "handle": "Display time of {name}",
+      "seconds": "{value} s",
+      "km": "{value} km",
+      "overLimit": "Photos can stop the video for 120 s at most",
+      "overLimitWithNotes": "Photos and notes can add 120 s at most",
+      "lockLimit": "Total length is locked and the route would be too short: not made longer",
+      "lockLimitMove": "Total length is locked and the route would be too short: not moved"
+    },
     "cameraViews": {
       "tab": "Camera views",
       "tabTooltip": "Change the camera angle at a chosen time of the video",
@@ -877,8 +896,198 @@
       "suggestionFull": "Suggested view: {name} at {time}s. No room: lengthen the video"
     },
     "media": {
-      "title": "Coming soon",
-      "text": "You will be able to place photos, videos and notes along the route."
+      "kindLabel": "Media type",
+      "kinds": {
+        "photos": "Photos",
+        "videos": "Videos",
+        "notes": "Notes"
+      },
+      "soon": {
+        "title": "Coming soon",
+        "videos": "You will be able to place videos along the route."
+      },
+      "upload": "Upload photos",
+      "uploadHint": "JPG / PNG, up to {max} photos, drop or click to choose",
+      "fileError": "{name}: this file could not be opened.",
+      "heicError": "{name}: this browser cannot open HEIC. Please use a JPG instead.",
+      "defaultSeconds": "Display time each",
+      "defaultSecondsHint": "Also used for new photos",
+      "keepPins": "Keep route markers after playing",
+      "applyAll": "Apply to all",
+      "secondsDown": "0.5 s less",
+      "secondsUp": "0.5 s more",
+      "secondsUnit": "s",
+      "secondsValue": "{seconds} s",
+      "seconds": "Display time",
+      "secondsOf": "Display time of {name}",
+      "unplaced": "Not placed yet",
+      "unplacedNote": "{count, plural, one {# photo, not played} other {# photos, not played}}",
+      "mileage": "{km} km",
+      "sequence": "{count} photos in turn",
+      "jumpTo": "Go to {name}",
+      "select": "Select {name}",
+      "settings": "Settings of {name}",
+      "moveEarlier": "Move earlier: {name}",
+      "moveEarlierAction": "Move earlier",
+      "position": "Position",
+      "place": {
+        "atPlayhead": "Place at playhead",
+        "more": "Other ways to place",
+        "playhead": "Playhead position",
+        "onMap": "Pick on map",
+        "coordinate": "Enter coordinates"
+      },
+      "needRoute": "Upload a route first to place photos.",
+      "coordinateLabel": "Latitude, longitude",
+      "coordinateApply": "Apply",
+      "coordinateHint": "Paste a coordinate; the photo goes to the nearest point of the route.",
+      "choose": "The route passes here more than once. Which one?",
+      "errors": {
+        "stopLimit": "Photo stops and note slowdowns can add 120 seconds at most. Shorten or remove some first.",
+        "badCoordinate": "Enter “latitude, longitude”, e.g. 24.47550, 121.21350",
+        "tooFar": "That is about {km} km from the route. Please check the coordinate.",
+        "lockLimit": "The total length is locked and the route would get too short. Unlock it, or give photos and notes less time."
+      },
+      "pick": {
+        "prompt": "Click the route to place the photo",
+        "cancel": "Cancel placing",
+        "tooFar": "Too far from the route. Click closer to it.",
+        "notReady": "The map is still loading. Try again shortly.",
+        "notePrompt": "Click the route to place the note"
+      },
+      "caption": "Caption",
+      "captionPlaceholder": "Optional, shown on the photo",
+      "ratio": "Photo shape",
+      "cropAction": "Crop",
+      "delete": "Delete {name}",
+      "undo": {
+        "deleted": "Deleted {name}",
+        "action": "Undo",
+        "unplaced": "Photo restored, but not placed: photo stops and slowdowns would add more than 120 seconds.",
+        "unplacedLocked": "Photo restored, but not placed: the total length is locked and the route would be too short."
+      },
+      "crop": {
+        "title": "Crop photo",
+        "close": "Close",
+        "ratio": "Ratio",
+        "free": "Free",
+        "original": "Original",
+        "box": "Crop box; drag or use the arrow keys to move it",
+        "handles": {
+          "nw": "Resize: top left corner",
+          "n": "Resize: top edge",
+          "ne": "Resize: top right corner",
+          "w": "Resize: left edge",
+          "e": "Resize: right edge",
+          "sw": "Resize: bottom left corner",
+          "s": "Resize: bottom edge",
+          "se": "Resize: bottom right corner"
+        },
+        "hint": "Drag a corner or side to resize, or inside to move. Arrow keys work too.",
+        "reset": "Reset",
+        "cancel": "Cancel",
+        "apply": "Apply"
+      },
+      "coordinateCancel": "Cancel coordinates",
+      "changePosition": "Change position, now {mileage}",
+      "display": "Display",
+      "captionPlacement": "Caption position",
+      "captionPlacements": {
+        "photo": "On the photo",
+        "below": "Below the frame"
+      },
+      "captionPlaceholderBelow": "Optional, shown below the frame",
+      "uploadFull": "You have {max} photos, the most there can be. Delete one to add more.",
+      "skipped": "{max} photos at most: {count, plural, one {# photo was} other {# photos were}} not added.",
+      "notes": {
+        "add": "Add note",
+        "cancel": "Cancel",
+        "empty": "No notes yet. Press “Add note” to put some text on the route.",
+        "full": "You have {max} notes, the most there can be. Delete one to add more.",
+        "display": "Where it shows",
+        "displays": {
+          "screen": "Top of video",
+          "place": "By the place"
+        },
+        "subtitle": "Subtitle",
+        "subtitleHint": "e.g. Day 2",
+        "title": "Title",
+        "titleHint": "e.g. Jiaming Lake",
+        "description": "Description",
+        "descriptionHint": "What you want to say here",
+        "optional": "Optional",
+        "position": "Place on route",
+        "needRoute": "Upload a route first to place notes.",
+        "pacing": "Pace",
+        "pacings": {
+          "slow": "Slow down",
+          "pass": "Full speed"
+        },
+        "summaries": {
+          "slow": "slow down, {seconds} s",
+          "pass": "full speed, {seconds} s"
+        },
+        "seconds": "Display time",
+        "icon": "Icon",
+        "noIcon": "No icon",
+        "noIconShort": "None",
+        "moreIcons": "Search more icons",
+        "iconSearch": "Search icons",
+        "iconSearchHint": "e.g. water, camp",
+        "iconNotFound": "No icon for “{query}”. Try another word, such as summit, water or camp.",
+        "color": "Color",
+        "colors": {
+          "red": "Red",
+          "orange": "Orange",
+          "yellow": "Yellow",
+          "lime": "Lime",
+          "blue": "Blue",
+          "custom": "Custom color"
+        },
+        "missing": "Still needed: {fields}",
+        "listSeparator": ", ",
+        "untitled": "Title",
+        "unplacedNote": "{count, plural, one {# note, not played} other {# notes, not played}}",
+        "sequence": "{count} notes in turn",
+        "crowded": "Notes are too close together here: this text will not show.",
+        "restoredUnplaced": "Note restored, but not placed: photo stops and slowdowns would add more than 120 seconds.",
+        "settings": "Settings for all notes",
+        "slowdown": "Slowdown",
+        "slowdowns": {
+          "gentle": "Slight",
+          "mild": "Mild",
+          "light": "Slow",
+          "medium": "Slower",
+          "strong": "Slowest"
+        },
+        "markerSizes": {
+          "1": "Smallest",
+          "2": "Small",
+          "3": "Standard",
+          "4": "Large",
+          "5": "X-Large",
+          "6": "XX-Large",
+          "7": "Largest"
+        },
+        "textSizes": {
+          "1": "Small",
+          "2": "Standard",
+          "3": "Large",
+          "4": "X-Large",
+          "5": "Largest"
+        },
+        "slowdownRefused": "That slowdown would pass the 120-second limit, so it was not changed.",
+        "lead": "Text comes up early by",
+        "markerSizeLevel": "Marker size",
+        "textSizeLevel": "Text size",
+        "restoredUnplacedLocked": "Note restored, but not placed: the total length is locked and the route would be too short.",
+        "slowdownLockRefused": "The total length is locked and that slowdown would leave the route too short, so it was not changed.",
+        "iconStyle": "Color on",
+        "iconStyles": {
+          "filled": "Fill",
+          "outline": "Line"
+        }
+      }
     },
     "export": {
       "ratio": "Aspect ratio",
@@ -916,7 +1125,8 @@
         "size": "Dimensions",
         "format": "Format",
         "estimate": "Estimated size"
-      }
+      },
+      "photosLoading": "Photos are still loading. You can make the video once they are in."
     },
     "preview": {
       "emptyTitle": "Upload a route to make a video",
@@ -995,6 +1205,18 @@
       "pace": "Pace",
       "speed": "Speed",
       "heartRate": "Heart rate"
+    },
+    "noteTrack": {
+      "tab": "Notes",
+      "tabTooltip": "Where notes show and for how long",
+      "timeline": "Note timeline",
+      "track": "Notes",
+      "strip": "Notes: {count}",
+      "block": "{title}, {place}, shown for {seconds} s",
+      "handle": "Display time of {title}",
+      "seconds": "{value} s",
+      "added": "+{value} s",
+      "crowded": "{title}: too crowded, the text will not show"
     }
   },
   "trail-recap": {
@@ -1160,6 +1382,37 @@
         },
         "imageAlt": "Trail Recap templates and video preview"
       }
+    }
+  },
+  "color-picker": {
+    "tabLabel": "How to pick a color",
+    "tabs": {
+      "swatches": "Swatches",
+      "free": "Free pick"
+    },
+    "palettes": {
+      "macaron": "Macaron",
+      "deepMacaron": "Deep macaron",
+      "vivid": "Vivid",
+      "earth": "Earth",
+      "retro": "Retro"
+    },
+    "hues": {
+      "red": "Red",
+      "orange": "Orange",
+      "yellow": "Yellow",
+      "lime": "Lime",
+      "green": "Green",
+      "cyan": "Cyan",
+      "blue": "Blue",
+      "violet": "Violet",
+      "pink": "Pink",
+      "neutral": "Neutral",
+      "teal": "Teal",
+      "indigo": "Indigo",
+      "grape": "Grape",
+      "darkGray": "Dark gray",
+      "white": "White"
     }
   }
 }

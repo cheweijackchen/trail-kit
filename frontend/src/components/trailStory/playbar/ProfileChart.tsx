@@ -11,6 +11,7 @@ interface Props {
 
 export function ProfileChart({ ref, profile, label }: Props) {
   const clipId = useId()
+  const restClipId = useId()
   const line = profile.points.map(p => `${(p.ratio * 100).toFixed(2)},${(44 - (p.level * 38)).toFixed(2)}`).join(' ')
   const area = `0,48 ${line} 100,48`
 
@@ -30,13 +31,22 @@ export function ProfileChart({ ref, profile, label }: Props) {
           height="48"
         />
       </clipPath>
+      <clipPath id={restClipId}>
+        <rect
+          className={classes.unplayed}
+          width="100"
+          height="48"
+        />
+      </clipPath>
       <polygon
         points={area}
         fill="var(--ts-unplayed)"
+        clipPath={`url(#${restClipId})`}
       />
       <polygon
         points={area}
-        fill="var(--mantine-color-yellow-5)"
+        fill="var(--route-color, var(--mantine-color-yellow-5))"
+        fillOpacity={0.7}
         clipPath={`url(#${clipId})`}
       />
       <polyline

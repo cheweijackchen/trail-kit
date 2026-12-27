@@ -649,7 +649,7 @@
       "media": {
         "name": "媒體",
         "description": "在路線上加入照片、影片或標註",
-        "tip": "加入照片與影片的功能即將推出。"
+        "tip": "上傳照片後放到路線上，播放到該處時地圖會停下並顯示照片。"
       },
       "export": {
         "name": "製作輸出",
@@ -699,12 +699,7 @@
       "dragOver": "{name} 移到第 {position} 段，共 {count} 段。",
       "dragEnd": "{name} 已放在第 {position} 段，共 {count} 段。",
       "dragCancel": "已取消移動 {name}。",
-      "followTrack": "跟隨全片",
-      "travelSeconds": "段落秒數",
-      "autoSeconds": "自動，{value}",
-      "useAutoSeconds": "改回自動",
-      "secondsShared": "其他自動段落會跟著縮短或加長，總長度盡量不變。",
-      "secondsAdded": "其他段落都已指定秒數，調整這段會改變總長度。"
+      "followTrack": "跟隨全片"
     },
     "time": {
       "total": "總長度",
@@ -726,7 +721,16 @@
         "time": "移動點照活動紀錄的快慢前進：走得慢就慢，休息時停住。暫停紀錄的時間不計。"
       },
       "pacingUnavailable": "這條路線沒有時間資料，只能依距離播放。",
-      "totalPicked": "每段都已指定秒數，總長度由各段加總，請到路線步驟調整。"
+      "totalPicked": "路線都已鎖住，總長度由各段加總。解鎖任一路線即可調整。",
+      "routesHint": "調整路線秒數後會自動鎖住，由未鎖的路線分配剩餘時間。解鎖後改回依里程分配。",
+      "routeCount": "{count} 條路線{locked, plural, =0 {} other {，# 條鎖住}}",
+      "transitions": "路線間轉場",
+      "lockRoute": "鎖住 {name} 的秒數",
+      "routeLength": "{name}秒數",
+      "composition": "路線 {route} 秒＋照片與標註 {extra} 秒",
+      "lockTotal": "鎖住總長度",
+      "totalLocked": "總長度已鎖住：增減照片與標註時，改由路線讓出秒數。",
+      "lastFreeRoute": "總長度鎖住時，至少要有一條路線不鎖。"
     },
     "style": {
       "template": "模板",
@@ -743,9 +747,7 @@
       "track": "路線",
       "color": "軌跡顏色",
       "colors": {
-        "brand": "品牌色",
-        "white": "白",
-        "black": "黑",
+        "brand": "黃色",
         "custom": "自訂顏色"
       },
       "width": "線條粗細",
@@ -843,6 +845,23 @@
         "extraFar": "超遠"
       }
     },
+    "photoTrack": {
+      "tab": "照片",
+      "tabTooltip": "照片出現的位置與顯示時間",
+      "timeline": "照片時間軸",
+      "track": "照片",
+      "cameraTrack": "鏡頭",
+      "strip": "照片 {count} 張",
+      "cameraStrip": "鏡頭視角 {count} 個（僅供對照）",
+      "block": "{name}，{place}，顯示 {seconds} 秒",
+      "handle": "{name} 的顯示秒數",
+      "seconds": "{value} 秒",
+      "km": "{value} 公里",
+      "overLimit": "照片停留合計最多 120 秒，沒有加長",
+      "overLimitWithNotes": "照片停留與標註減速合計最多 120 秒，沒有加長",
+      "lockLimit": "總長度已鎖住，路線會太短，沒有加長",
+      "lockLimitMove": "總長度已鎖住，移過去路線會太短，沒有移動"
+    },
     "cameraViews": {
       "tab": "鏡頭視角",
       "tabTooltip": "在影片的指定時間換鏡頭角度",
@@ -877,8 +896,198 @@
       "suggestionFull": "建議視角：{name}，{time} 秒。沒有空位，請把影片加長"
     },
     "media": {
-      "title": "即將推出",
-      "text": "之後可以把照片、影片與標註放到路線上。"
+      "kindLabel": "媒體類型",
+      "kinds": {
+        "photos": "圖片",
+        "videos": "影片",
+        "notes": "標註"
+      },
+      "soon": {
+        "title": "即將推出",
+        "videos": "之後可以把影片放到路線上。"
+      },
+      "upload": "上傳照片",
+      "uploadHint": "JPG / PNG，可多選，最多 {max} 張，拖放或點擊選擇",
+      "fileError": "{name}：無法開啟這個檔案。",
+      "heicError": "{name}：瀏覽器無法開啟 HEIC，請改用 JPG。",
+      "defaultSeconds": "每張顯示時間",
+      "defaultSecondsHint": "新照片也會使用",
+      "keepPins": "播放後保留路線標記",
+      "applyAll": "套用至全部",
+      "secondsDown": "減少 0.5 秒",
+      "secondsUp": "增加 0.5 秒",
+      "secondsUnit": "秒",
+      "secondsValue": "{seconds} 秒",
+      "seconds": "顯示時間",
+      "secondsOf": "{name}顯示秒數",
+      "unplaced": "尚未放置",
+      "unplacedNote": "{count} 張，不會播放",
+      "mileage": "{km} 公里",
+      "sequence": "{count} 張依序播放",
+      "jumpTo": "跳到{name}",
+      "select": "選取{name}",
+      "settings": "{name}的設定",
+      "moveEarlier": "往前移：{name}",
+      "moveEarlierAction": "往前移",
+      "position": "位置",
+      "place": {
+        "atPlayhead": "放在目前位置",
+        "more": "其他放置方式",
+        "playhead": "目前播放位置",
+        "onMap": "在地圖上選",
+        "coordinate": "輸入經緯度"
+      },
+      "needRoute": "要先上傳路線，才能放置照片。",
+      "coordinateLabel": "緯度, 經度",
+      "coordinateApply": "套用",
+      "coordinateHint": "可直接貼上座標，會放在最近的路線點。",
+      "choose": "路線經過這裡不只一次，要放在哪一次？",
+      "errors": {
+        "stopLimit": "照片停留與標註減速合計最多 120 秒，請先縮短秒數或移除部分照片、標註。",
+        "badCoordinate": "請輸入「緯度, 經度」，例如 24.47550, 121.21350",
+        "tooFar": "離路線約 {km} 公里，請確認經緯度",
+        "lockLimit": "總長度已鎖住，路線會短於最短長度。請解鎖總長度，或減少照片與標註的秒數。"
+      },
+      "pick": {
+        "prompt": "點一下路線，放置照片",
+        "cancel": "取消放置",
+        "tooFar": "離路線太遠，請點靠近路線的地方",
+        "notReady": "地圖還在載入，請稍後再試",
+        "notePrompt": "點一下路線，放置標註"
+      },
+      "caption": "文字註記",
+      "captionPlaceholder": "選填，會顯示在照片上",
+      "ratio": "照片比例",
+      "cropAction": "裁切",
+      "delete": "刪除{name}",
+      "undo": {
+        "deleted": "已刪除 {name}",
+        "action": "復原",
+        "unplaced": "照片已復原，但停留與減速合計會超過 120 秒，改為未放置。",
+        "unplacedLocked": "照片已復原，但總長度已鎖住、路線會太短，改為未放置。"
+      },
+      "crop": {
+        "title": "裁切照片",
+        "close": "關閉",
+        "ratio": "比例",
+        "free": "自由",
+        "original": "原始",
+        "box": "裁切框，可拖曳或用方向鍵移動",
+        "handles": {
+          "nw": "調整左上角",
+          "n": "調整上緣",
+          "ne": "調整右上角",
+          "w": "調整左緣",
+          "e": "調整右緣",
+          "sw": "調整左下角",
+          "s": "調整下緣",
+          "se": "調整右下角"
+        },
+        "hint": "拖曳四角或四邊改大小，拖框內移動；也可用方向鍵",
+        "reset": "重設",
+        "cancel": "取消",
+        "apply": "套用"
+      },
+      "coordinateCancel": "取消輸入經緯度",
+      "changePosition": "變更位置，目前 {mileage}",
+      "display": "顯示方式",
+      "captionPlacement": "註記位置",
+      "captionPlacements": {
+        "photo": "照片上",
+        "below": "畫框下方"
+      },
+      "captionPlaceholderBelow": "選填，會顯示在畫框下方",
+      "uploadFull": "已達 {max} 張上限，刪除照片後才能再加入。",
+      "skipped": "照片最多 {max} 張，有 {count} 張沒有加入。",
+      "notes": {
+        "add": "新增標註",
+        "cancel": "取消",
+        "empty": "還沒有標註。按「新增標註」，在路線上加一段文字。",
+        "full": "已達 {max} 個上限，刪除標註後才能再新增。",
+        "display": "顯示位置",
+        "displays": {
+          "screen": "畫面上方",
+          "place": "地點旁邊"
+        },
+        "subtitle": "小標題",
+        "subtitleHint": "例如：第 2 天",
+        "title": "標題",
+        "titleHint": "例如：嘉明湖",
+        "description": "說明",
+        "descriptionHint": "想在這裡說的話",
+        "optional": "選填",
+        "position": "路線位置",
+        "needRoute": "要先上傳路線，才能放置標註。",
+        "pacing": "節奏",
+        "pacings": {
+          "slow": "減速通過",
+          "pass": "原速通過"
+        },
+        "summaries": {
+          "slow": "減速通過 {seconds} 秒",
+          "pass": "原速通過 {seconds} 秒"
+        },
+        "seconds": "顯示時間",
+        "icon": "符號",
+        "noIcon": "無符號",
+        "noIconShort": "無",
+        "moreIcons": "搜尋更多圖示",
+        "iconSearch": "搜尋圖示",
+        "iconSearchHint": "中文或英文，例如 水、camp",
+        "iconNotFound": "找不到「{query}」的圖示，試試別的詞，例如：山、水、camp。",
+        "color": "顏色",
+        "colors": {
+          "red": "紅",
+          "orange": "橘",
+          "yellow": "黃",
+          "lime": "黃綠",
+          "blue": "藍",
+          "custom": "自訂顏色"
+        },
+        "missing": "還缺：{fields}",
+        "listSeparator": "、",
+        "untitled": "標題",
+        "unplacedNote": "{count} 個，不會播放",
+        "sequence": "{count} 個依序顯示",
+        "crowded": "這裡的標註太密集，文字不會顯示。",
+        "restoredUnplaced": "標註已復原，但停留與減速合計會超過 120 秒，改為未放置。",
+        "settings": "整體設定",
+        "slowdown": "減速程度",
+        "slowdowns": {
+          "gentle": "輕微",
+          "mild": "稍慢",
+          "light": "慢",
+          "medium": "很慢",
+          "strong": "最慢"
+        },
+        "markerSizes": {
+          "1": "最小",
+          "2": "小",
+          "3": "標準",
+          "4": "大",
+          "5": "特大",
+          "6": "超大",
+          "7": "最大"
+        },
+        "textSizes": {
+          "1": "小",
+          "2": "標準",
+          "3": "大",
+          "4": "特大",
+          "5": "最大"
+        },
+        "slowdownRefused": "這個減速程度會超過 120 秒上限，維持原設定。",
+        "lead": "文字提前顯示",
+        "markerSizeLevel": "標記大小",
+        "textSizeLevel": "文字大小",
+        "restoredUnplacedLocked": "標註已復原，但總長度已鎖住、路線會太短，改為未放置。",
+        "slowdownLockRefused": "總長度已鎖住，這個減速程度會讓路線太短，維持原設定。",
+        "iconStyle": "顏色用在",
+        "iconStyles": {
+          "filled": "底色",
+          "outline": "線條"
+        }
+      }
     },
     "export": {
       "ratio": "長寬比",
@@ -916,7 +1125,8 @@
         "size": "尺寸",
         "format": "格式",
         "estimate": "預估大小"
-      }
+      },
+      "photosLoading": "照片還在載入，載入完成後才能製作影片。"
     },
     "preview": {
       "emptyTitle": "上傳路線，開始製作影片",
@@ -995,6 +1205,18 @@
       "pace": "配速",
       "speed": "速度",
       "heartRate": "心率"
+    },
+    "noteTrack": {
+      "tab": "標註",
+      "tabTooltip": "標註出現的位置與顯示時間",
+      "timeline": "標註時間軸",
+      "track": "標註",
+      "strip": "標註 {count} 個",
+      "block": "{title}，{place}，顯示 {seconds} 秒",
+      "handle": "{title} 的顯示秒數",
+      "seconds": "{value} 秒",
+      "added": "+{value} 秒",
+      "crowded": "{title}：太密集，文字不會顯示"
     }
   },
   "trail-recap": {
@@ -1160,6 +1382,37 @@
         },
         "imageAlt": "足跡回顧的模板列表與影片預覽"
       }
+    }
+  },
+  "color-picker": {
+    "tabLabel": "選色方式",
+    "tabs": {
+      "swatches": "色票",
+      "free": "自由選色"
+    },
+    "palettes": {
+      "macaron": "馬卡龍",
+      "deepMacaron": "深馬卡龍",
+      "vivid": "鮮明",
+      "earth": "大地",
+      "retro": "復古"
+    },
+    "hues": {
+      "red": "紅",
+      "orange": "橘",
+      "yellow": "黃",
+      "lime": "黃綠",
+      "green": "綠",
+      "cyan": "青",
+      "blue": "藍",
+      "violet": "紫",
+      "pink": "粉",
+      "neutral": "中性",
+      "teal": "藍綠",
+      "indigo": "靛",
+      "grape": "紫紅",
+      "darkGray": "深灰",
+      "white": "白"
     }
   }
 }

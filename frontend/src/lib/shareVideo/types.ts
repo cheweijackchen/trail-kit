@@ -1,5 +1,6 @@
 import type { CameraOrbit, CameraViewLayout, CameraViewValues, FlyoverCameraView } from './flyover/cameraViews'
 import type { FlyoverViewCamera } from './flyover/flyoverCamera'
+import type { Rect } from './flyover/labelLayout'
 import type { VideoSize } from './videoSize'
 import type { ShareFonts, ShareLabels, ShareRenderData } from '../shareImage/types'
 
@@ -208,6 +209,15 @@ export interface StageView {
   aimOffsetDeg: number;
 }
 
+/** Where a coordinate is in the frame, in video units; null behind the camera or while the map cannot say. */
+export type VideoLocator = (lng: number, lat: number) => { x: number; y: number; } | null
+
+/**
+ * Drawn over title and stats and under the source line, in video units. `occupied` tells what the template's overlay
+ * covers at that moment; absent = it covers nothing.
+ */
+export type VideoForeground = (ctx: VideoContext2D, locate: VideoLocator, occupied?: () => Rect[]) => void
+
 /** A canvas larger than the video frame: the map fills all of it, the frame is the part that gets exported. Canvas pixels. */
 export interface VideoStage {
   width: number;
@@ -218,15 +228,38 @@ export interface VideoStage {
   view?: StageView | null;
   /** Replaces the orbit of the video's camera (a custom view being adjusted); title and stats are kept. */
   adjust?: CameraOrbit;
+  /** Left out of a free or adjusted view. */
+  foreground?: VideoForeground;
+  /** Standing on their places of the map, under the moving point; also in a free view. */
+  pins?: readonly VideoPin[];
+}
+
+/** A marker on a place of the map, facing the camera at one size. Lengths are in video units from its tip. */
+export interface VideoPin {
+  id: string;
+  lng: number;
+  lat: number;
+  draw: (ctx: VideoContext2D, x: number, y: number) => void;
+  /** Whether a point (from the tip) is on the marker; `slack` widens it for fingers. */
+  contains: (dx: number, dy: number, slack: number) => boolean;
 }
 
 export interface VideoFrameRenderer {
   /** Total length this renderer was built for. */
   durationMs: number;
-  /** Pure function of the precomputed state and `tMs`; clamps `tMs` into [0, durationMs]. */
-  drawFrame: (ctx: VideoContext2D, tMs: number) => void;
+  /**
+   * Pure function of the precomputed state and `tMs`; clamps `tMs` into [0, durationMs].
+   * `foreground` (flyover only) draws over the overlay and under the source line, in video units. `pins` (flyover
+   * only) are drawn over the map names and under the moving point.
+   */
+  drawFrame: (ctx: VideoContext2D, tMs: number, foreground?: VideoForeground, pins?: readonly VideoPin[]) => void;
   /** False while `drawFrame` still draws a stand-in for a map that is loading; absent = always ready. */
   isReady?: () => boolean;
+  /**
+   * Flyover only: where a place is in the frame at `tMs`, in video units, worked out from the camera alone without
+   * drawing. Null when it is behind the camera.
+   */
+  screenPointAt?: (tMs: number, lng: number, lat: number) => { x: number; y: number; } | null;
   /**
    * Optional async step awaited by the exporter before every `drawFrame` (e.g. wait for map tiles).
    * Renderers without it are purely synchronous.
@@ -263,6 +296,16 @@ export interface VideoFrameRenderer {
   viewCameraAt?: (tMs: number, views: readonly FlyoverCameraView[]) => FlyoverViewCamera | null;
   /** The video's own camera at `tMs`, as the starting point for a free `VideoStage.view`. */
   viewAt?: (tMs: number) => StageView;
+  /**
+   * Preview only: where a coordinate is in the picture of the last `drawStage`, as shares (0..1) of the stage's width
+   * and height. Null without a map yet, or when the coordinate is behind the camera.
+   */
+  projectStage?: (lng: number, lat: number) => { x: number; y: number; } | null;
+  /**
+   * Preview only: the pin of the last `drawStage` at a point of the stage, the nearest one first. `x` and `y` are
+   * shares of the stage's width and height, `slack` a share of its width.
+   */
+  stagePinAt?: (x: number, y: number, slack: number) => string | null;
   /** Releases resources held by the renderer (e.g. a WebGL map). The renderer may be drawn again afterwards. */
   dispose?: () => void;
 }
