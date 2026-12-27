@@ -100,7 +100,7 @@ export function PhotoCard({ photo, index, mileage, media, mapReady, onDelete }: 
         </UnstyledButton>
         {/* At the card's top right corner. A photo without a place has no settings to open, only delete. The gap keeps
             the touch areas of the two apart. */}
-        <div className="-mt-1 -mr-1 flex shrink-0 gap-3">
+        <div className="-mt-1 -mr-1 flex shrink-0 gap-2">
           {(editing || !placed) && (
             <PhotoDeleteButton
               name={photo.name}
