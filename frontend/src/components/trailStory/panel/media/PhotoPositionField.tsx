@@ -5,11 +5,14 @@ import { IconChevronDown, IconCurrentLocation, IconMapPin, IconWorld } from '@ta
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import type { GeoPoint } from '@/lib/shareImage/types'
+import { PhotoMoveEarlierButton } from './PhotoMoveEarlierButton'
 import { PlayheadMileage } from './PlayheadMileage'
 
 const ITEM_CLASS = 'min-h-11! text-[13px]!'
 
 interface Props {
+  /** Of the photo. */
+  name: string;
   point: GeoPoint;
   /** Of the photo's place, formatted. */
   mileage: string;
@@ -18,13 +21,26 @@ interface Props {
   mapDisabled: boolean;
   /** Read when the menu opens. */
   getPlayheadMileage: () => string | null;
+  /** Left out when no photo of the same place comes before it. */
+  onMoveEarlier?: () => void;
   onHere: () => void;
   onMap: () => void;
   onCoordinate: () => void;
 }
 
 /** Where a placed photo is, as one field that opens the ways of moving it. */
-export function PhotoPositionField({ point, mileage, disabled, mapDisabled, getPlayheadMileage, onHere, onMap, onCoordinate }: Props) {
+export function PhotoPositionField({
+  name,
+  point,
+  mileage,
+  disabled,
+  mapDisabled,
+  getPlayheadMileage,
+  onMoveEarlier,
+  onHere,
+  onMap,
+  onCoordinate,
+}: Props) {
   const t = useTranslations('trail-story.media')
   /** The coordinate field takes the focus: the closing menu must not take it back to its button. */
   const [toForm, setToForm] = useState(false)
@@ -36,7 +52,15 @@ export function PhotoPositionField({ point, mileage, disabled, mapDisabled, getP
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-xs font-semibold">{t('position')}</span>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold">{t('position')}</span>
+        {onMoveEarlier && (
+          <PhotoMoveEarlierButton
+            name={name}
+            onClick={onMoveEarlier}
+          />
+        )}
+      </div>
       <Menu
         width="target"
         returnFocus={!toForm}

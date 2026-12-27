@@ -16,10 +16,12 @@ interface Props {
   media: TrailStoryMedia;
   /** False while there is no map to click on. */
   mapReady: boolean;
+  /** Left out when no photo of the same place comes before it. */
+  onMoveEarlier?: () => void;
 }
 
 /** Where a photo is, and what each way of putting it somewhere does. */
-export function PhotoPlaceControls({ photo, media, mapReady }: Props) {
+export function PhotoPlaceControls({ photo, media, mapReady, onMoveEarlier }: Props) {
   const t = useTranslations('trail-story.media')
   const segments = useTrailStoryStore.use.segments()
   /** 0 = the coordinate field is closed; grows with every request for it. */
@@ -48,9 +50,11 @@ export function PhotoPlaceControls({ photo, media, mapReady }: Props) {
     <div className="flex flex-col gap-1.5">
       {point && (
         <PhotoPositionField
+          name={photo.name}
           point={point}
           mileage={mileageOf(photo.position)!}
           getPlayheadMileage={() => mileageOf(media.positionHere())}
+          onMoveEarlier={onMoveEarlier}
           {...actions}
         />
       )}

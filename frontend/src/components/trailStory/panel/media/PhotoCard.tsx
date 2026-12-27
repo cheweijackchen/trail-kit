@@ -10,7 +10,6 @@ import type { TrailPhoto } from '@/lib/trailStory/photos'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { CARD_ICON_CLASS } from './cardIcon'
 import { CroppedPhoto } from './CroppedPhoto'
-import { PhotoCardActions } from './PhotoCardActions'
 import { PhotoDeleteButton } from './PhotoDeleteButton'
 import { PhotoEditor } from './PhotoEditor'
 import { PhotoPlaceControls } from './PhotoPlaceControls'
@@ -99,16 +98,23 @@ export function PhotoCard({ photo, index, mileage, media, mapReady, onDelete }: 
             <span className="text-xs text-(--ts-muted)">{mileage ? `${mileage}・${seconds}` : seconds}</span>
           </span>
         </UnstyledButton>
-        {/* At the card's top right corner: a photo without a place has no settings to open, only delete. */}
-        {placed
-          ? (
+        {/* At the card's top right corner. A photo without a place has no settings to open, only delete. The gap keeps
+            the touch areas of the two apart. */}
+        <div className="-mt-1 -mr-1 flex shrink-0 gap-3">
+          {(editing || !placed) && (
+            <PhotoDeleteButton
+              name={photo.name}
+              onDelete={onDelete}
+            />
+          )}
+          {placed && (
             <ActionIcon
               ref={focusRef}
               data-photo-focus
               variant="subtle"
               color="gray"
               size={32}
-              className={clsx(CARD_ICON_CLASS, '-mt-1 -mr-1')}
+              className={CARD_ICON_CLASS}
               aria-expanded={editing}
               aria-label={t('settings', { name: photo.name })}
               onClick={() => media.toggleEdit(photo.id)}
@@ -119,27 +125,15 @@ export function PhotoCard({ photo, index, mileage, media, mapReady, onDelete }: 
                 className={clsx('transition-transform motion-reduce:transition-none', editing && 'rotate-180')}
               />
             </ActionIcon>
-          )
-          : (
-            <PhotoDeleteButton
-              className="-mt-1 -mr-1"
-              name={photo.name}
-              onDelete={onDelete}
-            />
           )}
+        </div>
       </div>
-      {editing && (
-        <PhotoCardActions
-          name={photo.name}
-          onMoveEarlier={index ? handleMoveEarlier : undefined}
-          onDelete={onDelete}
-        />
-      )}
       {(editing || !placed) && (
         <PhotoPlaceControls
           photo={photo}
           media={media}
           mapReady={mapReady}
+          onMoveEarlier={index ? handleMoveEarlier : undefined}
         />
       )}
       {media.notice?.photoId === photo.id && media.notice.kind === 'stopLimit' && (
