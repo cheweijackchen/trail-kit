@@ -26,8 +26,8 @@ export function NoteSettingsSection() {
   const sizeT = useTranslations('trail-story.style')
   const settings = useTrailStoryStore.use.noteSettings()
   const { updateNoteSettings } = useTrailStoryActions()
-  /** A stronger slowdown was refused. */
-  const [overLimit, setOverLimit] = useState(false)
+  /** Why a stronger slowdown was refused. */
+  const [refusal, setRefusal] = useState<'slowdownRefused' | 'slowdownLockRefused' | null>(null)
   const slowdownId = useId()
 
   return (
@@ -57,14 +57,17 @@ export function NoteSettingsSection() {
                 ...INVERSE_SEGMENT_CLASSES,
                 label: `max-lg:flex! max-lg:min-h-11 max-lg:items-center max-lg:justify-center ${INVERSE_SEGMENT_CLASSES.label}`,
               }}
-              onChange={value => setOverLimit(!updateNoteSettings({ slowdown: value as NoteSlowdown }).ok)}
+              onChange={(value) => {
+                const result = updateNoteSettings({ slowdown: value as NoteSlowdown })
+                setRefusal(result.ok ? null : result.reason === 'lock-limit' ? 'slowdownLockRefused' : 'slowdownRefused')
+              }}
             />
-            {overLimit && (
+            {refusal && (
               <div
                 role="alert"
                 className="text-xs leading-relaxed text-(--mantine-color-error)"
               >
-                {t('slowdownRefused')}
+                {t(refusal)}
               </div>
             )}
           </div>

@@ -17,12 +17,14 @@ interface Props {
   /** The locked length; null = a share of what is left. */
   pickedSeconds: number | null;
   maxSeconds: number;
+  /** The last route that has to stay free: it cannot be locked. */
+  lockDisabled?: boolean;
   /** A length locks the route, null sets it free. */
   onChange: (travelSeconds: number | null) => void;
 }
 
 /** The length of one route: its lock and its slider. */
-export function RouteTimeRow({ name, color, effectiveSeconds, pickedSeconds, maxSeconds, onChange }: Props) {
+export function RouteTimeRow({ name, color, effectiveSeconds, pickedSeconds, maxSeconds, lockDisabled = false, onChange }: Props) {
   const t = useTranslations('trail-story')
   const locked = pickedSeconds !== null
   const Icon = locked ? IconLock : IconLockOpen
@@ -50,6 +52,7 @@ export function RouteTimeRow({ name, color, effectiveSeconds, pickedSeconds, max
           color="gray"
           size={44}
           className={clsx('shrink-0', locked ? 'bg-(--ts-soft)! text-(--mantine-color-text)!' : 'text-(--ts-muted)!')}
+          disabled={lockDisabled}
           aria-pressed={locked}
           aria-label={t('time.lockRoute', { name })}
           onClick={() => onChange(locked ? null : Math.round(effectiveSeconds))}
@@ -68,6 +71,7 @@ export function RouteTimeRow({ name, color, effectiveSeconds, pickedSeconds, max
         min={FLYOVER_SEGMENT_MIN_SECONDS}
         max={maxSeconds}
         step={1}
+        disabled={lockDisabled}
         value={pickedSeconds ?? Math.round(effectiveSeconds)}
         onChange={onChange}
       />

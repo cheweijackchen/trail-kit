@@ -16,7 +16,7 @@ const SAME_PASS_KM = 0.05
 export interface MediaNotice {
   /** A photo, a note or the note being written; null = about all photos. */
   itemId: string | null;
-  kind: 'stopLimit' | 'badCoordinate' | 'tooFar';
+  kind: 'stopLimit' | 'lockLimit' | 'badCoordinate' | 'tooFar';
   km?: number;
 }
 
@@ -150,10 +150,10 @@ export function useTrailStoryMedia({ schedule, player, locked, onTakeStage, onYi
   }
 
   function report(itemId: string | null, result: PhotoResult | NoteResult) {
-    setNotice(!result.ok && result.reason === 'stop-limit'
+    setNotice(!result.ok && (result.reason === 'stop-limit' || result.reason === 'lock-limit')
       ? {
         itemId,
-        kind: 'stopLimit',
+        kind: result.reason === 'stop-limit' ? 'stopLimit' : 'lockLimit',
       }
       : null)
     return result.ok

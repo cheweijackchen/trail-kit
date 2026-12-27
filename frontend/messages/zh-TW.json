@@ -703,7 +703,6 @@
     },
     "time": {
       "total": "總長度",
-      "photoStops": "照片合計 {photos} 秒，影片實際長度 {total} 秒。",
       "totalHint": "預設依路線距離計算，可調 15–180 秒。",
       "sections": "段落",
       "sectionsHint": "各段落可關閉或調整秒數，行進使用總長度的剩餘時間。關閉「轉 2D」時，停留會停在最後的畫面。",
@@ -728,7 +727,10 @@
       "transitions": "路線間轉場",
       "lockRoute": "鎖住 {name} 的秒數",
       "routeLength": "{name}秒數",
-      "extraStops": "照片停留與標註減速共 {extra} 秒，影片實際長度 {total} 秒。"
+      "composition": "路線 {route} 秒＋照片與標註 {extra} 秒",
+      "lockTotal": "鎖住總長度",
+      "totalLocked": "總長度已鎖住：增減照片與標註時，改由路線讓出秒數。",
+      "lastFreeRoute": "總長度鎖住時，至少要有一條路線不鎖。"
     },
     "style": {
       "template": "模板",
@@ -858,7 +860,8 @@
       "seconds": "{value} 秒",
       "km": "{value} 公里",
       "overLimit": "照片停留合計最多 120 秒，沒有加長",
-      "overLimitWithNotes": "照片停留與標註減速合計最多 120 秒，沒有加長"
+      "overLimitWithNotes": "照片停留與標註減速合計最多 120 秒，沒有加長",
+      "lockLimit": "總長度已鎖住，路線會太短，沒有加長"
     },
     "cameraViews": {
       "tab": "鏡頭視角",
@@ -943,7 +946,8 @@
       "errors": {
         "stopLimit": "照片停留與標註減速合計最多 120 秒，請先縮短秒數或移除部分照片、標註。",
         "badCoordinate": "請輸入「緯度, 經度」，例如 24.47550, 121.21350",
-        "tooFar": "離路線約 {km} 公里，請確認經緯度"
+        "tooFar": "離路線約 {km} 公里，請確認經緯度",
+        "lockLimit": "總長度已鎖住，路線會短於最短長度。請解鎖總長度，或減少照片與標註的秒數。"
       },
       "pick": {
         "prompt": "點一下路線，放置照片",
@@ -960,7 +964,8 @@
       "undo": {
         "deleted": "已刪除 {name}",
         "action": "復原",
-        "unplaced": "照片已復原，但停留與減速合計會超過 120 秒，改為未放置。"
+        "unplaced": "照片已復原，但停留與減速合計會超過 120 秒，改為未放置。",
+        "unplacedLocked": "照片已復原，但總長度已鎖住、路線會太短，改為未放置。"
       },
       "crop": {
         "title": "裁切照片",
@@ -1066,7 +1071,9 @@
         "slowdownRefused": "這個減速程度會超過 120 秒上限，維持原設定。",
         "lead": "文字提前顯示",
         "markerSizeLevel": "標記大小",
-        "textSizeLevel": "文字大小"
+        "textSizeLevel": "文字大小",
+        "restoredUnplacedLocked": "標註已復原，但總長度已鎖住、路線會太短，改為未放置。",
+        "slowdownLockRefused": "總長度已鎖住，這個減速程度會讓路線太短，維持原設定。"
       }
     },
     "export": {
@@ -1185,6 +1192,18 @@
       "pace": "配速",
       "speed": "速度",
       "heartRate": "心率"
+    },
+    "noteTrack": {
+      "tab": "標註",
+      "tabTooltip": "標註出現的位置與顯示時間",
+      "timeline": "標註時間軸",
+      "track": "標註",
+      "strip": "標註 {count} 個",
+      "block": "{title}，{place}，顯示 {seconds} 秒",
+      "handle": "{title} 的顯示秒數",
+      "seconds": "{value} 秒",
+      "added": "+{value} 秒",
+      "crowded": "{title}：太密集，文字不會顯示"
     }
   },
   "trail-recap": {

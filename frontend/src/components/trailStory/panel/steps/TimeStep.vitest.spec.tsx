@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createDemoTrailRoute } from '@/lib/routeFile/demoRoute'
+import { makePhotoImage } from '@/lib/trailStory/photoTestData'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { TimeStep } from './TimeStep'
 import { renderWithProviders } from '../../testUtils'
@@ -75,5 +76,62 @@ describe('TimeStep routes', () => {
     fireEvent.click(lockOf('b'))
     expect(totalSlider().closest('[data-disabled]')).not.toBeNull()
     expect(screen.getByText(/^Every route is locked/)).toBeTruthy()
+  })
+})
+
+describe('TimeStep total lock', () => {
+  const totalLock = () => screen.getByRole('button', { name: 'Lock the total length' })
+
+  beforeEach(() => {
+    store().actions.reset()
+  })
+
+  afterEach(() => {
+    act(() => cleanup())
+  })
+
+  function placePhoto() {
+    const [id] = store().actions.addPhotos([{
+      name: 'a.jpg',
+      image: makePhotoImage(),
+    }])
+    store().actions.updatePhoto(id, { seconds: 5 })
+    store().actions.placePhoto(id, {
+      segmentId: store().segments[0].id,
+      share: 0.5,
+    })
+  }
+
+  it('shows the total with what it is made of, and holds it with the lock', () => {
+    setup(['a'])
+    act(() => store().actions.updateSettings({ durationMs: 40_000 }))
+    const route = 40
+    expect(screen.queryByText(/photos and notes/)).toBeNull()
+
+    act(placePhoto)
+    expect(totalSlider().getAttribute('aria-valuenow')).toBe(String(route + 5))
+    expect(screen.getByText(`Route ${route} s + photos and notes 5 s`)).toBeTruthy()
+
+    fireEvent.click(totalLock())
+    expect(totalLock().getAttribute('aria-pressed')).toBe('true')
+    act(placePhoto)
+    expect(totalSlider().getAttribute('aria-valuenow')).toBe(String(route + 5))
+    expect(store().durationMs / 1000).toBe(route - 5)
+
+    fireEvent.click(totalLock())
+    expect(store().lockedTotalMs).toBeNull()
+  })
+
+  it('cannot lock the total while every route is locked, nor the last route while the total is', () => {
+    setup(['a', 'b'])
+    fireEvent.click(totalLock())
+    fireEvent.click(lockOf('a'))
+
+    expect(lockOf('b')).toHaveProperty('disabled', true)
+    expect(screen.getByText(/one route has to stay unlocked/)).toBeTruthy()
+
+    fireEvent.click(totalLock())
+    fireEvent.click(lockOf('b'))
+    expect(totalLock()).toHaveProperty('disabled', true)
   })
 })

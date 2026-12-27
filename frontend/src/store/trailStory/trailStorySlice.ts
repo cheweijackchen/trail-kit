@@ -9,8 +9,6 @@ import { repaceSegmentViews } from '@/lib/trailStory/cameraTimeline'
 import {
   DEFAULT_NOTE_FIELDS,
   DEFAULT_NOTE_SETTINGS,
-  exceedsExtraLimit,
-  getExtraSeconds,
   NOTE_MAX_COUNT,
   type NoteDraft,
   type NoteForm,
@@ -60,6 +58,7 @@ import {
   DEFAULT_TRAIL_STORY_SETTINGS,
   type TrailStorySettings,
 } from '@/lib/trailStory/settings'
+import { getExtraMs, getLengthLimit, getRelockPatch, getRouteBoundsMs, type LengthLimit } from '@/lib/trailStory/totalLength'
 
 export const TRAIL_STORY_STEPS = ['route', 'time', 'style', 'map', 'camera', 'media', 'export'] as const
 export type TrailStoryStep = typeof TRAIL_STORY_STEPS[number]
@@ -86,6 +85,8 @@ export interface TrailStorySlice extends TrailStorySettings {
   noteDraft: NoteForm | null;
   /** The tab of the media step. */
   mediaKind: MediaKind;
+  /** The video length, photos and notes included, that is held; null = they make it longer. */
+  lockedTotalMs: number | null;
   /** Deleted notes that can still be brought back, the latest last. */
   removedNotes: readonly { note: TrailNote; index: number; }[];
   /** The routes of the video in playing order; change them only through the actions. */
@@ -128,6 +129,10 @@ export interface TrailStorySlice extends TrailStorySettings {
     toggleStep: (step: TrailStoryStep) => void;
     setInfoOpen: (open: boolean) => void;
     updateSettings: (patch: Partial<TrailStorySettings>) => void;
+    /** Holds the video at the length it has, or lets it follow the photos and notes again. */
+    setTotalLocked: (locked: boolean) => void;
+    /** The video length with the photos and notes: the held one when locked, else it sets the length of the route. */
+    setTotalMs: (totalMs: number) => void;
     reset: () => void;
     selectCameraView: (id: string | null) => void;
     setCameraTimelineOpen: (open: boolean) => void;
@@ -199,6 +204,7 @@ const INITIAL_STATE: TrailStoryData = {
   removedNotes: [],
   noteDraft: null,
   mediaKind: 'photos',
+  lockedTotalMs: null,
   segments: [],
   data: null,
   manualOrder: false,
@@ -229,10 +235,10 @@ let photoCount = 0
 let noteCount = 0
 
 const DONE = { ok: true } as const
-const OVER_LIMIT = {
-  ok: false,
-  reason: 'stop-limit',
-} as const
+const refused = (reason: LengthLimit) => ({
+  ok: false as const,
+  reason,
+})
 const NOT_FOUND = {
   ok: false,
   reason: 'not-found',
@@ -260,19 +266,6 @@ function rejoined<T extends Placeable>(item: T, others: readonly Placeable[], se
     : item
 }
 
-/** Whether going to these photos, notes and slowdown makes the video longer than it may be. */
-function goesOver(
-  state: TrailStorySlice,
-  { photos = state.photos, notes = state.notes, slowdown = state.noteSettings.slowdown }: {
-    photos?: readonly TrailPhoto[];
-    notes?: readonly TrailNote[];
-    slowdown?: NoteSettings['slowdown'];
-  },
-): boolean {
-  return exceedsExtraLimit(photos, notes, slowdown)
-    && getExtraSeconds(photos, notes, slowdown) > getExtraSeconds(state.photos, state.notes, state.noteSettings.slowdown) + 1e-9
-}
-
 /** The length in effect; without a route it stays what it is. */
 function fitDurationMs(
   { durationMs, baseDurationMs, timelineParts }: Pick<TrailStorySlice, 'durationMs' | 'baseDurationMs' | 'timelineParts'>,
@@ -294,6 +287,7 @@ const REMOVED: Partial<TrailStoryData> = {
   data: null,
   manualOrder: false,
   baseDurationMs: null,
+  lockedTotalMs: null,
   title: DEFAULT_TRAIL_STORY_SETTINGS.title,
   cameraViews: [],
   selectedCameraViewId: null,
@@ -368,7 +362,23 @@ function withSegments(state: TrailStorySlice, segments: readonly TrailSegment[])
   }
 }
 
-export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) => ({
+type SetState = Parameters<StateCreator<TrailStorySlice>>[0]
+type StatePatch = TrailStorySlice | Partial<TrailStorySlice> | ((state: TrailStorySlice) => TrailStorySlice | Partial<TrailStorySlice>)
+
+/** `set`, with the route taking up every change while the total is held. */
+function keepingTotal(set: SetState) {
+  return (partial: StatePatch) => set((state) => {
+    const patch = typeof partial === 'function' ? partial(state) : partial
+    return patch === state
+      ? state
+      : {
+        ...patch,
+        ...getRelockPatch(state, patch),
+      }
+  })
+}
+
+const createSlice = (set: ReturnType<typeof keepingTotal>, get: () => TrailStorySlice): TrailStorySlice => ({
   ...INITIAL_STATE,
   actions: {
     setRoute: route => set(state => ({
@@ -425,6 +435,10 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
       if (travelSeconds === undefined) {
         return { segments }
       }
+      // With the total held, one route has to stay free to give way.
+      if (state.lockedTotalMs !== null && hasPickedLength(segments)) {
+        return state
+      }
       const baseDurationMs = getNextBaseDurationMs({
         baseDurationMs: state.baseDurationMs,
         durationMs: state.durationMs,
@@ -457,6 +471,10 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
     setInfoOpen: infoOpen => set({ infoOpen }),
     updateSettings: patch => set((state) => {
       const next: Partial<TrailStoryData> = sanitize(patch)
+      // The route follows from a held total.
+      if (state.lockedTotalMs !== null) {
+        delete next.durationMs
+      }
       if (next.durationMs !== undefined || next.timelineParts) {
         // A new length was picked: not the current one again, and not while the segments decide it.
         const picked = next.durationMs !== undefined && next.durationMs !== state.durationMs && !hasPickedLength(state.segments)
@@ -485,6 +503,28 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
       }
       return next
     }),
+    setTotalLocked: (locked) => {
+      const state = get()
+      if (!locked) {
+        // The route stays as long as it is now.
+        set({
+          lockedTotalMs: null,
+          ...(state.lockedTotalMs !== null && { baseDurationMs: state.durationMs }),
+        })
+      } else if (state.data && !hasPickedLength(state.segments)) {
+        set({ lockedTotalMs: state.durationMs + getExtraMs(state, state.durationMs) })
+      }
+    },
+    setTotalMs: (totalMs) => {
+      const state = get()
+      const extraMs = getExtraMs(state, state.durationMs)
+      if (state.lockedTotalMs === null) {
+        get().actions.updateSettings({ durationMs: totalMs - extraMs })
+        return
+      }
+      const { minMs, maxMs } = getRouteBoundsMs(state)
+      set({ lockedTotalMs: Math.min(maxMs + extraMs, Math.max(minMs + extraMs, totalMs)) })
+    },
     selectCameraView: selectedCameraViewId => set({ selectedCameraViewId }),
     setCameraTimelineOpen: cameraTimelineOpen => set({
       cameraTimelineOpen,
@@ -551,9 +591,9 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
       const [kept] = unplaceMissing([last.photo], segments)
       const photo = rejoined(kept, [...photos, ...notes], segments)
       const restored = [...photos.slice(0, last.index), photo, ...photos.slice(last.index)]
-      const over = !!photo.position && goesOver(get(), { photos: restored })
+      const limit = photo.position ? getLengthLimit(get(), { photos: restored }, get().lockedTotalMs) : null
       set({
-        photos: over
+        photos: limit
           ? restored.map(item => (item === photo
             ? {
               ...item,
@@ -565,7 +605,7 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
         selectedPhotoId: photo.id,
         mediaKind: 'photos',
       })
-      return over ? OVER_LIMIT : DONE
+      return limit ? refused(limit) : DONE
     },
     discardRemovedPhotos: () => {
       const { removedPhotos } = get()
@@ -592,8 +632,9 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
         }),
       }
       const updated = photos.map(photo => (photo.id === id ? next : photo))
-      if (goesOver(get(), { photos: updated })) {
-        return OVER_LIMIT
+      const limit = getLengthLimit(get(), { photos: updated }, get().lockedTotalMs)
+      if (limit) {
+        return refused(limit)
       }
       set({ photos: updated })
       return DONE
@@ -616,8 +657,9 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
         ...current,
         position: place,
       }]
-      if (goesOver(get(), { photos: placed })) {
-        return OVER_LIMIT
+      const limit = getLengthLimit(get(), { photos: placed }, get().lockedTotalMs)
+      if (limit) {
+        return refused(limit)
       }
       set({ photos: placed })
       return DONE
@@ -640,8 +682,9 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
           ...photo,
           seconds: photoSeconds,
         }))
-      if (goesOver(get(), { photos: updated })) {
-        return OVER_LIMIT
+      const limit = getLengthLimit(get(), { photos: updated }, get().lockedTotalMs)
+      if (limit) {
+        return refused(limit)
       }
       set({ photos: updated })
       return DONE
@@ -700,8 +743,9 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
         id,
         position: place,
       }]
-      if (goesOver(get(), { notes: added })) {
-        return OVER_LIMIT
+      const limit = getLengthLimit(get(), { notes: added }, get().lockedTotalMs)
+      if (limit) {
+        return refused(limit)
       }
       noteCount += 1
       // The last deleted are restored first: the earliest ones give way.
@@ -737,8 +781,9 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
           ...changes,
         }
         : note))
-      if (goesOver(get(), { notes: updated })) {
-        return OVER_LIMIT
+      const limit = getLengthLimit(get(), { notes: updated }, get().lockedTotalMs)
+      if (limit) {
+        return refused(limit)
       }
       set({ notes: updated })
       return DONE
@@ -761,8 +806,9 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
         ...current,
         position: place,
       }]
-      if (goesOver(get(), { notes: placed })) {
-        return OVER_LIMIT
+      const limit = getLengthLimit(get(), { notes: placed }, get().lockedTotalMs)
+      if (limit) {
+        return refused(limit)
       }
       set({ notes: placed })
       return DONE
@@ -790,9 +836,9 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
       const [kept] = unplaceMissing([last.note], segments)
       const note = rejoined(kept, [...photos, ...notes], segments)
       const restored = [...notes.slice(0, last.index), note, ...notes.slice(last.index)]
-      const over = !!note.position && goesOver(get(), { notes: restored })
+      const limit = note.position ? getLengthLimit(get(), { notes: restored }, get().lockedTotalMs) : null
       set({
-        notes: over
+        notes: limit
           ? restored.map(item => (item === note
             ? {
               ...item,
@@ -802,7 +848,7 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
           : restored,
         removedNotes: removedNotes.slice(0, -1),
       })
-      return over ? OVER_LIMIT : DONE
+      return limit ? refused(limit) : DONE
     },
     discardRemovedNotes: () => {
       if (get().removedNotes.length) {
@@ -818,11 +864,14 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
       if (Object.entries(next).every(([key, value]) => current[key as keyof NoteSettings] === value)) {
         return DONE
       }
-      if (goesOver(get(), { slowdown: next.slowdown })) {
-        return OVER_LIMIT
+      const limit = getLengthLimit(get(), { noteSettings: next }, get().lockedTotalMs)
+      if (limit) {
+        return refused(limit)
       }
       set({ noteSettings: next })
       return DONE
     },
   },
 })
+
+export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) => createSlice(keepingTotal(set), get)

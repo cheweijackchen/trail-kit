@@ -1,13 +1,15 @@
 'use client'
 
-import { Button, Slider } from '@mantine/core'
+import { ActionIcon, Button, Slider } from '@mantine/core'
+import { IconLock, IconLockOpen } from '@tabler/icons-react'
+import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
-import { FLYOVER_DURATION_SECONDS, FLYOVER_PART_RANGES } from '@/lib/shareVideo/flyover/constants'
+import { FLYOVER_PART_RANGES } from '@/lib/shareVideo/flyover/constants'
 import type { FlyoverPartId } from '@/lib/shareVideo/types'
-import { getPhotoStopSeconds } from '@/lib/trailStory/photos'
 import { buildPhotoSchedule } from '@/lib/trailStory/photoTimeline'
-import { getTrailMinimumDurationMs, getTrailTimeline, hasPickedLength } from '@/lib/trailStory/segments'
+import { getTrailTimeline, hasPickedLength } from '@/lib/trailStory/segments'
 import { DEFAULT_TIMELINE_PARTS, resolvePartSeconds } from '@/lib/trailStory/settings'
+import { getRouteBoundsMs } from '@/lib/trailStory/totalLength'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { Field } from '../Field'
 import { SettingsAccordion } from '../SettingsAccordion'
@@ -23,12 +25,12 @@ export function TimeStep() {
   const durationMs = useTrailStoryStore.use.durationMs()
   const timelineParts = useTrailStoryStore.use.timelineParts()
   const trailSegments = useTrailStoryStore.use.segments()
-  const { updateSettings } = useTrailStoryActions()
+  const { updateSettings, setTotalLocked, setTotalMs } = useTrailStoryActions()
+  const lockedTotalMs = useTrailStoryStore.use.lockedTotalMs()
   const photos = useTrailStoryStore.use.photos()
   const notes = useTrailStoryStore.use.notes()
   const { slowdown, leadSeconds } = useTrailStoryStore.use.noteSettings()
   const travelPacing = useTrailStoryStore.use.travelPacing()
-  const photoSeconds = getPhotoStopSeconds(photos)
   // What the photos and notes add to the length of the video.
   const schedule = buildPhotoSchedule({
     photos,
@@ -40,8 +42,15 @@ export function TimeStep() {
     timelineParts,
     travelPacing,
   })
-  const extraSeconds = Math.round((schedule.durationMs - schedule.contentDurationMs) / 100) / 10
-  const slowed = extraSeconds - photoSeconds > 0.05
+  const extraMs = schedule.durationMs - schedule.contentDurationMs
+  /** To the tenth, as shown. */
+  const inSeconds = (ms: number) => Math.round(ms / 100) / 10
+  const bounds = getRouteBoundsMs({
+    segments: trailSegments,
+    timelineParts,
+  })
+  const totalLocked = lockedTotalMs !== null
+  const LockIcon = totalLocked ? IconLock : IconLockOpen
   const totalPicked = hasPickedLength(trailSegments)
   const seconds = (ms: number) => t('seconds', { value: Math.round(ms / 100) / 10 })
 
@@ -87,28 +96,47 @@ export function TimeStep() {
     <div className="flex flex-col gap-6">
       <Field
         label={t('time.total')}
-        value={seconds(durationMs)}
+        value={seconds(schedule.durationMs)}
+        action={(
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size={44}
+            className={clsx('-my-3 self-center', totalLocked ? 'bg-(--ts-soft)! text-(--mantine-color-text)!' : 'text-(--ts-muted)!')}
+            disabled={totalPicked || !trailSegments.length}
+            aria-pressed={totalLocked}
+            aria-label={t('time.lockTotal')}
+            onClick={() => setTotalLocked(!totalLocked)}
+          >
+            <LockIcon
+              aria-hidden
+              size={18}
+              stroke={1.8}
+            />
+          </ActionIcon>
+        )}
       >
         <Slider
           thumbLabel={t('time.total')}
-          min={trailSegments.length > 1 ? getTrailMinimumDurationMs(trailSegments, timelineParts) / 1000 : FLYOVER_DURATION_SECONDS.min}
-          max={FLYOVER_DURATION_SECONDS.max}
-          step={FLYOVER_DURATION_SECONDS.step}
+          min={Math.round((bounds.minMs + extraMs) / 1000)}
+          max={Math.round((bounds.maxMs + extraMs) / 1000)}
+          step={1}
           label={null}
           disabled={totalPicked}
-          value={Math.round(durationMs / 1000)}
-          onChange={value => updateSettings({ durationMs: value * 1000 })}
+          value={Math.round((lockedTotalMs ?? schedule.durationMs) / 1000)}
+          onChange={value => setTotalMs(value * 1000)}
         />
-        <div className="text-xs leading-relaxed text-(--ts-muted)">{t(totalPicked ? 'time.totalPicked' : 'time.totalHint')}</div>
-        {(photoSeconds > 0 || slowed) && (
-          <div className="text-xs leading-relaxed text-(--ts-muted)">
-            {t(slowed ? 'time.extraStops' : 'time.photoStops', {
-              photos: photoSeconds,
-              extra: extraSeconds,
-              total: Math.round((durationMs / 100) + ((slowed ? extraSeconds : photoSeconds) * 10)) / 10,
+        {extraMs > 50 && (
+          <div className="text-xs font-medium">
+            {t('time.composition', {
+              route: inSeconds(schedule.contentDurationMs),
+              extra: inSeconds(extraMs),
             })}
           </div>
         )}
+        <div className="text-xs leading-relaxed text-(--ts-muted)">
+          {t(totalPicked ? 'time.totalPicked' : totalLocked ? 'time.totalLocked' : 'time.totalHint')}
+        </div>
       </Field>
 
       <Field label={t('time.sections')}>

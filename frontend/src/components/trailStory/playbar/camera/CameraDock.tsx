@@ -22,12 +22,17 @@ interface Props extends Omit<ComponentProps<typeof Playbar>, 'className' | 'dock
   /** The media step: the timeline edits the photos, the camera views are only shown. */
   photoTrack?: boolean;
   onToggleExpanded: () => void;
+  selectedNoteId?: string | null;
+  onPickNote?: (id: string) => void;
   onHeight: (height: number) => void;
   onTabWidth: (width: number) => void;
 }
 
 /** The playbar with the timeline (camera views and photos) that unfolds above it, and the tab that unfolds it. */
-export function CameraDock({ className, editor, expanded, tabHidden, photoTrack = false, onToggleExpanded, onHeight, onTabWidth, ...playbar }: Props) {
+export function CameraDock({
+  className, editor, expanded, tabHidden, photoTrack = false, onToggleExpanded, onHeight, onTabWidth,
+  selectedNoteId, onPickNote, ...playbar 
+}: Props) {
   const { ref, height } = useElementSize()
   // The tab grows with the counts on it.
   const { ref: tabRef, width: tabWidth } = useElementSize()
@@ -35,6 +40,8 @@ export function CameraDock({ className, editor, expanded, tabHidden, photoTrack 
   const { endCameraTimelineFlash } = useTrailStoryActions()
   const { data, segments, timelineParts, travelPacing, compact, disabled } = playbar
   const photoCount = useTrailStoryStore.use.photos().length
+  const noteCount = useTrailStoryStore.use.notes().length
+  const notesTab = useTrailStoryStore.use.mediaKind() === 'notes' && photoTrack
   const { totalMs, travels, placed, unplaced } = editor
   const routes = useMemo(() => segments ?? [{ data }], [segments, data])
   /** One per travel of the editor. */
@@ -76,7 +83,8 @@ export function CameraDock({ className, editor, expanded, tabHidden, photoTrack 
           <TimelineTab
             expanded={expanded}
             photos={photoTrack}
-            count={photoTrack ? photoCount : placed.length}
+            notes={notesTab}
+            count={notesTab ? noteCount : photoTrack ? photoCount : placed.length}
             unplaced={photoTrack ? 0 : unplaced.length}
             disabled={disabled}
             onToggle={onToggleExpanded}
@@ -104,9 +112,11 @@ export function CameraDock({ className, editor, expanded, tabHidden, photoTrack 
             profiles={profiles}
             subscribeTime={playbar.subscribeTime}
             photoTrack={photoTrack}
+            selectedNoteId={selectedNoteId}
             timelineParts={timelineParts}
             travelPacing={travelPacing}
             disabled={disabled}
+            onPickNote={onPickNote}
             onSeek={playbar.onSeek}
             onToggle={playbar.onToggle}
           />

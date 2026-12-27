@@ -110,7 +110,7 @@ export const DEFAULT_NOTE_SETTINGS: NoteSettings = {
 
 export type NoteResult =
   | { ok: true; }
-  | { ok: false; reason: 'stop-limit' | 'count-limit' | 'incomplete' | 'not-found'; }
+  | { ok: false; reason: 'stop-limit' | 'lock-limit' | 'count-limit' | 'incomplete' | 'not-found'; }
 
 export function getSlowdownRate(slowdown: NoteSlowdown): number {
   return NOTE_SLOWDOWN_RATES[slowdown]

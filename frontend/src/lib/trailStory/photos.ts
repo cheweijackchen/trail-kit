@@ -92,7 +92,7 @@ export interface PhotoPatch {
 
 export type PhotoResult =
   | { ok: true; }
-  | { ok: false; reason: 'stop-limit' | 'not-found'; }
+  | { ok: false; reason: 'stop-limit' | 'lock-limit' | 'not-found'; }
 
 /** Photos of one place, in playing order. */
 export interface PhotoGroup {

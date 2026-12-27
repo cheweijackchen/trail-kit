@@ -18,7 +18,9 @@ import {
 } from '@/lib/trailStory/photoTrack'
 import { getTrailTimeline } from '@/lib/trailStory/segments'
 import type { TrailStoryTimelineParts } from '@/lib/trailStory/settings'
+import type { LengthLimit } from '@/lib/trailStory/totalLength'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
+import { useLengthLimit } from './useLengthLimit'
 import { useSegmentNames } from './useSegmentNames'
 
 /** How long the "too long" message stays. */
@@ -40,7 +42,7 @@ interface Drag {
 /** What a drag would give; nothing is stored before the release. */
 export type PhotoPreview =
   | { id: string; mode: 'move'; position: PhotoPosition | null; x: number; }
-  | { id: string; mode: 'resize'; seconds: number; overLimit: boolean; pxPerMs: number; }
+  | { id: string; mode: 'resize'; seconds: number; overLimit: boolean; limit: LengthLimit | null; pxPerMs: number; }
 
 interface Params {
   schedule: PhotoSchedule;
@@ -94,15 +96,21 @@ export function usePhotoTrack({ schedule, timelineParts, travelPacing, contentRe
     setPreview(next)
   }
 
-  const [overLimit, setOverLimit] = useState(0)
+  const getLimit = useLengthLimit()
+  /** What refused the last change; a new object each time, so that its message stays anew. */
+  const [refusal, setRefusal] = useState<{ limit: LengthLimit; } | null>(null)
   useEffect(() => {
-    if (!overLimit) {
+    if (!refusal) {
       return
     }
-    const timer = window.setTimeout(() => setOverLimit(0), PHOTO_MESSAGE_MS)
+    const timer = window.setTimeout(() => setRefusal(null), PHOTO_MESSAGE_MS)
     return () => window.clearTimeout(timer)
-  }, [overLimit])
-  const refuse = () => setOverLimit(count => count + 1)
+  }, [refusal])
+  function refuse(reason: string) {
+    if (reason === 'stop-limit' || reason === 'lock-limit') {
+      setRefusal({ limit: reason })
+    }
+  }
 
   /** The photos as the preview has them; a resize keeps their places in time, so the scale does not jump. */
   const shownSchedule = useMemo(() => (preview?.mode === 'move' && preview.position
@@ -162,9 +170,10 @@ export function usePhotoTrack({ schedule, timelineParts, travelPacing, contentRe
     followRef.current = id
     selectPhoto(id)
     pause()
-    if (!placePhoto(id, position).ok) {
+    const result = placePhoto(id, position)
+    if (!result.ok) {
       followRef.current = null
-      refuse()
+      refuse(result.reason)
     }
   }
 
@@ -172,11 +181,12 @@ export function usePhotoTrack({ schedule, timelineParts, travelPacing, contentRe
     selectPhoto(id)
     pause()
     followRef.current = id
-    if (updatePhoto(id, { seconds }).ok) {
-      setOverLimit(0)
+    const result = updatePhoto(id, { seconds })
+    if (result.ok) {
+      setRefusal(null)
     } else {
       followRef.current = null
-      refuse()
+      refuse(result.reason)
     }
   }
 
@@ -217,11 +227,24 @@ export function usePhotoTrack({ schedule, timelineParts, travelPacing, contentRe
         pause()
       }
       if (drag.mode === 'resize') {
+        const { seconds, overLimit } = getPhotoResize(photos, drag.id, drag.seconds + (dx / drag.pxPerMs / 1000), notes, slowdown)
+        const limit = overLimit
+          ? 'stop-limit'
+          : getLimit({
+            photos: photos.map(photo => (photo.id === drag.id
+              ? {
+                ...photo,
+                seconds,
+              }
+              : photo)),
+          })
         show({
           id: drag.id,
           mode: 'resize',
           pxPerMs: drag.pxPerMs,
-          ...getPhotoResize(photos, drag.id, drag.seconds + (dx / drag.pxPerMs / 1000), notes, slowdown),
+          seconds,
+          limit,
+          overLimit: limit !== null,
         })
         return
       }
@@ -247,8 +270,8 @@ export function usePhotoTrack({ schedule, timelineParts, travelPacing, contentRe
         if (result.position) {
           move(result.id, result.position)
         }
-      } else if (result.overLimit) {
-        refuse()
+      } else if (result.limit) {
+        refuse(result.limit)
       } else {
         resize(result.id, result.seconds)
       }
@@ -308,7 +331,7 @@ export function usePhotoTrack({ schedule, timelineParts, travelPacing, contentRe
     schedule: shownSchedule,
     selectedId,
     preview,
-    overLimit: overLimit > 0,
+    refusal: (preview?.mode === 'resize' ? preview.limit : null) ?? refusal?.limit ?? null,
     disabled,
     placeLabel,
     focusRef,

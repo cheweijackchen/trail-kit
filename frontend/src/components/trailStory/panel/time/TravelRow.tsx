@@ -25,6 +25,8 @@ export function TravelRow({ timeline }: Props) {
   const timelineParts = useTrailStoryStore.use.timelineParts()
   const trackColor = useTrailStoryStore.use.trackColor()
   const names = useSegmentNames(segments)
+  const totalLocked = useTrailStoryStore.use.lockedTotalMs() !== null
+  const freeCount = segments.filter(segment => segment.travelSeconds === null).length
   const { updateSegment } = useTrailStoryActions()
   /** Null until the row is folded or unfolded by hand. */
   const [openedByHand, setOpenedByHand] = useState<boolean | null>(null)
@@ -91,12 +93,14 @@ export function TravelRow({ timeline }: Props) {
                   color={segment.color ?? trackColor}
                   effectiveSeconds={span(startMs, endMs) / 10}
                   pickedSeconds={segment.travelSeconds}
+                  lockDisabled={totalLocked && freeCount === 1 && segment.travelSeconds === null}
                   maxSeconds={getMaxTravelSeconds(segments, segment.id, timelineParts)}
                   onChange={travelSeconds => updateSegment(segment.id, { travelSeconds })}
                 />
               )
             })}
           </ul>
+          {totalLocked && freeCount === 1 && <div className="pt-2 pr-12 text-xs leading-relaxed text-(--ts-muted)">{t('time.lastFreeRoute')}</div>}
           <div className="flex justify-between gap-2 py-2 pr-12 text-xs text-(--ts-muted)">
             <span>{t('time.transitions')}</span>
             <span className="font-mono">{seconds(transitionTenths)}</span>

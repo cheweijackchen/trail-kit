@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { UndoOffer } from './UndoOffer'
 
@@ -27,6 +27,8 @@ export function PhotoUndoToast({ locked, focusRequest, noteFocusRequest = 0, onR
   const { restorePhoto, discardRemovedPhotos, restoreNote, discardRemovedNotes } = useTrailStoryActions()
   const last = removed.at(-1)?.photo
   const lastNote = removedNotes.at(-1)?.note
+  /** The last restore ran into the locked total rather than the shared limit. */
+  const [lockedOut, setLockedOut] = useState(false)
 
   // Leaving the page gives up on them.
   useEffect(() => () => {
@@ -43,28 +45,30 @@ export function PhotoUndoToast({ locked, focusRequest, noteFocusRequest = 0, onR
       <UndoOffer
         item={last}
         name={last?.name ?? ''}
-        unplacedMessage={t('undo.unplaced')}
+        unplacedMessage={t(lockedOut ? 'undo.unplacedLocked' : 'undo.unplaced')}
         duration={PHOTO_UNDO_MS}
         locked={locked}
         focusRequest={focusRequest}
         onUndo={() => {
-          const { ok } = restorePhoto()
+          const result = restorePhoto()
+          setLockedOut(!result.ok && result.reason === 'lock-limit')
           onRestored(last!.id)
-          return ok
+          return result.ok
         }}
         onExpire={discardRemovedPhotos}
       />
       <UndoOffer
         item={lastNote}
         name={lastNote?.title ?? ''}
-        unplacedMessage={t('notes.restoredUnplaced')}
+        unplacedMessage={t(lockedOut ? 'notes.restoredUnplacedLocked' : 'notes.restoredUnplaced')}
         duration={PHOTO_UNDO_MS}
         locked={locked}
         focusRequest={noteFocusRequest}
         onUndo={() => {
-          const { ok } = restoreNote()
+          const result = restoreNote()
+          setLockedOut(!result.ok && result.reason === 'lock-limit')
           onRestored(lastNote!.id)
-          return ok
+          return result.ok
         }}
         onExpire={discardRemovedNotes}
       />

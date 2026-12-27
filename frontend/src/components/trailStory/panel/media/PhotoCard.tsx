@@ -137,12 +137,12 @@ export function PhotoCard({ photo, index, mileage, media, mapReady, onDelete }: 
           onMoveEarlier={index ? handleMoveEarlier : undefined}
         />
       )}
-      {media.notice?.itemId === photo.id && media.notice.kind === 'stopLimit' && (
+      {media.notice?.itemId === photo.id && (media.notice.kind === 'stopLimit' || media.notice.kind === 'lockLimit') && (
         <div
           role="alert"
           className="text-xs leading-relaxed text-(--mantine-color-error)"
         >
-          {t('errors.stopLimit')}
+          {t(`errors.${media.notice.kind}`)}
         </div>
       )}
       {editing && (

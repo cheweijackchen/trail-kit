@@ -3,8 +3,9 @@
 import { Button, Paper } from '@mantine/core'
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
+import { useLengthLimit } from '@/hooks/trailStory/useLengthLimit'
 import type { TrailStoryMedia } from '@/hooks/trailStory/useTrailStoryMedia'
-import { exceedsExtraLimit, NOTE_DRAFT_ID, type NoteForm } from '@/lib/trailStory/notes'
+import { NOTE_DRAFT_ID, type NoteForm } from '@/lib/trailStory/notes'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { NoteFields } from './NoteFields'
 import { PhotoPlaceControls } from './PhotoPlaceControls'
@@ -20,25 +21,27 @@ interface Props {
 /** A new note being written; the preview shows it, and only "add" puts it in the video. */
 export function NoteAddForm({ draft, media, mapReady, onCancel }: Props) {
   const t = useTranslations('trail-story.media')
-  const photos = useTrailStoryStore.use.photos()
   const notes = useTrailStoryStore.use.notes()
-  const { slowdown } = useTrailStoryStore.use.noteSettings()
+  const getLimit = useLengthLimit()
   const titleId = useId()
   const reasonId = useId()
   const missing = [
     ...(draft.title.trim() ? [] : [t('notes.title')]),
     ...(draft.position ? [] : [t('notes.position')]),
   ]
-  // Where it is does not matter to the limit.
-  const overLimit = exceedsExtraLimit(photos, [...notes, {
-    ...draft,
-    id: NOTE_DRAFT_ID,
-    position: {
-      segmentId: '',
-      share: 0,
-    },
-  }], slowdown) && draft.pacing === 'slow'
-  const reason = (overLimit && t('errors.stopLimit'))
+  // Without a place it is counted against the shared limit alone.
+  const limit = getLimit({
+    notes: [...notes, {
+      ...draft,
+      id: NOTE_DRAFT_ID,
+      position: draft.position ?? {
+        segmentId: '',
+        share: 0,
+      },
+    }],
+  })
+  const overLimit = limit !== null
+  const reason = (limit && t(limit === 'stop-limit' ? 'errors.stopLimit' : 'errors.lockLimit'))
     || (missing.length > 0 && t('notes.missing', { fields: missing.join(t('notes.listSeparator')) }))
 
   return (

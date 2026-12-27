@@ -114,12 +114,12 @@ export function NoteCard({ note, index, mileage, media, mapReady, onDelete }: Pr
       {placed && !media.hasCard(note.id) && (
         <div className="text-xs leading-relaxed text-(--mantine-color-error)">{t('notes.crowded')}</div>
       )}
-      {media.notice?.itemId === note.id && media.notice.kind === 'stopLimit' && (
+      {media.notice?.itemId === note.id && (media.notice.kind === 'stopLimit' || media.notice.kind === 'lockLimit') && (
         <div
           role="alert"
           className="text-xs leading-relaxed text-(--mantine-color-error)"
         >
-          {t('errors.stopLimit')}
+          {t(`errors.${media.notice.kind}`)}
         </div>
       )}
       {open && (

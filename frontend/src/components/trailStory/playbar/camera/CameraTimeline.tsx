@@ -5,6 +5,7 @@ import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef } from 'react'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
+import { useNoteTrack } from '@/hooks/trailStory/useNoteTrack'
 import { usePhotoTrack } from '@/hooks/trailStory/usePhotoTrack'
 import type { FlyoverTravelPacing } from '@/lib/shareVideo/types'
 import { toVideoMs } from '@/lib/trailStory/photoTimeline'
@@ -18,6 +19,8 @@ import { TimelineTrack } from './TimelineTrack'
 import type { CameraSegmentRoute } from './useSuggestionNames'
 import { useTimelineGestures } from './useTimelineGestures'
 import { useTimelinePlayhead } from './useTimelinePlayhead'
+import { NoteStrip } from '../note/NoteStrip'
+import { NoteTrack } from '../note/NoteTrack'
 import { CameraStrip } from '../photo/CameraStrip'
 import { PhotoStrip } from '../photo/PhotoStrip'
 import { PhotoTrack } from '../photo/PhotoTrack'
@@ -43,14 +46,19 @@ interface Props {
   travelPacing: FlyoverTravelPacing;
   disabled: boolean;
   onToggle: () => void;
+  /** The note whose card is open, and picking another one. */
+  selectedNoteId?: string | null;
+  onPickNote?: (id: string) => void;
 }
 
-/** The timeline: one time scale with a track for the camera views and one for the photos. */
+/** The timeline: one time scale with a track for the camera views, one for the photos and one for the notes. */
 export function CameraTimeline({
   editor, routes, compact, isPlaying, profiles, subscribeTime, onSeek, photoTrack = false, timelineParts, travelPacing, disabled, onToggle,
+  selectedNoteId = null, onPickNote,
 }: Props) {
   const t = useTranslations('trail-story.cameraViews')
   const tPhoto = useTranslations('trail-story.photoTrack')
+  const tNote = useTranslations('trail-story.noteTrack')
   const { placed, focusRequestRef, schedule } = editor
   // The timeline is drawn in video time; views are kept in content time.
   const totalMs = schedule.durationMs
@@ -71,8 +79,14 @@ export function CameraTimeline({
   })
   const { ref: sizeRef, width: scrollerWidth } = useElementSize()
   const contentRef = useRef<HTMLDivElement>(null)
-  // Without photos and off the media step there is one track, which needs no name.
-  const twoTracks = photoTrack || schedule.stops.length > 0
+  const mediaKind = useTrailStoryStore.use.mediaKind()
+  const hasNotes = useTrailStoryStore(s => s.notes.some(note => note.position))
+  /** The notes are the track being edited. */
+  const editsNotes = photoTrack && mediaKind === 'notes'
+  const showsNotes = editsNotes || hasNotes
+  const hasPhotos = schedule.stops.length > 0
+  // Without photos and notes, off the media step, there is one track, which needs no name.
+  const twoTracks = photoTrack || hasPhotos || showsNotes
   // On a narrow screen the names would take room from the tracks.
   const padStart = twoTracks && !compact ? LABEL_PAD_PX : PAD_PX
   const viewWidth = Math.max(0, scrollerWidth - padStart - PAD_PX)
@@ -97,24 +111,47 @@ export function CameraTimeline({
     onToggle,
     onSeek,
   })
+  const noteTrack = useNoteTrack({
+    schedule,
+    timelineParts,
+    travelPacing,
+    contentWidth,
+    isPlaying,
+    disabled,
+    onToggle,
+    onPick: onPickNote,
+  })
   const { scrollerRef, playheadRef, addRef, slotKind, placeAddButton } = useTimelinePlayhead({
     editor,
     contentWidth,
     padding: padStart,
     isPlaying,
-    isHeld: () => gestures.isHeld() || photos.isHeld(),
+    isHeld: () => gestures.isHeld() || photos.isHeld() || noteTrack.isHeld(),
     subscribeTime,
   })
   const dragged = placed.find(view => view.id === gestures.dragging)
   const slowed = useTrailStoryStore(s => s.notes.some(note => note.position && note.pacing === 'slow'))
-  /** A longer photo was just refused, or would be. */
-  const refused = photoTrack && (photos.overLimit || (photos.preview?.mode === 'resize' && photos.preview.overLimit))
+  /** What refused the last change on the edited track, or would refuse the one being dragged. */
+  const refusal = photoTrack ? (editsNotes ? noteTrack.refusal : photos.refusal) : null
+  const sharedLimit = slowed ? 'overLimitWithNotes' : 'overLimit'
+  /** The names of the tracks, top to bottom, with the height of each. */
+  const strip = 'mt-1 h-3'
+  const noteName = tNote('track')
+  const photoName = tPhoto('track')
+  const cameraName = tPhoto('cameraTrack')
+  const photoStrip = hasPhotos ? [[photoName, strip]] : []
+  const noteStrip = showsNotes ? [[noteName, strip]] : []
+  const names = editsNotes
+    ? [[noteName, 'h-7 pointer-coarse:h-11'], ...photoStrip, [cameraName, strip]]
+    : photoTrack
+      ? [[photoName, 'h-13'], ...noteStrip, [cameraName, strip]]
+      : [[cameraName, 'h-16'], ...photoStrip, ...noteStrip]
 
   return (
     <div
       ref={rootRef}
       role="group"
-      aria-label={photoTrack ? tPhoto('timeline') : t('timeline')}
+      aria-label={editsNotes ? tNote('timeline') : photoTrack ? tPhoto('timeline') : t('timeline')}
       className="relative px-1 pt-2 select-none"
     >
       {!photoTrack && (
@@ -131,9 +168,9 @@ export function CameraTimeline({
         role="status"
         className="pointer-events-none absolute inset-x-2 top-0 z-50 flex justify-center"
       >
-        {refused && (
+        {refusal && (
           <span className={clsx('rounded px-1.5 py-0.5 text-center text-xs font-medium', photoClasses.refusal)}>
-            {tPhoto(slowed ? 'overLimitWithNotes' : 'overLimit')}
+            {tPhoto(refusal === 'lock-limit' ? 'lockLimit' : sharedLimit)}
           </span>
         )}
       </div>
@@ -143,8 +180,14 @@ export function CameraTimeline({
           aria-hidden
           className={clsx('pointer-events-none absolute bottom-1 left-2 flex flex-col text-xs font-bold', photoClasses.label)}
         >
-          <span className={clsx('flex items-center', photoTrack ? 'h-13' : 'h-16')}>{tPhoto(photoTrack ? 'track' : 'cameraTrack')}</span>
-          <span className="mt-1 flex h-3 items-center">{tPhoto(photoTrack ? 'cameraTrack' : 'track')}</span>
+          {names.map(([name, height]) => (
+            <span
+              key={name}
+              className={clsx('flex items-center', height)}
+            >
+              {name}
+            </span>
+          ))}
         </div>
       )}
       <div
@@ -183,44 +226,77 @@ export function CameraTimeline({
                 </span>
               ))}
             </div>
-            {photoTrack
-              ? (
-                <>
-                  <PhotoTrack
+            {editsNotes && (
+              <>
+                <NoteTrack
+                  track={noteTrack}
+                  gestures={gestures}
+                  contentWidth={contentWidth}
+                  profiles={profiles}
+                  selectedId={selectedNoteId}
+                />
+                {hasPhotos && (
+                  <PhotoStrip
                     track={photos}
                     gestures={gestures}
                     contentWidth={contentWidth}
-                    travels={editor.travels}
-                    profiles={profiles}
                   />
-                  <CameraStrip
-                    editor={editor}
-                    schedule={photos.schedule}
+                )}
+              </>
+            )}
+            {photoTrack && !editsNotes && (
+              <>
+                <PhotoTrack
+                  track={photos}
+                  gestures={gestures}
+                  contentWidth={contentWidth}
+                  travels={editor.travels}
+                  profiles={profiles}
+                />
+                {showsNotes && (
+                  <NoteStrip
+                    track={noteTrack}
                     gestures={gestures}
                     contentWidth={contentWidth}
                   />
-                </>
-              )
-              : (
-                <>
-                  <TimelineTrack
-                    editor={editor}
-                    routes={routes}
+                )}
+              </>
+            )}
+            {photoTrack && (
+              <CameraStrip
+                editor={editor}
+                schedule={editsNotes ? noteTrack.schedule : photos.schedule}
+                gestures={gestures}
+                contentWidth={contentWidth}
+              />
+            )}
+            {!photoTrack && (
+              <>
+                <TimelineTrack
+                  editor={editor}
+                  routes={routes}
+                  gestures={gestures}
+                  profiles={profiles}
+                  contentWidth={contentWidth}
+                  viewWidth={viewWidth}
+                  compact={compact}
+                />
+                {hasPhotos && (
+                  <PhotoStrip
+                    track={photos}
                     gestures={gestures}
-                    profiles={profiles}
                     contentWidth={contentWidth}
-                    viewWidth={viewWidth}
-                    compact={compact}
                   />
-                  {schedule.stops.length > 0 && (
-                    <PhotoStrip
-                      track={photos}
-                      gestures={gestures}
-                      contentWidth={contentWidth}
-                    />
-                  )}
-                </>
-              )}
+                )}
+                {showsNotes && (
+                  <NoteStrip
+                    track={noteTrack}
+                    gestures={gestures}
+                    contentWidth={contentWidth}
+                  />
+                )}
+              </>
+            )}
             <div
               ref={playheadRef}
               aria-hidden

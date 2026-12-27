@@ -703,7 +703,6 @@
     },
     "time": {
       "total": "Total length",
-      "photoStops": "Photos add {photos} s; the video is {total} s long.",
       "totalHint": "The default follows the route distance. Adjustable from 15 to 180 seconds.",
       "sections": "Parts",
       "sectionsHint": "Switch a part off or change its length; the travel takes the rest of the total. With “To 2D” off, the hold stays on the last view.",
@@ -728,7 +727,10 @@
       "transitions": "Transitions between routes",
       "lockRoute": "Lock the length of {name}",
       "routeLength": "{name} length",
-      "extraStops": "Photos and notes add {extra} s; the video is {total} s long."
+      "composition": "Route {route} s + photos and notes {extra} s",
+      "lockTotal": "Lock the total length",
+      "totalLocked": "The total length is locked: photos and notes now take their time from the route.",
+      "lastFreeRoute": "With the total length locked, one route has to stay unlocked."
     },
     "style": {
       "template": "Template",
@@ -858,7 +860,8 @@
       "seconds": "{value} s",
       "km": "{value} km",
       "overLimit": "Photos can stop the video for 120 s at most",
-      "overLimitWithNotes": "Photos and notes can add 120 s at most"
+      "overLimitWithNotes": "Photos and notes can add 120 s at most",
+      "lockLimit": "Total length is locked and the route would be too short: not made longer"
     },
     "cameraViews": {
       "tab": "Camera views",
@@ -943,7 +946,8 @@
       "errors": {
         "stopLimit": "Photo stops and note slowdowns can add 120 seconds at most. Shorten or remove some first.",
         "badCoordinate": "Enter “latitude, longitude”, e.g. 24.47550, 121.21350",
-        "tooFar": "That is about {km} km from the route. Please check the coordinate."
+        "tooFar": "That is about {km} km from the route. Please check the coordinate.",
+        "lockLimit": "The total length is locked and the route would get too short. Unlock it, or give photos and notes less time."
       },
       "pick": {
         "prompt": "Click the route to place the photo",
@@ -960,7 +964,8 @@
       "undo": {
         "deleted": "Deleted {name}",
         "action": "Undo",
-        "unplaced": "Photo restored, but not placed: photo stops and slowdowns would add more than 120 seconds."
+        "unplaced": "Photo restored, but not placed: photo stops and slowdowns would add more than 120 seconds.",
+        "unplacedLocked": "Photo restored, but not placed: the total length is locked and the route would be too short."
       },
       "crop": {
         "title": "Crop photo",
@@ -1066,7 +1071,9 @@
         "slowdownRefused": "That slowdown would pass the 120-second limit, so it was not changed.",
         "lead": "Text comes up early by",
         "markerSizeLevel": "Marker size",
-        "textSizeLevel": "Text size"
+        "textSizeLevel": "Text size",
+        "restoredUnplacedLocked": "Note restored, but not placed: the total length is locked and the route would be too short.",
+        "slowdownLockRefused": "The total length is locked and that slowdown would leave the route too short, so it was not changed."
       }
     },
     "export": {
@@ -1185,6 +1192,18 @@
       "pace": "Pace",
       "speed": "Speed",
       "heartRate": "Heart rate"
+    },
+    "noteTrack": {
+      "tab": "Notes",
+      "tabTooltip": "Where notes show and for how long",
+      "timeline": "Note timeline",
+      "track": "Notes",
+      "strip": "Notes: {count}",
+      "block": "{title}, {place}, shown for {seconds} s",
+      "handle": "Display time of {title}",
+      "seconds": "{value} s",
+      "added": "+{value} s",
+      "crowded": "{title}: too crowded, the text will not show"
     }
   },
   "trail-recap": {

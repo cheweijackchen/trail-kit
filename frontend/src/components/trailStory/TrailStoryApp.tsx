@@ -575,6 +575,7 @@ export function TrailStoryApp() {
                 expanded={timelineShown}
                 tabHidden={noViews}
                 photoTrack={photoTrack}
+                selectedNoteId={media.editingNoteId}
                 data={data}
                 segments={playbarSegments}
                 durationMs={durationMs}
@@ -585,6 +586,7 @@ export function TrailStoryApp() {
                 disabled={making || !renderer}
                 getTime={player.getTime}
                 subscribeTime={player.subscribeTime}
+                onPickNote={media.openNote}
                 onToggleExpanded={handleToggleTimeline}
                 onHeight={setDockHeight}
                 onTabWidth={setTabWidth}
