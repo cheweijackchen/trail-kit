@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { FRAME_SIZES, VIDEO_ASPECTS, VIDEO_QUALITIES, type VideoAspect, type VideoQuality } from '@/lib/shareVideo/videoSize'
 import { TRAIL_STORY_FPS_OPTIONS, type TrailStoryFps } from '@/lib/trailStory/settings'
 import { Field } from '../Field'
+import { INVERSE_SEGMENT_CLASSES } from '../inverseSegments'
 import type { ExportStepProps } from './ExportStep'
 import { ExportSummary } from './ExportSummary'
 
@@ -74,6 +75,7 @@ export function ExportIdle({
           aria-label={t('ratio')}
           value={aspect}
           data={ratios}
+          classNames={INVERSE_SEGMENT_CLASSES}
           onChange={value => onOutputChange({ aspect: value as VideoAspect })}
         />
       </Field>

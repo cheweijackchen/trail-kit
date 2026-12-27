@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { hasTravelTimes } from '@/lib/shareVideo/flyover/travelPacing'
 import type { FlyoverTravelPacing } from '@/lib/shareVideo/types'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
+import { INVERSE_SEGMENT_CLASSES } from '../inverseSegments'
 import { SettingsItem } from '../style/SettingsItem'
 
 const PACINGS: FlyoverTravelPacing[] = ['distance', 'time']
@@ -37,6 +38,7 @@ export function PacingSettings() {
             label: t(`pacings.${value}`),
             disabled: value === 'time' && timeUnavailable,
           }))}
+          classNames={INVERSE_SEGMENT_CLASSES}
           onChange={value => updateSettings({ travelPacing: value as FlyoverTravelPacing })}
         />
         <div className="text-xs leading-relaxed text-(--ts-muted)">
