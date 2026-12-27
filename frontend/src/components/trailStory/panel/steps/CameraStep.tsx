@@ -7,6 +7,8 @@ import { FLYOVER_FOLLOW_PITCH_RANGE, FLYOVER_PITCH } from '@/lib/shareVideo/flyo
 import type { FlyoverCameraDistance, FlyoverCameraMode } from '@/lib/shareVideo/types'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { Field } from '../Field'
+import { INVERSE_BUTTON_CLASS } from '../inverseButton'
+import { INVERSE_SEGMENT_CLASSES } from '../inverseSegments'
 import { LevelSlider } from '../LevelSlider'
 import { SettingsAccordion } from '../SettingsAccordion'
 import { SettingsItem } from '../style/SettingsItem'
@@ -44,6 +46,7 @@ export function CameraStep({ addViewDisabled, onAddView }: Props) {
             value,
             label: t(`modes.${value}`),
           }))}
+          classNames={INVERSE_SEGMENT_CLASSES}
           onChange={value => updateSettings({ cameraMode: value as FlyoverCameraMode })}
         />
         <div className="text-xs leading-relaxed text-(--ts-muted)">{t(`notes.${cameraMode}`)}</div>
@@ -56,8 +59,7 @@ export function CameraStep({ addViewDisabled, onAddView }: Props) {
           <div className="text-xs leading-relaxed text-(--ts-muted)">{tViews('panelNote')}</div>
           <Button
             fullWidth
-            variant="default"
-            className="h-11! lg:h-9!"
+            className={`h-11! lg:h-9! ${INVERSE_BUTTON_CLASS}`}
             disabled={addViewDisabled}
             leftSection={(
               <IconPlus

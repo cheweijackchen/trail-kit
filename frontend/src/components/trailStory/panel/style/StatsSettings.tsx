@@ -10,6 +10,7 @@ import type { ShareStatKey, StatsArrangement, StatsPosition, VideoTemplate } fro
 import { resolveTrailStatKeys } from '@/lib/trailStory/settings'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { Field } from '../Field'
+import { INVERSE_SEGMENT_CLASSES } from '../inverseSegments'
 
 const STAT_LABELS: Record<ShareStatKey, keyof ShareLabels> = {
   distance: 'distance',
@@ -116,6 +117,7 @@ export function StatsSettings({ template, hasLabels }: Props) {
                 value,
                 label: t(`arrangements.${value}`),
               }))}
+              classNames={INVERSE_SEGMENT_CLASSES}
               onChange={value => updateSettings({ statsArrangement: value as StatsArrangement })}
             />
           </Field>
@@ -129,6 +131,7 @@ export function StatsSettings({ template, hasLabels }: Props) {
                 value,
                 label: t(`positions.${value}`),
               }))}
+              classNames={INVERSE_SEGMENT_CLASSES}
               onChange={value => updateSettings({ statsPosition: value as StatsPosition })}
             />
           </Field>

@@ -11,6 +11,12 @@ const HEADING_WIDENINGS = 6
 /** Arrow outline pointing up, in marker radii: tip, right wing, tail notch, left wing. */
 const ARROW_OUTLINE = [[0, -1.5], [1.1, 1.1], [0, 0.55], [-1.1, 1.1]] as const
 
+/** How far from its place the moving point reaches, at most and in any direction it can point. */
+export function getMarkerReach(style: FlyoverMarkerStyle = 'dot', scale = 1): number {
+  const radius = style === 'arrow' ? MARKER_RADIUS * -ARROW_OUTLINE[0][1] : MARKER_RADIUS
+  return (radius + (MARKER_RING_WIDTH / 2)) * scale
+}
+
 interface HeadingParams {
   route: Pick<FlyoverRoute, 'totalM' | 'pointAt' | 'headingAt'>;
   project: (lng: number, lat: number) => { x: number; y: number; };

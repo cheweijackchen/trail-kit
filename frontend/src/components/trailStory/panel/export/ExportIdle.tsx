@@ -5,8 +5,10 @@ import { useTranslations } from 'next-intl'
 import { FRAME_SIZES, VIDEO_ASPECTS, VIDEO_QUALITIES, type VideoAspect, type VideoQuality } from '@/lib/shareVideo/videoSize'
 import { TRAIL_STORY_FPS_OPTIONS, type TrailStoryFps } from '@/lib/trailStory/settings'
 import { Field } from '../Field'
+import { INVERSE_SEGMENT_CLASSES } from '../inverseSegments'
 import type { ExportStepProps } from './ExportStep'
 import { ExportSummary } from './ExportSummary'
+import { PhotosLoadingNote } from './PhotosLoadingNote'
 
 /** Longer side (px) of the small frame shape shown with each ratio. */
 const SHAPE_SIZE = 28
@@ -32,7 +34,7 @@ function RatioLabel({ aspect }: { aspect: VideoAspect; }) {
 }
 
 export function ExportIdle({
-  support, supports, hasRoute, ready, durationMs, aspect, quality, fps, onOutputChange, onStart, onGoToRoute,
+  support, supports, hasRoute, ready, loadingPhotos, durationMs, aspect, quality, fps, onOutputChange, onStart, onGoToRoute,
 }: ExportStepProps) {
   const t = useTranslations('trail-story.export')
   const worksAtSomeRate = (option: { aspect: VideoAspect; quality: VideoQuality; }) => TRAIL_STORY_FPS_OPTIONS.some(rate => supports({
@@ -74,6 +76,7 @@ export function ExportIdle({
           aria-label={t('ratio')}
           value={aspect}
           data={ratios}
+          classNames={INVERSE_SEGMENT_CLASSES}
           onChange={value => onOutputChange({ aspect: value as VideoAspect })}
         />
       </Field>
@@ -117,12 +120,13 @@ export function ExportIdle({
           data-export-focus
           size="md"
           className="h-13! shrink-0"
-          loading={hasRoute && (!ready || support === 'checking')}
-          disabled={!hasRoute || support === 'combo-unsupported'}
+          loading={hasRoute && !loadingPhotos && (!ready || support === 'checking')}
+          disabled={!hasRoute || loadingPhotos || support === 'combo-unsupported'}
           onClick={onStart}
         >
           {t('start')}
         </Button>
+        {loadingPhotos && <PhotosLoadingNote />}
         {!hasRoute && (
           <>
             <div className="text-[13px] text-(--ts-muted)">{t('noRoute')}</div>

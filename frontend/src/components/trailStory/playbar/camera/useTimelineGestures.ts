@@ -4,11 +4,12 @@ import { useRef, useState } from 'react'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
 import type { PlacedCameraView, TimeRange } from '@/lib/shareVideo/flyover/cameraViews'
 import { dragView, VIEW_STEP_MS, viewBounds, type ViewDragMode } from '@/lib/trailStory/cameraTimeline'
+import { toContentMs, toVideoMs } from '@/lib/trailStory/photoTimeline'
 
-const DRAG_THRESHOLD_PX = 3
+export const DRAG_THRESHOLD_PX = 3
 /** With Shift the arrow keys take bigger steps. */
-const BIG_STEP_MS = 1000
-const KEY_DIRECTIONS: Record<string, number> = {
+export const BIG_STEP_MS = 1000
+export const KEY_DIRECTIONS: Record<string, number> = {
   ArrowLeft: -1,
   ArrowDown: -1,
   ArrowRight: 1,
@@ -46,7 +47,9 @@ interface Params {
 
 /** Scrubbing the ruler and the track, and dragging or keying the views on it. */
 export function useTimelineGestures({ editor, contentRef, contentWidth, onSeek }: Params) {
-  const { totalMs, placed, regions, selected } = editor
+  const { placed, regions, selected, schedule } = editor
+  // The pointer is on a timeline drawn in video time.
+  const totalMs = schedule.durationMs
   const scrubbing = useRef(false)
   const dragRef = useRef<Drag | null>(null)
   const draggedRef = useRef(false)
@@ -130,7 +133,9 @@ export function useTimelineGestures({ editor, contentRef, contentWidth, onSeek }
         setDragging(drag.id)
         editor.select(drag.id)
       }
-      const range = dragView(drag.origin, drag.mode, (dx / contentWidth) * totalMs, drag.bounds)
+      const anchorMs = drag.mode === 'end' ? drag.origin.endMs : drag.origin.startMs
+      const deltaMs = toContentMs(schedule, toVideoMs(schedule, anchorMs) + ((dx / contentWidth) * totalMs)) - anchorMs
+      const range = dragView(drag.origin, drag.mode, deltaMs, drag.bounds)
       editor.retime(drag.id, range, drag.views, drag.mode)
     },
     onPointerUp: endDrag,

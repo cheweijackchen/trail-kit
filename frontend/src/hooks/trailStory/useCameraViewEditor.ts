@@ -19,6 +19,7 @@ import {
   type ViewSlot,
 } from '@/lib/trailStory/cameraTimeline'
 import { computeViewLimits } from '@/lib/trailStory/freeView'
+import { emptyPhotoSchedule, type PhotoSchedule, toContentMs, toVideoMs } from '@/lib/trailStory/photoTimeline'
 import type { TrailStoryTimelineParts } from '@/lib/trailStory/settings'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import type { useTrailStoryPlayer } from './useTrailStoryPlayer'
@@ -29,8 +30,12 @@ export const APPLY_DELAY_MS = 250
 type Player = Pick<ReturnType<typeof useTrailStoryPlayer>, 'getTime' | 'getView' | 'seek' | 'pause' | 'setAdjust' | 'scheduleDraw'>
 
 interface Params {
+  /** In content time, without the photos: views live in that time. */
   renderer: VideoFrameRenderer | null;
+  /** In video time. */
   player: Player;
+  /** Where the photos stop the video; absent = none. */
+  schedule?: PhotoSchedule;
   durationMs: number;
   timelineParts: TrailStoryTimelineParts;
   travelPacing: FlyoverTravelPacing;
@@ -46,11 +51,14 @@ interface Params {
  * Adding, selecting and adjusting the custom camera views. Every change is stored at once; while a gesture goes on
  * only the picture follows it, and the camera is rebuilt when it pauses. Call it once, at page level.
  */
-export function useCameraViewEditor({ renderer, player, durationMs, timelineParts, travelPacing, data, segments, onApplied }: Params) {
+export function useCameraViewEditor({ renderer, player, schedule: photoSchedule, durationMs, timelineParts, travelPacing, data, segments, onApplied }: Params) {
   const views = useTrailStoryStore.use.cameraViews()
   const selectedId = useTrailStoryStore.use.selectedCameraViewId()
   const { updateSettings, selectCameraView } = useTrailStoryActions()
   const totalMs = renderer?.durationMs ?? durationMs
+  const schedule = useMemo(() => photoSchedule ?? emptyPhotoSchedule(totalMs), [photoSchedule, totalMs])
+  const contentTime = () => toContentMs(schedule, player.getTime())
+  const seekContent = (ms: number) => player.seek(toVideoMs(schedule, ms))
   /** One per segment, one in all with a single route. */
   const travels = useMemo(() => cameraTravels(totalMs, timelineParts, segments), [totalMs, timelineParts, segments])
   const regions = useMemo(() => travels.map(cameraViewRegion), [travels])
@@ -170,7 +178,7 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
     apply()
     selectCameraView(id)
     // Seek before pausing: pausing draws too, and it must not draw the old position.
-    player.seek(view.startMs)
+    seekContent(view.startMs)
     player.pause()
   }
 
@@ -205,7 +213,7 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
   }
 
   function add(fromKeyboard = false) {
-    const slot = findViewSlot(current(), regions, player.getTime())
+    const slot = findViewSlot(current(), regions, contentTime())
     if (!renderer || (slot.kind !== 'here' && slot.kind !== 'nearby')) {
       return
     }
@@ -258,7 +266,7 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
     const placedAt = current().find(view => view.id === id)?.startMs ?? range.startMs
     // The adjust is set first: the seek then draws once, with both.
     showLive(placedAt)
-    player.seek(placedAt)
+    seekContent(placedAt)
   }
 
   /** A gesture on the map while a view is selected: it turns, tilts or zooms, never pans. */
@@ -321,6 +329,7 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
 
   return {
     totalMs,
+    schedule,
     travels,
     regions,
     placed,
