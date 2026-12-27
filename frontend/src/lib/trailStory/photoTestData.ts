@@ -1,5 +1,6 @@
-/** Segments and photos for the photo tests. */
+/** Segments, photos and notes for the media tests. */
 import { makeTestSegment } from '@/lib/shareVideo/flyover/segmentTestData'
+import { DEFAULT_NOTE_FIELDS, type TrailNote } from './notes'
 import { DEFAULT_PHOTO_CROP, type PhotoImage, type PhotoPosition, type TrailPhoto } from './photos'
 import type { TrailSegment } from './segments'
 
@@ -35,6 +36,16 @@ export function makePhoto(id: string, position: PhotoPosition | null = null, sec
     seconds,
     caption: '',
     crop: DEFAULT_PHOTO_CROP,
+    position,
+  }
+}
+
+export function makeNote(id: string, position: PhotoPosition | null = null, fields: Partial<TrailNote> = {}): TrailNote {
+  return {
+    ...DEFAULT_NOTE_FIELDS,
+    title: id,
+    ...fields,
+    id,
     position,
   }
 }

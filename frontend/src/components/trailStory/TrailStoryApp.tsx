@@ -23,7 +23,6 @@ import { useTrailStoryRouteLoader } from '@/hooks/trailStory/useTrailStoryRouteL
 import { FRAME_SIZES } from '@/lib/shareVideo/videoSize'
 import { IDLE_FRAME_SIZE } from '@/lib/trailStory/idleStageRenderer'
 import { splitDroppedFiles } from '@/lib/trailStory/photoFiles'
-import { getPhotoStopSeconds } from '@/lib/trailStory/photos'
 import type { StageLayout } from '@/lib/trailStory/stageLayout'
 import type { TrailStoryStep } from '@/store/trailStory/trailStorySlice'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
@@ -62,8 +61,6 @@ export function TrailStoryApp() {
   const activeStep = useTrailStoryStore.use.activeStep()
   const infoOpen = useTrailStoryStore.use.infoOpen()
   const durationMs = useTrailStoryStore.use.durationMs()
-  // The length of the video itself: the route plus the stops for the photos.
-  const videoDurationMs = durationMs + (getPhotoStopSeconds(useTrailStoryStore.use.photos()) * 1000)
   const aspect = useTrailStoryStore.use.aspect()
   const quality = useTrailStoryStore.use.quality()
   const fps = useTrailStoryStore.use.fps()
@@ -88,6 +85,8 @@ export function TrailStoryApp() {
   // A blank name is not drawn in the video; the panel and the playbar keep the names.
   const videoNames = showSegmentNames ? segmentNames : segmentNames.map(() => '')
   const { data, template, renderer, videoRenderer, schedule, idleRenderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage, videoNames)
+  // The length of the video itself: the route plus what the photos and notes add.
+  const videoDurationMs = durationMs + (schedule ? schedule.durationMs - schedule.contentDurationMs : 0)
   const capability = useTrailStoryCapability({
     aspect,
     quality,

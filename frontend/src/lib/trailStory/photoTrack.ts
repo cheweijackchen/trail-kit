@@ -1,6 +1,7 @@
 /** The photo track of the timeline: what its blocks are and what moving or stretching one gives. */
 import type { TimeRange } from '@/lib/shareVideo/flyover/cameraViews'
-import { clampPhotoSeconds, exceedsStopLimit, isSamePlace, type PhotoPosition, snapPhotoPosition, type TrailPhoto } from './photos'
+import { exceedsExtraLimit, type NoteSlowdown, type TrailNote } from './notes'
+import { clampPhotoSeconds, isSamePlace, type PhotoPosition, snapPhotoPosition, type TrailPhoto } from './photos'
 import { type PhotoSchedule, type RouteClock, toContentMs } from './photoTimeline'
 import type { TrailSegment } from './segments'
 
@@ -18,6 +19,8 @@ export interface Box {
 
 export interface PhotoDragContext {
   photos: readonly TrailPhoto[];
+  /** A photo moved close to a note joins its place. */
+  notes?: readonly TrailNote[];
   segments: readonly TrailSegment[];
   schedule: PhotoSchedule;
   clock: RouteClock;
@@ -48,10 +51,10 @@ export function clampToTravels(travels: readonly TimeRange[], contentMs: number)
 }
 
 /** The place `contentMs` gives the photo `id`, joined with close ones; null when it would stay where it is. */
-function movedPosition({ photos, segments, clock, travels }: PhotoDragContext, id: string, contentMs: number): PhotoPosition | null {
+function movedPosition({ photos, notes = [], segments, clock, travels }: PhotoDragContext, id: string, contentMs: number): PhotoPosition | null {
   const current = photos.find(photo => photo.id === id)?.position
   const target = clock.contentMsToPosition(clampToTravels(travels, contentMs))
-  const snapped = current && target && snapPhotoPosition(photos, segments, target, id)
+  const snapped = current && target && snapPhotoPosition([...photos, ...notes], segments, target, id)
   return snapped && !isSamePlace(snapped, current) ? snapped : null
 }
 
@@ -96,18 +99,24 @@ export function withPhotoAt(photos: readonly TrailPhoto[], id: string, position:
     : [...photos]
 }
 
-/** The display time of the photo `id` set to `seconds`, and whether the stops would then be too long. */
-export function getPhotoResize(photos: readonly TrailPhoto[], id: string, seconds: number): { seconds: number; overLimit: boolean; } {
+/** The display time of the photo `id` set to `seconds`, and whether the video would then be too long. */
+export function getPhotoResize(
+  photos: readonly TrailPhoto[],
+  id: string,
+  seconds: number,
+  notes: readonly TrailNote[] = [],
+  slowdown?: NoteSlowdown,
+): { seconds: number; overLimit: boolean; } {
   const next = clampPhotoSeconds(seconds)
   const current = photos.find(photo => photo.id === id)?.seconds ?? next
   return {
     seconds: next,
-    overLimit: next > current && exceedsStopLimit(photos.map(photo => (photo.id === id
+    overLimit: next > current && exceedsExtraLimit(photos.map(photo => (photo.id === id
       ? {
         ...photo,
         seconds: next,
       }
-      : photo))),
+      : photo)), notes, slowdown),
   }
 }
 

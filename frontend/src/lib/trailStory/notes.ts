@@ -1,0 +1,180 @@
+/** The text notes of a video: what one is, the settings they share, and the time limit they share with the photos. */
+import { type Placeable, type PhotoPosition, PHOTO_STOP_MAX_SECONDS, type TrailPhoto } from './photos'
+
+export const NOTE_SECONDS = {
+  min: 3,
+  max: 10,
+  step: 0.5,
+  default: 5,
+} as const
+/** A card is never shown for less. */
+export const NOTE_MIN_SHOWN_SECONDS = 2
+/** All notes, placed or not. */
+export const NOTE_MAX_COUNT = 30
+export const NOTE_MAX_LENGTH = {
+  subtitle: 20,
+  title: 30,
+  description: 100,
+} as const
+
+/** Where the card is drawn: at the bottom of the video, or beside its place. */
+export const NOTE_DISPLAYS = ['bottom', 'place'] as const
+export type NoteDisplay = typeof NOTE_DISPLAYS[number]
+
+/** Slowing down while the card is up, or passing at full speed. */
+export const NOTE_PACINGS = ['slow', 'pass'] as const
+export type NotePacing = typeof NOTE_PACINGS[number]
+
+/** Share of the full speed. */
+export const NOTE_SLOWDOWN_RATES = {
+  light: 0.5,
+  medium: 0.3,
+  strong: 0.15,
+} as const
+export type NoteSlowdown = keyof typeof NOTE_SLOWDOWN_RATES
+
+export const NOTE_COLORS = {
+  mint: '#A8D5BA',
+  sky: '#A9CCE3',
+  lavender: '#C3B1E1',
+  rose: '#F2B8C6',
+  peach: '#F7C8A0',
+  cream: '#F5E1A4',
+  oat: '#D9CBB8',
+} as const
+
+/** How long before the point gets to the place the card comes up, in video time. */
+export const NOTE_LEAD_SECONDS = {
+  min: 0,
+  max: 5,
+  step: 0.5,
+  default: 2.5,
+} as const
+
+/** A card never comes up earlier than this before the point gets to its place (or to the photo there), in video time. */
+export const NOTE_MAX_LEAD_SECONDS = 15
+
+export const NOTE_SIZE_LEVELS = {
+  min: 1,
+  max: 5,
+  default: 3,
+} as const
+
+export interface TrailNote extends Placeable {
+  display: NoteDisplay;
+  subtitle: string;
+  title: string;
+  description: string;
+  pacing: NotePacing;
+  /** Display time of the card. */
+  seconds: number;
+  /** Id of one of the picked icons; null = a dot alone. */
+  icon: string | null;
+  /** A CSS hex color. */
+  color: string;
+}
+
+export type NoteFields = Omit<TrailNote, 'id' | 'position'>
+export type NotePatch = Partial<NoteFields>
+export type NoteDraft = NotePatch & { position: PhotoPosition | null; }
+
+export const DEFAULT_NOTE_FIELDS: NoteFields = {
+  display: 'bottom',
+  subtitle: '',
+  title: '',
+  description: '',
+  pacing: 'slow',
+  seconds: NOTE_SECONDS.default,
+  icon: 'mountain',
+  color: NOTE_COLORS.mint,
+}
+
+/** Shared by every note. */
+export interface NoteSettings {
+  slowdown: NoteSlowdown;
+  leadSeconds: number;
+  markerSizeLevel: number;
+  textSizeLevel: number;
+}
+
+export const DEFAULT_NOTE_SETTINGS: NoteSettings = {
+  slowdown: 'medium',
+  leadSeconds: NOTE_LEAD_SECONDS.default,
+  markerSizeLevel: NOTE_SIZE_LEVELS.default,
+  textSizeLevel: NOTE_SIZE_LEVELS.default,
+}
+
+export type NoteResult =
+  | { ok: true; }
+  | { ok: false; reason: 'stop-limit' | 'count-limit' | 'incomplete' | 'not-found'; }
+
+export function getSlowdownRate(slowdown: NoteSlowdown): number {
+  return NOTE_SLOWDOWN_RATES[slowdown]
+}
+
+function clampStep(value: number, { min, max, step, default: fallback }: { min: number; max: number; step: number; default: number; }): number {
+  return Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value / step) * step)) : fallback
+}
+
+export function clampNoteSeconds(seconds: number): number {
+  return clampStep(seconds, NOTE_SECONDS)
+}
+
+function cut(text: string, length: number): string {
+  return Array.from(text).slice(0, length).join('')
+}
+
+/** One line. */
+function singleLine(text: string, length: number): string {
+  return cut(text.replace(/[\p{Cc}\u2028\u2029]+/gu, ' '), length)
+}
+
+/** The fields of `patch`, each within its rules; those that are none of them are dropped. */
+export function sanitizeNotePatch(patch: NotePatch): NotePatch {
+  const { display, subtitle, title, description, pacing, seconds, icon, color } = patch
+  return {
+    ...(display !== undefined && NOTE_DISPLAYS.includes(display) && { display }),
+    ...(subtitle !== undefined && { subtitle: singleLine(subtitle, NOTE_MAX_LENGTH.subtitle) }),
+    ...(title !== undefined && { title: singleLine(title, NOTE_MAX_LENGTH.title) }),
+    ...(description !== undefined && { description: cut(description, NOTE_MAX_LENGTH.description) }),
+    ...(pacing !== undefined && NOTE_PACINGS.includes(pacing) && { pacing }),
+    ...(seconds !== undefined && { seconds: clampNoteSeconds(seconds) }),
+    ...(icon !== undefined && { icon }),
+    ...(color !== undefined && /^#[\da-f]{6}$/i.test(color) && { color }),
+  }
+}
+
+export function sanitizeNoteSettings(settings: NoteSettings): NoteSettings {
+  const level = (value: number) => clampStep(value, {
+    ...NOTE_SIZE_LEVELS,
+    step: 1,
+  })
+  return {
+    slowdown: Object.hasOwn(NOTE_SLOWDOWN_RATES, settings.slowdown) ? settings.slowdown : DEFAULT_NOTE_SETTINGS.slowdown,
+    leadSeconds: clampStep(settings.leadSeconds, NOTE_LEAD_SECONDS),
+    markerSizeLevel: level(settings.markerSizeLevel),
+    textSizeLevel: level(settings.textSizeLevel),
+  }
+}
+
+/**
+ * Seconds counted against the limit the photos and notes share: the stops of the placed photos and, for every placed
+ * note that slows the video, the most it can add. It does not depend on where anything is.
+ */
+export function getExtraSeconds(
+  photos: readonly TrailPhoto[],
+  notes: readonly TrailNote[] = [],
+  slowdown: NoteSlowdown = DEFAULT_NOTE_SETTINGS.slowdown,
+): number {
+  const lost = 1 - getSlowdownRate(slowdown)
+  return photos.reduce((total, photo) => total + (photo.position ? photo.seconds : 0), 0)
+    + notes.reduce((total, note) => total + (note.position && note.pacing === 'slow' ? note.seconds * lost : 0), 0)
+}
+
+export function exceedsExtraLimit(
+  photos: readonly TrailPhoto[],
+  notes: readonly TrailNote[] = [],
+  slowdown: NoteSlowdown = DEFAULT_NOTE_SETTINGS.slowdown,
+): boolean {
+  return getExtraSeconds(photos, notes, slowdown) > PHOTO_STOP_MAX_SECONDS + 1e-9
+}

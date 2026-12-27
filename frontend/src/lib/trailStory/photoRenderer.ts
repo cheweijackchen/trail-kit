@@ -27,14 +27,14 @@ interface Video {
 
 /**
  * The renderer in video time: the given one runs on content time, the markers of the photos are drawn on its map and
- * the photos over its overlay (under the source line). Without a placed photo it is the given renderer itself.
+ * the photos over its overlay (under the source line). Without a placed photo or note it is the given renderer itself.
  */
 export function withPhotos(
   renderer: VideoFrameRenderer,
   schedule: PhotoSchedule,
   { options, size, segments = [], keepPins = false, captionPlacement }: Video,
 ): VideoFrameRenderer {
-  if (!schedule.stops.length) {
+  if (!schedule.stops.length && !schedule.slows?.length && !schedule.cards?.length) {
     return renderer
   }
   const pins = createPhotoPins(schedule.stops, segments, options, size)

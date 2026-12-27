@@ -61,6 +61,8 @@ export function usePhotoTrack({ schedule, timelineParts, travelPacing, contentRe
   const t = useTranslations('trail-story.photoTrack')
   const photos = useTrailStoryStore.use.photos()
   const segments = useTrailStoryStore.use.segments()
+  const notes = useTrailStoryStore.use.notes()
+  const { slowdown, leadSeconds } = useTrailStoryStore.use.noteSettings()
   const selectedId = useTrailStoryStore.use.selectedPhotoId()
   const { selectPhoto, placePhoto, updatePhoto } = useTrailStoryActions()
   const names = useSegmentNames(segments)
@@ -75,6 +77,7 @@ export function usePhotoTrack({ schedule, timelineParts, travelPacing, contentRe
   const travels = useMemo(() => (segments.length ? getTrailTimeline(segments, durationMs, timelineParts).travels : []), [segments, durationMs, timelineParts])
   const context: PhotoDragContext = {
     photos,
+    notes,
     segments,
     schedule,
     clock,
@@ -106,8 +109,11 @@ export function usePhotoTrack({ schedule, timelineParts, travelPacing, contentRe
     ? buildPhotoSchedule({
       ...params,
       photos: withPhotoAt(photos, preview.id, preview.position),
+      notes,
+      slowdown,
+      leadSeconds,
     })
-    : schedule), [preview, params, photos, schedule])
+    : schedule), [preview, params, photos, notes, slowdown, leadSeconds, schedule])
   const blocks = useMemo(() => getPhotoBlocks(shownSchedule), [shownSchedule])
 
   /** The mileage along its segment, with the segment's name when there are several. */
@@ -215,7 +221,7 @@ export function usePhotoTrack({ schedule, timelineParts, travelPacing, contentRe
           id: drag.id,
           mode: 'resize',
           pxPerMs: drag.pxPerMs,
-          ...getPhotoResize(photos, drag.id, drag.seconds + (dx / drag.pxPerMs / 1000)),
+          ...getPhotoResize(photos, drag.id, drag.seconds + (dx / drag.pxPerMs / 1000), notes, slowdown),
         })
         return
       }

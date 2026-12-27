@@ -66,6 +66,13 @@ export interface PhotoPosition {
   share: number;
 }
 
+/** What can be put on the route: a photo or a note. */
+export interface Placeable {
+  id: string;
+  /** null = not placed: not played and not counted. */
+  position: PhotoPosition | null;
+}
+
 export interface TrailPhoto {
   id: string;
   name: string;
@@ -126,29 +133,25 @@ export function getPhotoStopSeconds(photos: readonly TrailPhoto[]): number {
   return photos.reduce((total, photo) => total + (photo.position ? photo.seconds : 0), 0)
 }
 
-export function exceedsStopLimit(photos: readonly TrailPhoto[]): boolean {
-  return getPhotoStopSeconds(photos) > PHOTO_STOP_MAX_SECONDS + 1e-9
-}
-
 export function isSamePlace(a: PhotoPosition, b: PhotoPosition): boolean {
   return a.segmentId === b.segmentId && a.share === b.share
 }
 
-/** Placed photos by place, ordered by segment and then along it; unplaced ones are left out. */
-export function groupPhotos(photos: readonly TrailPhoto[], segmentIds: readonly string[]): PhotoGroup[] {
-  const groups: PhotoGroup[] = []
-  for (const photo of photos) {
-    const { position } = photo
+/** Placed items by place, ordered by segment and then along it; unplaced ones are left out. */
+export function groupByPlace<T extends Placeable>(items: readonly T[], segmentIds: readonly string[]): { position: PhotoPosition; items: T[]; }[] {
+  const groups: { position: PhotoPosition; items: T[]; }[] = []
+  for (const item of items) {
+    const { position } = item
     if (!position || !segmentIds.includes(position.segmentId)) {
       continue
     }
-    const group = groups.find(item => isSamePlace(item.position, position))
+    const group = groups.find(other => isSamePlace(other.position, position))
     if (group) {
-      group.photos.push(photo)
+      group.items.push(item)
     } else {
       groups.push({
         position,
-        photos: [photo],
+        items: [item],
       })
     }
   }
@@ -157,9 +160,16 @@ export function groupPhotos(photos: readonly TrailPhoto[], segmentIds: readonly 
   ))
 }
 
-/** `position`, or the place of a photo so close to it that they are shown together. */
+export function groupPhotos(photos: readonly TrailPhoto[], segmentIds: readonly string[]): PhotoGroup[] {
+  return groupByPlace(photos, segmentIds).map(({ position, items }) => ({
+    position,
+    photos: items,
+  }))
+}
+
+/** `position`, or the place of a photo or note so close to it that they are shown together. */
 export function snapPhotoPosition(
-  photos: readonly TrailPhoto[],
+  items: readonly Placeable[],
   segments: readonly TrailSegment[],
   position: PhotoPosition,
   excludedId?: string,
@@ -171,8 +181,8 @@ export function snapPhotoPosition(
   const share = clamp01(position.share)
   const { totalM } = measureTrack(segment.route.data)
   const reach = totalM > 0 ? Math.max(MERGE_SHARE, MERGE_MIN_M / totalM) : MERGE_SHARE
-  const [nearest] = photos
-    .flatMap(photo => (photo.id !== excludedId && photo.position?.segmentId === segment.id ? [photo.position.share] : []))
+  const [nearest] = items
+    .flatMap(item => (item.id !== excludedId && item.position?.segmentId === segment.id ? [item.position.share] : []))
     .filter(other => Math.abs(other - share) <= reach)
     .sort((a, b) => Math.abs(a - share) - Math.abs(b - share))
   return {
@@ -181,33 +191,33 @@ export function snapPhotoPosition(
   }
 }
 
-/** The list with the photo `id` moved to `toIndex` among the photos of its place; the same list when nothing changes. */
-export function movePhotoInPlace(photos: readonly TrailPhoto[], id: string, toIndex: number): readonly TrailPhoto[] {
-  const position = photos.find(photo => photo.id === id)?.position
+/** The list with the item `id` moved to `toIndex` among those of its place; the same list when nothing changes. */
+export function movePhotoInPlace<T extends Placeable>(items: readonly T[], id: string, toIndex: number): readonly T[] {
+  const position = items.find(item => item.id === id)?.position
   if (!position) {
-    return photos
+    return items
   }
-  const slots = photos.flatMap((photo, i) => (photo.position && isSamePlace(photo.position, position) ? [i] : []))
-  const group = slots.map(i => photos[i])
-  const from = group.findIndex(photo => photo.id === id)
+  const slots = items.flatMap((item, i) => (item.position && isSamePlace(item.position, position) ? [i] : []))
+  const group = slots.map(i => items[i])
+  const from = group.findIndex(item => item.id === id)
   if (from === toIndex || toIndex < 0 || toIndex >= group.length) {
-    return photos
+    return items
   }
-  const rest = group.filter(photo => photo.id !== id)
+  const rest = group.filter(item => item.id !== id)
   const ordered = [...rest.slice(0, toIndex), group[from], ...rest.slice(toIndex)]
-  return photos.map((photo, i) => (slots.includes(i) ? ordered[slots.indexOf(i)] : photo))
+  return items.map((item, i) => (slots.includes(i) ? ordered[slots.indexOf(i)] : item))
 }
 
-/** Photos of segments that are gone become unplaced. */
-export function unplaceMissing(photos: readonly TrailPhoto[], segments: readonly TrailSegment[]): readonly TrailPhoto[] {
+/** Photos or notes of segments that are gone become unplaced. */
+export function unplaceMissing<T extends Placeable>(items: readonly T[], segments: readonly TrailSegment[]): readonly T[] {
   const ids = new Set(segments.map(segment => segment.id))
-  const isGone = (photo: TrailPhoto) => !!photo.position && !ids.has(photo.position.segmentId)
-  return photos.some(isGone)
-    ? photos.map(photo => (isGone(photo)
+  const isGone = (item: T) => !!item.position && !ids.has(item.position.segmentId)
+  return items.some(isGone)
+    ? items.map(item => (isGone(item)
       ? {
-        ...photo,
+        ...item,
         position: null,
       }
-      : photo))
-    : photos
+      : item))
+    : items
 }

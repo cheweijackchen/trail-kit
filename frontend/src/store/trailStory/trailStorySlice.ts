@@ -7,16 +7,30 @@ import { FLYOVER_SEGMENT_MIN_SECONDS } from '@/lib/shareVideo/flyover/constants'
 import { limitStatKeys } from '@/lib/shareVideo/statSelection'
 import { repaceSegmentViews } from '@/lib/trailStory/cameraTimeline'
 import {
+  DEFAULT_NOTE_FIELDS,
+  DEFAULT_NOTE_SETTINGS,
+  exceedsExtraLimit,
+  getExtraSeconds,
+  NOTE_MAX_COUNT,
+  type NoteDraft,
+  type NotePatch,
+  type NoteResult,
+  type NoteSettings,
+  sanitizeNotePatch,
+  sanitizeNoteSettings,
+  type TrailNote,
+} from '@/lib/trailStory/notes'
+import {
   type CaptionPlacement,
   clampPhotoSeconds,
   DEFAULT_PHOTO_CROP,
-  exceedsStopLimit,
   isSamePlace,
   movePhotoInPlace,
   PHOTO_MAX_COUNT,
   PHOTO_SECONDS,
   type PhotoImage,
   type PhotoPatch,
+  type Placeable,
   type PhotoPosition,
   type PhotoResult,
   sanitizeCaption,
@@ -62,6 +76,11 @@ export interface TrailStorySlice extends TrailStorySettings {
   removedPhotos: readonly { photo: TrailPhoto; index: number; }[];
   /** Marked in the media panel and on the photo track. */
   selectedPhotoId: string | null;
+  /** Change them only through the actions. Notes of one place play in the order they have here. */
+  notes: readonly TrailNote[];
+  noteSettings: NoteSettings;
+  /** Deleted notes that can still be brought back, the latest last. */
+  removedNotes: readonly { note: TrailNote; index: number; }[];
   /** The routes of the video in playing order; change them only through the actions. */
   segments: readonly TrailSegment[];
   /** Their total; a new object only when their content or order changes (the map is told apart by it). */
@@ -122,9 +141,9 @@ export interface TrailStorySlice extends TrailStorySettings {
     restorePhoto: () => PhotoResult;
     /** Gives up on the deleted photos and releases their pictures. */
     discardRemovedPhotos: () => void;
-    /** Refused ('stop-limit') when a longer time would take the stops past their limit. */
+    /** Refused ('stop-limit') when a longer time would take the video past its limit. */
     updatePhoto: (id: string, patch: PhotoPatch) => PhotoResult;
-    /** null takes it off the route. A place close to other photos joins them, after them. */
+    /** null takes it off the route. A place close to other photos or notes joins them, after those of its kind. */
     placePhoto: (id: string, position: PhotoPosition | null) => PhotoResult;
     /** Order among the photos of its place. */
     movePhoto: (id: string, toIndex: number) => void;
@@ -134,6 +153,21 @@ export interface TrailStorySlice extends TrailStorySettings {
     setCaptionPlacement: (placement: CaptionPlacement) => void;
     /** Gives every photo the default display time, or none of them when that is over the limit. */
     applyPhotoSecondsToAll: () => PhotoResult;
+    /** Adds a placed note with a title; `id` is that of the new note. */
+    addNote: (draft: NoteDraft) => NoteResult & { id?: string; };
+    /** Refused whole ('stop-limit') when it would take the video past its limit. */
+    updateNote: (id: string, patch: NotePatch) => NoteResult;
+    /** null takes it off the route. A place close to other photos or notes joins them, after those of its kind. */
+    placeNote: (id: string, position: PhotoPosition | null) => NoteResult;
+    /** Order among the notes of its place. */
+    moveNote: (id: string, toIndex: number) => void;
+    /** Keeps the note aside until `discardRemovedNotes`. */
+    removeNote: (id: string) => void;
+    /** Brings the last deleted note back where it was; 'stop-limit' = it came back unplaced. */
+    restoreNote: () => NoteResult;
+    discardRemovedNotes: () => void;
+    /** Refused ('stop-limit') when a stronger slowdown would take the video past its limit. */
+    updateNoteSettings: (patch: Partial<NoteSettings>) => NoteResult;
   };
 }
 
@@ -147,6 +181,9 @@ const INITIAL_STATE: TrailStoryData = {
   keepPhotoPins: false,
   captionPlacement: 'photo',
   selectedPhotoId: null,
+  notes: [],
+  noteSettings: DEFAULT_NOTE_SETTINGS,
+  removedNotes: [],
   segments: [],
   data: null,
   manualOrder: false,
@@ -174,16 +211,17 @@ function sanitize(patch: Partial<TrailStorySettings>): Partial<TrailStorySetting
 
 let segmentCount = 0
 let photoCount = 0
+let noteCount = 0
 
-const DONE: PhotoResult = { ok: true }
-const OVER_LIMIT: PhotoResult = {
+const DONE = { ok: true } as const
+const OVER_LIMIT = {
   ok: false,
   reason: 'stop-limit',
-}
-const NOT_FOUND: PhotoResult = {
+} as const
+const NOT_FOUND = {
   ok: false,
   reason: 'not-found',
-}
+} as const
 
 function toSegment({ route, trackName }: LoadedSegment): TrailSegment {
   segmentCount += 1
@@ -195,6 +233,29 @@ function toSegment({ route, trackName }: LoadedSegment): TrailSegment {
     color: null,
     travelSeconds: null,
   }
+}
+
+/** `item`, joined with what has been placed close to it since it was deleted. */
+function rejoined<T extends Placeable>(item: T, others: readonly Placeable[], segments: readonly TrailSegment[]): T {
+  return item.position
+    ? {
+      ...item,
+      position: snapPhotoPosition(others, segments, item.position, item.id),
+    }
+    : item
+}
+
+/** Whether going to these photos, notes and slowdown makes the video longer than it may be. */
+function goesOver(
+  state: TrailStorySlice,
+  { photos = state.photos, notes = state.notes, slowdown = state.noteSettings.slowdown }: {
+    photos?: readonly TrailPhoto[];
+    notes?: readonly TrailNote[];
+    slowdown?: NoteSettings['slowdown'];
+  },
+): boolean {
+  return exceedsExtraLimit(photos, notes, slowdown)
+    && getExtraSeconds(photos, notes, slowdown) > getExtraSeconds(state.photos, state.notes, state.noteSettings.slowdown) + 1e-9
 }
 
 /** The length in effect; without a route it stays what it is. */
@@ -250,16 +311,19 @@ function keptViews(state: TrailStorySlice, segments: readonly TrailSegment[]): P
 /** Everything that follows from a new list of segments. */
 function withSegments(state: TrailStorySlice, segments: readonly TrailSegment[]): Partial<TrailStoryData> {
   const photos = unplaceMissing(state.photos, segments)
+  const notes = unplaceMissing(state.notes, segments)
   if (segments.length === 0) {
     return {
       ...REMOVED,
       photos,
+      notes,
     }
   }
   const data = mergeSegmentData(segments)
   const first = state.segments.length === 0
   return {
     photos,
+    notes,
     segments,
     data,
     ...keptViews(state, segments),
@@ -357,6 +421,7 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
     removeRoute: () => set(state => ({
       ...REMOVED,
       photos: unplaceMissing(state.photos, []),
+      notes: unplaceMissing(state.notes, []),
     })),
     setActiveStep: activeStep => set({ activeStep }),
     toggleStep: step => set(state => ({ activeStep: state.activeStep === step ? null : step })),
@@ -448,15 +513,16 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
       }
     },
     restorePhoto: () => {
-      const { photos, segments, removedPhotos } = get()
+      const { photos, notes, segments, removedPhotos } = get()
       const last = removedPhotos.at(-1)
       if (!last) {
         return NOT_FOUND
       }
       // Its route may be gone by now.
-      const [photo] = unplaceMissing([last.photo], segments)
+      const [kept] = unplaceMissing([last.photo], segments)
+      const photo = rejoined(kept, [...photos, ...notes], segments)
       const restored = [...photos.slice(0, last.index), photo, ...photos.slice(last.index)]
-      const over = !!photo.position && exceedsStopLimit(restored)
+      const over = !!photo.position && goesOver(get(), { photos: restored })
       set({
         photos: over
           ? restored.map(item => (item === photo
@@ -496,19 +562,19 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
         }),
       }
       const updated = photos.map(photo => (photo.id === id ? next : photo))
-      if (next.seconds > current.seconds && exceedsStopLimit(updated)) {
+      if (goesOver(get(), { photos: updated })) {
         return OVER_LIMIT
       }
       set({ photos: updated })
       return DONE
     },
     placePhoto: (id, position) => {
-      const { photos, segments } = get()
+      const { photos, notes, segments } = get()
       const current = photos.find(photo => photo.id === id)
       if (!current) {
         return NOT_FOUND
       }
-      const place = position && snapPhotoPosition(photos, segments, position, id)
+      const place = position && snapPhotoPosition([...photos, ...notes], segments, position, id)
       if (position && !place) {
         return NOT_FOUND
       }
@@ -520,7 +586,7 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
         ...current,
         position: place,
       }]
-      if (place && !current.position && exceedsStopLimit(placed)) {
+      if (goesOver(get(), { photos: placed })) {
         return OVER_LIMIT
       }
       set({ photos: placed })
@@ -540,10 +606,161 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
           ...photo,
           seconds: photoSeconds,
         }))
-      if (exceedsStopLimit(updated)) {
+      if (goesOver(get(), { photos: updated })) {
         return OVER_LIMIT
       }
       set({ photos: updated })
+      return DONE
+    },
+    addNote: (draft) => {
+      const { photos, notes, segments, removedNotes } = get()
+      if (notes.length >= NOTE_MAX_COUNT) {
+        return {
+          ok: false,
+          reason: 'count-limit',
+        }
+      }
+      const { position, ...fields } = draft
+      const sanitized = sanitizeNotePatch(fields)
+      if (!position || !sanitized.title?.trim()) {
+        return {
+          ok: false,
+          reason: 'incomplete',
+        }
+      }
+      const place = snapPhotoPosition([...photos, ...notes], segments, position)
+      if (!place) {
+        return NOT_FOUND
+      }
+      const id = `note-${noteCount + 1}`
+      const added = [...notes, {
+        ...DEFAULT_NOTE_FIELDS,
+        ...sanitized,
+        id,
+        position: place,
+      }]
+      if (goesOver(get(), { notes: added })) {
+        return OVER_LIMIT
+      }
+      noteCount += 1
+      // The last deleted are restored first: the earliest ones give way.
+      set({
+        notes: added,
+        removedNotes: removedNotes.slice(Math.max(0, added.length + removedNotes.length - NOTE_MAX_COUNT)),
+      })
+      return {
+        ok: true,
+        id,
+      }
+    },
+    updateNote: (id, patch) => {
+      const { notes } = get()
+      const current = notes.find(note => note.id === id)
+      if (!current) {
+        return NOT_FOUND
+      }
+      const changes = sanitizeNotePatch(patch)
+      if (changes.title !== undefined && !changes.title.trim()) {
+        return {
+          ok: false,
+          reason: 'incomplete',
+        }
+      }
+      // The same objects for the same values: a new one rebuilds the video.
+      if (Object.entries(changes).every(([key, value]) => current[key as keyof NotePatch] === value)) {
+        return DONE
+      }
+      const updated = notes.map(note => (note === current
+        ? {
+          ...current,
+          ...changes,
+        }
+        : note))
+      if (goesOver(get(), { notes: updated })) {
+        return OVER_LIMIT
+      }
+      set({ notes: updated })
+      return DONE
+    },
+    placeNote: (id, position) => {
+      const { photos, notes, segments } = get()
+      const current = notes.find(note => note.id === id)
+      if (!current) {
+        return NOT_FOUND
+      }
+      const place = position && snapPhotoPosition([...photos, ...notes], segments, position, id)
+      if (position && !place) {
+        return NOT_FOUND
+      }
+      if (place && current.position && isSamePlace(place, current.position)) {
+        return DONE
+      }
+      // To the end of the list: it plays after what is already there.
+      const placed = [...notes.filter(note => note.id !== id), {
+        ...current,
+        position: place,
+      }]
+      if (goesOver(get(), { notes: placed })) {
+        return OVER_LIMIT
+      }
+      set({ notes: placed })
+      return DONE
+    },
+    moveNote: (id, toIndex) => set(state => ({ notes: movePhotoInPlace(state.notes, id, toIndex) })),
+    removeNote: id => set((state) => {
+      const index = state.notes.findIndex(note => note.id === id)
+      return index < 0
+        ? state
+        : {
+          notes: state.notes.filter(note => note.id !== id),
+          removedNotes: [...state.removedNotes, {
+            note: state.notes[index],
+            index,
+          }],
+        }
+    }),
+    restoreNote: () => {
+      const { photos, notes, segments, removedNotes } = get()
+      const last = removedNotes.at(-1)
+      if (!last) {
+        return NOT_FOUND
+      }
+      // Its route may be gone by now.
+      const [kept] = unplaceMissing([last.note], segments)
+      const note = rejoined(kept, [...photos, ...notes], segments)
+      const restored = [...notes.slice(0, last.index), note, ...notes.slice(last.index)]
+      const over = !!note.position && goesOver(get(), { notes: restored })
+      set({
+        notes: over
+          ? restored.map(item => (item === note
+            ? {
+              ...item,
+              position: null,
+            }
+            : item))
+          : restored,
+        removedNotes: removedNotes.slice(0, -1),
+      })
+      return over ? OVER_LIMIT : DONE
+    },
+    discardRemovedNotes: () => {
+      if (get().removedNotes.length) {
+        set({ removedNotes: [] })
+      }
+    },
+    updateNoteSettings: (patch) => {
+      const current = get().noteSettings
+      const next = sanitizeNoteSettings({
+        ...current,
+        ...patch,
+      })
+      if (Object.entries(next).every(([key, value]) => current[key as keyof NoteSettings] === value)) {
+        return DONE
+      }
+      if (goesOver(get(), { slowdown: next.slowdown })) {
+        return OVER_LIMIT
+      }
+      set({ noteSettings: next })
       return DONE
     },
   },

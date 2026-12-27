@@ -53,6 +53,8 @@ function distinct(candidates: readonly RouteCandidate[]): RouteCandidate[] {
  */
 export function useTrailStoryMedia({ schedule, player, locked, onTakeStage, onYieldMap, onReturnFromMap }: Params) {
   const photos = useTrailStoryStore.use.photos()
+  const notes = useTrailStoryStore.use.notes()
+  const noteSettings = useTrailStoryStore.use.noteSettings()
   const segments = useTrailStoryStore.use.segments()
   const durationMs = useTrailStoryStore.use.durationMs()
   const timelineParts = useTrailStoryStore.use.timelineParts()
@@ -60,7 +62,7 @@ export function useTrailStoryMedia({ schedule, player, locked, onTakeStage, onYi
   const activeStep = useTrailStoryStore.use.activeStep()
   const { placePhoto, updatePhoto, removePhoto, movePhoto, selectPhoto, applyPhotoSecondsToAll } = useTrailStoryActions()
   const files = usePhotoFiles()
-  const jumpTo = usePhotoPlayhead(schedule, photos, player)
+  const jumpTo = usePhotoPlayhead(schedule, photos, player, notes, noteSettings)
   const [notice, setNotice] = useState<MediaNotice | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [choice, setChoice] = useState<PhotoChoice | null>(null)

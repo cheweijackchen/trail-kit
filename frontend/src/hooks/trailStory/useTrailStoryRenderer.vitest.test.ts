@@ -189,3 +189,66 @@ describe('useTrailStoryRenderer with photos', () => {
     expect(result.current.videoRenderer).not.toBe(video)
   })
 })
+
+describe('useTrailStoryRenderer with note settings', () => {
+  const state = () => useTrailStoryStore.getState()
+  const at = (share: number) => ({
+    segmentId: state().segments[0].id,
+    share,
+  })
+
+  beforeEach(() => {
+    vi.mocked(loadShareFonts).mockResolvedValue(undefined)
+    state().actions.reset()
+    state().actions.setRoute(createDemoTrailRoute('Demo'))
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+  })
+
+  it('keeps the video renderer while the settings change nothing in the video', async () => {
+    const { result } = renderHook(() => useTrailStoryRenderer(LABELS))
+    await act(async () => {})
+    act(() => {
+      const [id] = state().actions.addPhotos([{
+        name: 'a.jpg',
+        image: makePhotoImage(),
+      }])
+      state().actions.placePhoto(id, at(0.2))
+    })
+
+    let video = result.current.videoRenderer
+    act(() => {
+      state().actions.updateNoteSettings({
+        leadSeconds: 4,
+        slowdown: 'strong',
+      })
+    })
+    expect(result.current.videoRenderer).toBe(video)
+
+    let noteId = ''
+    act(() => {
+      noteId = state().actions.addNote({
+        title: 'Peak',
+        pacing: 'pass',
+        position: at(0.6),
+      }).id!
+    })
+    video = result.current.videoRenderer
+    act(() => {
+      state().actions.updateNoteSettings({ slowdown: 'light' })
+    })
+    expect(result.current.videoRenderer).toBe(video)
+    act(() => {
+      state().actions.updateNote(noteId, { title: 'Peak' })
+    })
+    expect(result.current.videoRenderer).toBe(video)
+
+    act(() => {
+      state().actions.updateNoteSettings({ leadSeconds: 1 })
+    })
+    expect(result.current.videoRenderer).not.toBe(video)
+  })
+})

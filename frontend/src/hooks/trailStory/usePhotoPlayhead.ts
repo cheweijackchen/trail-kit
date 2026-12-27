@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { NoteSettings, TrailNote } from '@/lib/trailStory/notes'
 import { PHOTO_POP_MS } from '@/lib/trailStory/photoDraw'
 import type { TrailPhoto } from '@/lib/trailStory/photos'
 import { getPhotoStartMs, type PhotoSchedule, toVideoMoment, toVideoMs } from '@/lib/trailStory/photoTimeline'
@@ -25,16 +26,24 @@ export function remapVideoMs(from: PhotoSchedule, to: PhotoSchedule, tMs: number
 }
 
 /**
- * Keeps the playhead at the same place of the route when the photos change the length of the video, and jumps to a
+ * Keeps the playhead at the same place of the route when the photos or notes change the length of the video, and jumps to a
  * photo once it is in the schedule. Call it after the player hook: it seeks in the player's new video.
  */
-export function usePhotoPlayhead(schedule: PhotoSchedule | undefined, photos: readonly TrailPhoto[], player: Player) {
+export function usePhotoPlayhead(
+  schedule: PhotoSchedule | undefined,
+  photos: readonly TrailPhoto[],
+  player: Player,
+  notes?: readonly TrailNote[],
+  noteSettings?: NoteSettings,
+) {
   /** A new object for every request, so the same photo can be gone to again. */
   const [jump, setJump] = useState<{ id: string; } | null>(null)
   const doneRef = useRef<typeof jump>(null)
   const previousRef = useRef({
     schedule,
     photos,
+    notes,
+    noteSettings,
   })
   /** Where to go in the new video, and the time the playhead had when that was worked out. */
   const keptRef = useRef<{ tMs: number; from: number; } | null>(null)
@@ -45,8 +54,11 @@ export function usePhotoPlayhead(schedule: PhotoSchedule | undefined, photos: re
     previousRef.current = {
       schedule,
       photos,
+      notes,
+      noteSettings,
     }
-    if (previous.photos !== photos && previous.schedule && schedule) {
+    const changed = previous.photos !== photos || previous.notes !== notes || previous.noteSettings !== noteSettings
+    if (changed && previous.schedule && schedule) {
       const tMs = player.getTime?.() ?? 0
       const next = remapVideoMs(previous.schedule, schedule, tMs)
       keptRef.current = Math.abs(next - tMs) > 0.5
@@ -56,7 +68,7 @@ export function usePhotoPlayhead(schedule: PhotoSchedule | undefined, photos: re
         }
         : null
     }
-  }, [schedule, photos, player])
+  }, [schedule, photos, notes, noteSettings, player])
 
   useEffect(() => {
     const kept = keptRef.current

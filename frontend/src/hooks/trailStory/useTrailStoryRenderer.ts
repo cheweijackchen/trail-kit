@@ -13,6 +13,7 @@ import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
 import type { MapLabelLanguage, ShareVideoOptions, VideoTemplate } from '@/lib/shareVideo/types'
 import { FRAME_SIZES, getOutputSize } from '@/lib/shareVideo/videoSize'
 import { createIdleStageRenderer } from '@/lib/trailStory/idleStageRenderer'
+import { DEFAULT_NOTE_SETTINGS } from '@/lib/trailStory/notes'
 import { loadCaptionFonts, withPhotos } from '@/lib/trailStory/photoRenderer'
 import { buildPhotoSchedule } from '@/lib/trailStory/photoTimeline'
 import { resolveSegmentsTravelPacing, type TrailSegment } from '@/lib/trailStory/segments'
@@ -209,16 +210,27 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
 
   const renderer = content?.renderer ?? null
 
-  // Photos never rebuild the renderer of the route: they only wrap it. Only placed photos are played, and only they may
-  // change the video renderer: a new one aborts the video being made and drops a finished one.
+  // Photos and notes never rebuild the renderer of the route: they only wrap it. Only placed ones are played, and only
+  // they may change the video renderer: a new one aborts the video being made and drops a finished one.
   const photos = useTrailStoryStore(useShallow(s => s.photos.filter(photo => photo.position)))
+  const notes = useTrailStoryStore(useShallow(s => s.notes.filter(note => note.position)))
+  // A setting that changes nothing in the video stays at its default, so that it does not rebuild the video renderer.
+  const slowdown = useTrailStoryStore(s => (s.notes.some(note => note.position && note.pacing === 'slow')
+    ? s.noteSettings.slowdown
+    : DEFAULT_NOTE_SETTINGS.slowdown))
+  const leadSeconds = useTrailStoryStore(s => (s.notes.some(note => note.position)
+    ? s.noteSettings.leadSeconds
+    : DEFAULT_NOTE_SETTINGS.leadSeconds))
   const schedule = useMemo(() => buildPhotoSchedule({
     photos,
+    notes,
+    slowdown,
+    leadSeconds,
     segments: current.segments,
     durationMs: renderer?.durationMs ?? current.durationMs,
     timelineParts: current.timelineParts,
     travelPacing: current.travelPacing,
-  }), [photos, renderer, current.segments, current.durationMs, current.timelineParts, current.travelPacing])
+  }), [photos, notes, slowdown, leadSeconds, renderer, current.segments, current.durationMs, current.timelineParts, current.travelPacing])
   const keepPins = useTrailStoryStore.use.keepPhotoPins()
   const captionPlacement = useTrailStoryStore.use.captionPlacement()
   const videoRenderer = useMemo(() => content && withPhotos(content.renderer, schedule, {
