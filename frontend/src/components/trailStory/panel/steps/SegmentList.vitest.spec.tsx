@@ -140,31 +140,6 @@ describe('SegmentList', () => {
     expect(store().segments[1].color).toBeNull()
   })
 
-  it('picks the length of one segment from the length it has, and sets it free again', () => {
-    setup()
-    const settings = unfold('b')
-    const slider = settings.getByRole('slider', { name: 'Segment length' })
-    const before = Number(slider.getAttribute('aria-valuenow'))
-    fireEvent.keyDown(slider, { key: 'ArrowRight' })
-    expect(store().segments[1].travelSeconds).toBe(before + 1)
-
-    fireEvent.click(settings.getByRole('button', { name: 'Set automatically' }))
-    expect(store().segments[1].travelSeconds).toBeNull()
-  })
-
-  it('says whether the other segments or the total length take up a change', () => {
-    setup()
-    const settings = unfold('b')
-    expect(settings.getByText(/^Other automatic segments/)).toBeTruthy()
-
-    act(() => {
-      const { segments, actions } = store()
-      actions.updateSegment(segments[0].id, { travelSeconds: 5 })
-      actions.updateSegment(segments[2].id, { travelSeconds: 5 })
-    })
-    expect(settings.getByText(/^All other segments/)).toBeTruthy()
-  })
-
   it('asks for the removal of the chosen segment', async () => {
     setup()
     await choose('c', 'Delete')

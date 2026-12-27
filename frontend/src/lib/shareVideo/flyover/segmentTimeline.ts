@@ -76,6 +76,13 @@ function wantedSeconds(segments: readonly SegmentExtent[], kinds: readonly Flyov
   }
 }
 
+/** The time several segments really need, to the half second: with that length every picked travel is kept exactly. */
+export function getNeededDurationMs(segments: readonly SegmentExtent[], parts?: Partial<FlyoverPartSeconds>): number {
+  return segments.length < 2
+    ? FLYOVER_DURATION_SECONDS.min * 1000
+    : wantedSeconds(segments, transitionKinds(segments), parts).total * 1000
+}
+
 /**
  * The shortest video (whole steps of the length slider) in which every segment travels its picked length or the minimum, and all parts keep
  * their picked length. A single segment has the usual minimum: there the parts shrink instead.

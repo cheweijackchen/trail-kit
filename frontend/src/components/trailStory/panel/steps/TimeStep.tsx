@@ -3,15 +3,15 @@
 import { Button, Slider } from '@mantine/core'
 import { useTranslations } from 'next-intl'
 import { FLYOVER_DURATION_SECONDS, FLYOVER_PART_RANGES } from '@/lib/shareVideo/flyover/constants'
-import { computeFlyoverSegments } from '@/lib/shareVideo/flyover/flyoverTimeline'
 import type { FlyoverPartId } from '@/lib/shareVideo/types'
-import { getTrailMinimumDurationMs, hasPickedLength } from '@/lib/trailStory/segments'
+import { getTrailMinimumDurationMs, getTrailTimeline, hasPickedLength } from '@/lib/trailStory/segments'
 import { DEFAULT_TIMELINE_PARTS, resolvePartSeconds } from '@/lib/trailStory/settings'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { Field } from '../Field'
 import { SettingsAccordion } from '../SettingsAccordion'
 import { PacingSettings } from '../time/PacingSettings'
 import { TimelinePartRow } from '../time/TimelinePartRow'
+import { TravelRow } from '../time/TravelRow'
 
 const BEFORE_TRAVEL = ['intro'] as const
 const AFTER_TRAVEL = ['outro', 'flat', 'hold'] as const
@@ -26,7 +26,8 @@ export function TimeStep() {
   const seconds = (ms: number) => t('seconds', { value: Math.round(ms / 100) / 10 })
 
   const parts = resolvePartSeconds(timelineParts)
-  const segments = computeFlyoverSegments(durationMs, parts)
+  const timeline = getTrailTimeline(trailSegments, durationMs, timelineParts)
+  const { parts: segments } = timeline
   // The lengths the video really uses: a short video shortens what was picked.
   const effectiveMs = {
     intro: segments.introEnd,
@@ -84,17 +85,12 @@ export function TimeStep() {
       <Field label={t('time.sections')}>
         <ul className="m-0 flex list-none flex-col gap-0.5 overflow-hidden rounded-md p-0">
           {BEFORE_TRAVEL.map(renderPart)}
-          <li className="flex min-h-10 items-center justify-between gap-2 bg-(--ts-soft) px-3 text-sm font-bold">
-            <span>
-              {t('sections.travel')}
-              <span className="ml-2 text-xs font-normal text-(--ts-muted)">{t('time.travelRest')}</span>
-            </span>
-            <span className="font-mono text-[13px]">{seconds(segments.travelEnd - segments.introEnd)}</span>
-          </li>
+          <TravelRow timeline={timeline} />
           {AFTER_TRAVEL.map(renderPart)}
         </ul>
         {shortened && <div className="text-xs leading-relaxed text-(--ts-muted)">{t('time.shortened')}</div>}
         <div className="text-xs leading-relaxed text-(--ts-muted)">{t('time.sectionsHint')}</div>
+        {trailSegments.length > 1 && <div className="text-xs leading-relaxed text-(--ts-muted)">{t('time.routesHint')}</div>}
         <Button
           variant="default"
           size="xs"

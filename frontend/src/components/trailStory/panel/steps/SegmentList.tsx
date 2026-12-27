@@ -5,7 +5,6 @@ import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrate
 import { useTranslations } from 'next-intl'
 import { useRef } from 'react'
 import { useSegmentNames } from '@/hooks/trailStory/useSegmentNames'
-import { getMaxTravelSeconds, getTravelSeconds } from '@/lib/trailStory/segments'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { SegmentItem } from './SegmentItem'
 
@@ -21,10 +20,7 @@ export function SegmentList({ labelledBy, disabled, onRemove }: Props) {
   const segments = useTrailStoryStore.use.segments()
   const names = useSegmentNames(segments)
   const trackColor = useTrailStoryStore.use.trackColor()
-  const durationMs = useTrailStoryStore.use.durationMs()
-  const timelineParts = useTrailStoryStore.use.timelineParts()
   const { moveSegment, renameSegment, updateSegment } = useTrailStoryActions()
-  const travelSeconds = getTravelSeconds(segments, durationMs, timelineParts)
   /** The place last announced, so picking a segment up is not followed by "moved to where it was". */
   const overRef = useRef<string | number | null>(null)
   const sensors = useSensors(
@@ -87,9 +83,6 @@ export function SegmentList({ labelledBy, disabled, onRemove }: Props) {
               number={i + 1}
               name={names[i]}
               trackColor={trackColor}
-              effectiveSeconds={travelSeconds[i]}
-              maxSeconds={getMaxTravelSeconds(segments, segment.id, timelineParts)}
-              othersAuto={segments.some(other => other.id !== segment.id && other.travelSeconds === null)}
               isFirst={i === 0}
               isLast={i === segments.length - 1}
               disabled={disabled}

@@ -699,12 +699,7 @@
       "dragOver": "{name} 移到第 {position} 段，共 {count} 段。",
       "dragEnd": "{name} 已放在第 {position} 段，共 {count} 段。",
       "dragCancel": "已取消移動 {name}。",
-      "followTrack": "跟隨全片",
-      "travelSeconds": "段落秒數",
-      "autoSeconds": "自動，{value}",
-      "useAutoSeconds": "改回自動",
-      "secondsShared": "其他自動段落會跟著縮短或加長，總長度盡量不變。",
-      "secondsAdded": "其他段落都已指定秒數，調整這段會改變總長度。"
+      "followTrack": "跟隨全片"
     },
     "time": {
       "total": "總長度",
@@ -726,7 +721,12 @@
         "time": "移動點照活動紀錄的快慢前進：走得慢就慢，休息時停住。暫停紀錄的時間不計。"
       },
       "pacingUnavailable": "這條路線沒有時間資料，只能依距離播放。",
-      "totalPicked": "每段都已指定秒數，總長度由各段加總，請到路線步驟調整。"
+      "totalPicked": "路線都已鎖住，總長度由各段加總。解鎖任一路線即可調整。",
+      "routesHint": "調整路線秒數後會自動鎖住，由未鎖的路線分配剩餘時間。解鎖後改回依里程分配。",
+      "routeCount": "{count} 條路線{locked, plural, =0 {} other {，# 條鎖住}}",
+      "transitions": "路線間轉場",
+      "lockRoute": "鎖住 {name} 的秒數",
+      "routeLength": "{name}秒數"
     },
     "style": {
       "template": "模板",

@@ -4,16 +4,16 @@ import type { LoadedSegment } from '@/lib/routeFile/loadSegments'
 import { sanitizeRouteName } from '@/lib/routeFile/sanitizeRoute'
 import type { ShareRenderData } from '@/lib/shareImage/types'
 import { FLYOVER_SEGMENT_MIN_SECONDS } from '@/lib/shareVideo/flyover/constants'
-import { getFlyoverDefaultDurationMs } from '@/lib/shareVideo/flyover/flyoverTimeline'
 import { limitStatKeys } from '@/lib/shareVideo/statSelection'
 import { repaceSegmentViews } from '@/lib/trailStory/cameraTimeline'
 import {
   addSegments,
   getMaxTravelSeconds,
-  getTrailMinimumDurationMs,
+  getNextBaseDurationMs,
   hasPickedLength,
   mergeSegmentData,
   moveSegment,
+  resolveDurationMs,
   type TrailSegment,
   type TrailSegmentStyle,
 } from '@/lib/trailStory/segments'
@@ -37,8 +37,8 @@ export interface TrailStorySlice extends TrailStorySettings {
   data: ShareRenderData | null;
   /** The order was changed by hand: nothing sorts it any more. */
   manualOrder: boolean;
-  /** The user picked the video length. */
-  durationPicked: boolean;
+  /** The video length before the segments or parts stretched it; null = the default of the distance. */
+  baseDurationMs: number | null;
   /** Grows when the segments are replaced as a whole: files still being read for the old ones are dropped. */
   generation: number;
   /** Null = the settings panel is collapsed. */
@@ -87,7 +87,7 @@ const INITIAL_STATE: TrailStoryData = {
   segments: [],
   data: null,
   manualOrder: false,
-  durationPicked: false,
+  baseDurationMs: null,
   generation: 0,
   activeStep: 'route',
   infoOpen: false,
@@ -123,28 +123,27 @@ function toSegment({ route, trackName }: LoadedSegment): TrailSegment {
   }
 }
 
-/**
- * The length in effect: the default of the total distance until one was picked, never below the minimum, and exactly
- * that once every segment has a length of its own.
- */
+/** The length in effect; without a route it stays what it is. */
 function fitDurationMs(
-  { durationMs, durationPicked, timelineParts }: Pick<TrailStorySlice, 'durationMs' | 'durationPicked' | 'timelineParts'>,
+  { durationMs, baseDurationMs, timelineParts }: Pick<TrailStorySlice, 'durationMs' | 'baseDurationMs' | 'timelineParts'>,
   segments: readonly TrailSegment[],
   data: ShareRenderData | null,
 ): number {
-  if (!data) {
-    return durationMs
-  }
-  const wanted = durationPicked ? durationMs : getFlyoverDefaultDurationMs(data.stats.distanceKm)
-  const needed = getTrailMinimumDurationMs(segments, timelineParts)
-  return clampDurationMs(hasPickedLength(segments) ? needed : Math.max(wanted, needed))
+  return data
+    ? resolveDurationMs({
+      baseDurationMs,
+      distanceKm: data.stats.distanceKm,
+      segments,
+      parts: timelineParts,
+    })
+    : durationMs
 }
 
 const REMOVED: Partial<TrailStoryData> = {
   segments: [],
   data: null,
   manualOrder: false,
-  durationPicked: false,
+  baseDurationMs: null,
   title: DEFAULT_TRAIL_STORY_SETTINGS.title,
   cameraViews: [],
   selectedCameraViewId: null,
@@ -187,12 +186,12 @@ function withSegments(state: TrailStorySlice, segments: readonly TrailSegment[])
     ...keptViews(state, segments),
     ...(first && {
       title: segments[0].route.name,
-      durationPicked: false,
+      baseDurationMs: null,
     }),
     durationMs: fitDurationMs(first
       ? {
         ...state,
-        durationPicked: false,
+        baseDurationMs: null,
       }
       : state, segments, data),
   }
@@ -252,9 +251,22 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
           ...style,
         }
         : segment))
+      if (travelSeconds === undefined) {
+        return { segments }
+      }
+      const baseDurationMs = getNextBaseDurationMs({
+        baseDurationMs: state.baseDurationMs,
+        durationMs: state.durationMs,
+        before: state.segments,
+        after: segments,
+      })
       return {
         segments,
-        ...(travelSeconds !== undefined && { durationMs: fitDurationMs(state, segments, state.data) }),
+        baseDurationMs,
+        durationMs: fitDurationMs({
+          ...state,
+          baseDurationMs,
+        }, segments, state.data),
       }
     }),
     clearSegmentColors: () => set(state => ({
@@ -269,14 +281,17 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = (set, get) =
     setInfoOpen: infoOpen => set({ infoOpen }),
     updateSettings: patch => set((state) => {
       const next: Partial<TrailStoryData> = sanitize(patch)
-      if (next.durationMs !== undefined) {
-        next.durationPicked = true
-      }
       if (next.durationMs !== undefined || next.timelineParts) {
+        // A new length was picked: not the current one again, and not while the segments decide it.
+        const picked = next.durationMs !== undefined && next.durationMs !== state.durationMs && !hasPickedLength(state.segments)
         next.durationMs = fitDurationMs({
           ...state,
           ...next,
+          baseDurationMs: picked ? next.durationMs! : state.baseDurationMs,
         }, state.segments, state.data)
+        if (picked) {
+          next.baseDurationMs = next.durationMs
+        }
       }
       if (next.travelPacing && state.segments.length) {
         return {

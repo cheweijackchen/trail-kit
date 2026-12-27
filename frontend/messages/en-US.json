@@ -699,12 +699,7 @@
       "dragOver": "{name} is at position {position} of {count}.",
       "dragEnd": "{name} was dropped at position {position} of {count}.",
       "dragCancel": "Moving {name} was cancelled.",
-      "followTrack": "Same as the video",
-      "travelSeconds": "Segment length",
-      "autoSeconds": "Auto, {value}",
-      "useAutoSeconds": "Set automatically",
-      "secondsShared": "Other automatic segments get shorter or longer to keep the total length where possible.",
-      "secondsAdded": "All other segments have a set length, so changing this one changes the total length."
+      "followTrack": "Same as the video"
     },
     "time": {
       "total": "Total length",
@@ -726,7 +721,12 @@
         "time": "The point follows the recorded timing: slower where you were slower, still during stops. Paused time is not counted."
       },
       "pacingUnavailable": "This route has no time data, so it plays by distance.",
-      "totalPicked": "Every segment has its own length, so the total follows from them. Change it in the Route step."
+      "totalPicked": "Every route is locked, so the total is the sum of the parts. Unlock any route to change it.",
+      "routesHint": "Changing a route’s length locks it, and unlocked routes share the remaining time. Unlock it to share by distance again.",
+      "routeCount": "{count} routes{locked, plural, =0 {} other {, # locked}}",
+      "transitions": "Transitions between routes",
+      "lockRoute": "Lock the length of {name}",
+      "routeLength": "{name} length"
     },
     "style": {
       "template": "Template",
