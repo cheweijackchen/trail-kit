@@ -246,6 +246,16 @@ Trail Story 是一個獨立頁面，把走過的路線做成 3D 動畫影片並�
 - **英文標籤是常數**，在 `lib/shareLabels/shareLabels.ts`，測試確保跟 `messages/en-US.json` 一致
   - 新增會畫標籤的模板時，要加進 `lib/trailStory/settings.ts` 的 `LABELLED_TEMPLATE_IDS`
 
+### 選色面板的色票
+
+路線（整體與各段）與標註的自訂色面板分成「色票」與「自由選色」兩頁，讓不熟悉配色的人直接挑現成的顏色。
+
+- **五組色票**：馬卡龍、深馬卡龍、鮮明（Mantine 內建色第 6 階加白色，15 色）、大地、復古
+  - 資料在 `lib/colorPalettes.ts`；路線以鮮明排最前，標註以馬卡龍排最前
+- **點色票立即套用，面板不關閉**；hex 欄位兩頁都在
+- **記住上次使用的頁**（localStorage `color-picker-tab`），預設色票頁，路線與標註共用
+- **只有傳 `palettes` 的地方有色票**：分享圖的選色面板（Trail Recap、FIT）維持原樣
+
 ### 底圖與地形
 
 | 設定 | 預設 | 範圍 |

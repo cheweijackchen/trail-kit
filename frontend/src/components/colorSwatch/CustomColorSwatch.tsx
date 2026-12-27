@@ -1,18 +1,25 @@
 'use client'
 
-import { ColorPicker, ColorSwatch, isLightColor, Popover, TextInput } from '@mantine/core'
+import { ColorPicker, ColorSwatch, isLightColor, Popover, SegmentedControl, TextInput } from '@mantine/core'
 import { IconColorPicker } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { type ChangeEvent, type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef, useState } from 'react'
+import type { PaletteId } from '@/lib/colorPalettes'
+import { COLOR_PICKER_TABS, type ColorPickerTab, isColorPickerTab, readColorPickerTab, storeColorPickerTab } from '@/lib/colorPickerTab'
 import { normalizeHexInput, parseOpaqueColor, toHex } from '@/lib/shareImage/color'
 import { resolveShareColor } from '@/lib/shareImage/resolveStyle'
 import type { ShareColor } from '@/lib/shareImage/types'
+import { PaletteList } from './PaletteList'
 import { SWATCH_FOCUS } from './swatchClassNames'
 import { SwatchRing } from './SwatchRing'
 
 /** Up to this luminance (0 to 1) a white icon keeps a contrast of 3:1; lighter colors get a black one. */
 const WHITE_ICON_MAX_LUMINANCE = 0.3
+// The track of the page switch, warm like the inset surfaces of the Trail Story panel. Darker than the dropdown in the dark scheme.
+const PALETTE_TABS_ROOT = 'bg-[light-dark(var(--mantine-color-stone-1),var(--mantine-color-dark-8))]!'
+// A stronger edge than Mantine's, so the panel stands out on a surface of the same color. The arrow reads the same variable.
+const PALETTE_DROPDOWN = 'w-60 [--popover-border-color:light-dark(var(--mantine-color-stone-4),var(--mantine-color-dark-3))]!'
 
 interface Props {
   /** The color in effect, which the picker starts from. */
@@ -24,6 +31,8 @@ interface Props {
   disabled?: boolean;
   /** Applies a picked color when the drag ends, instead of on every move. */
   applyOnDragEnd?: boolean;
+  /** Offers these ready-made swatches on a page of their own, next to the free picker. */
+  palettes?: readonly PaletteId[];
   /** Extra classes of the swatch button. */
   className?: string;
   /** Receives an opaque hex color. */
@@ -40,14 +49,16 @@ function getPickerValue(color: ShareColor): string {
 }
 
 /** A round swatch for a color of one's own, with a picker and a hex field in a popover. */
-export function CustomColorSwatch({ color, selected, label, size, disabled = false, applyOnDragEnd = false, className, onChange, onOpenChange }: Props) {
+export function CustomColorSwatch({ color, selected, label, size, disabled = false, applyOnDragEnd = false, palettes, className, onChange, onOpenChange }: Props) {
   const t = useTranslations('fit-file-viewer.share')
+  const tPicker = useTranslations('color-picker')
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [pickerOpened, setPickerOpened] = useState(false)
   // The color under the pointer while it is dragged and not applied yet.
   const [dragValue, setDragValue] = useState<string | null>(null)
   // `draft` is the text being typed; null means "not editing", so the field mirrors the current color.
   const [draft, setDraft] = useState<string | null>(null)
+  const [tab, setTab] = useState<ColorPickerTab>('swatches')
   const pickerValue = dragValue ?? getPickerValue(color)
   const currentHex = pickerValue.toUpperCase()
   const invalid = draft !== null && normalizeHexInput(draft) === null
@@ -62,7 +73,24 @@ export function CustomColorSwatch({ color, selected, label, size, disabled = fal
     setPickerOpened(next)
     setDragValue(null)
     setDraft(null)
+    // Read on every opening: another picker may have changed it.
+    if (next && palettes) {
+      setTab(readColorPickerTab())
+    }
     onOpenChange?.(next)
+  }
+
+  function handleTabChange(next: string) {
+    if (isColorPickerTab(next)) {
+      setTab(next)
+      storeColorPickerTab(next)
+    }
+  }
+
+  function handleSwatchSelect(next: string) {
+    // What was being typed no longer says what the color is.
+    setDraft(null)
+    applyColor(next)
   }
 
   // Escape closes only the popover. A surrounding Modal is told to ignore Escape while this is open
@@ -119,6 +147,18 @@ export function CustomColorSwatch({ color, selected, label, size, disabled = fal
     }
   }
 
+  const picker = (
+    <ColorPicker
+      format="hex"
+      // With palettes the dropdown has a width of its own for the picker to fill.
+      fullWidth={palettes !== undefined}
+      value={pickerValue}
+      aria-label={t('customColor')}
+      onChange={applyOnDragEnd ? setDragValue : applyColor}
+      onChangeEnd={applyOnDragEnd ? handleDragEnd : undefined}
+    />
+  )
+
   return (
     <Popover
       withArrow
@@ -160,16 +200,41 @@ export function CustomColorSwatch({ color, selected, label, size, disabled = fal
           </ColorSwatch>
         </SwatchRing>
       </Popover.Target>
-      <Popover.Dropdown>
-        <ColorPicker
-          format="hex"
-          value={pickerValue}
-          aria-label={t('customColor')}
-          onChange={applyOnDragEnd ? setDragValue : applyColor}
-          onChangeEnd={applyOnDragEnd ? handleDragEnd : undefined}
-        />
+      <Popover.Dropdown className={palettes && PALETTE_DROPDOWN}>
+        {palettes
+          ? (
+            <>
+              <SegmentedControl
+                fullWidth
+                size="xs"
+                // A dark fill makes the chosen page stand out; lighter in the dark scheme, where the panel is dark already.
+                color="light-dark(var(--mantine-color-stone-8), var(--mantine-color-dark-3))"
+                classNames={{ root: PALETTE_TABS_ROOT }}
+                aria-label={tPicker('tabLabel')}
+                value={tab}
+                data={COLOR_PICKER_TABS.map(value => ({
+                  value,
+                  label: tPicker(`tabs.${value}`),
+                }))}
+                onChange={handleTabChange}
+              />
+              {/* Only the swatches scroll, cut off inside the next group to show there is more; the picker is as tall as it is. */}
+              {tab === 'swatches'
+                ? (
+                  <div className="my-2 h-[min(16.5rem,45dvh)] overflow-y-auto py-1">
+                    <PaletteList
+                      palettes={palettes}
+                      value={currentHex}
+                      onSelect={handleSwatchSelect}
+                    />
+                  </div>
+                )
+                : <div className="my-2">{picker}</div>}
+            </>
+          )
+          : picker}
         <TextInput
-          className="mt-2"
+          className={palettes ? undefined : 'mt-2'}
           size="xs"
           classNames={{ input: 'font-mono uppercase' }}
           aria-label={t('hexInput')}

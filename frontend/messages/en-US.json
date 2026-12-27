@@ -1387,5 +1387,36 @@
         "imageAlt": "Trail Recap templates and video preview"
       }
     }
+  },
+  "color-picker": {
+    "tabLabel": "How to pick a color",
+    "tabs": {
+      "swatches": "Swatches",
+      "free": "Free pick"
+    },
+    "palettes": {
+      "macaron": "Macaron",
+      "deepMacaron": "Deep macaron",
+      "vivid": "Vivid",
+      "earth": "Earth",
+      "retro": "Retro"
+    },
+    "hues": {
+      "red": "Red",
+      "orange": "Orange",
+      "yellow": "Yellow",
+      "lime": "Lime",
+      "green": "Green",
+      "cyan": "Cyan",
+      "blue": "Blue",
+      "violet": "Violet",
+      "pink": "Pink",
+      "neutral": "Neutral",
+      "teal": "Teal",
+      "indigo": "Indigo",
+      "grape": "Grape",
+      "darkGray": "Dark gray",
+      "white": "White"
+    }
   }
 }

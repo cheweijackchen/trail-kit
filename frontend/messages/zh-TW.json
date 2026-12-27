@@ -1387,5 +1387,36 @@
         "imageAlt": "足跡回顧的模板列表與影片預覽"
       }
     }
+  },
+  "color-picker": {
+    "tabLabel": "選色方式",
+    "tabs": {
+      "swatches": "色票",
+      "free": "自由選色"
+    },
+    "palettes": {
+      "macaron": "馬卡龍",
+      "deepMacaron": "深馬卡龍",
+      "vivid": "鮮明",
+      "earth": "大地",
+      "retro": "復古"
+    },
+    "hues": {
+      "red": "紅",
+      "orange": "橘",
+      "yellow": "黃",
+      "lime": "黃綠",
+      "green": "綠",
+      "cyan": "青",
+      "blue": "藍",
+      "violet": "紫",
+      "pink": "粉",
+      "neutral": "中性",
+      "teal": "藍綠",
+      "indigo": "靛",
+      "grape": "紫紅",
+      "darkGray": "深灰",
+      "white": "白"
+    }
   }
 }

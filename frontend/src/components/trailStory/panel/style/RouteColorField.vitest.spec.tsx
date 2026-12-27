@@ -46,7 +46,10 @@ describe('route color field', () => {
       disconnect() {}
     }
   })
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    localStorage.clear()
+  })
 
   it('keeps the dropper on a selected custom color', () => {
     const { swatch } = renderField()
@@ -110,5 +113,43 @@ describe('route color field', () => {
     expect(swatch.disabled).toBe(true)
     fireEvent.click(swatch)
     expect(screen.queryByRole('textbox', { name: 'Hex color' })).toBeNull()
+  })
+
+  // By label rather than by role: jsdom has no layout, so Mantine soon hides the dropdown as detached from its swatch.
+  it('applies a palette swatch and stays open', async () => {
+    const { swatch, onChange } = renderField()
+    fireEvent.click(swatch)
+    fireEvent.click(await screen.findByLabelText('Vivid Red'))
+    expect(onChange).toHaveBeenCalledWith({
+      kind: 'custom',
+      value: '#FA5252',
+    })
+    expect(swatch.parentElement?.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByLabelText('Vivid Red')).not.toBeNull()
+  })
+
+  it('marks the swatch of the color in effect, whatever its case', async () => {
+    const { swatch } = renderField({
+      color: {
+        kind: 'custom',
+        value: '#fd7e14',
+      },
+    })
+    fireEvent.click(swatch)
+    expect((await screen.findByLabelText('Vivid Orange')).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByLabelText('Retro Orange').getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('switches pages and remembers the last one', async () => {
+    const { swatch } = renderField()
+    fireEvent.click(swatch)
+    fireEvent.click(await screen.findByLabelText('Free pick'))
+    expect(screen.queryByLabelText('Vivid Red')).toBeNull()
+    cleanup()
+
+    fireEvent.click(renderField().swatch)
+    const radio = await screen.findByLabelText<HTMLInputElement>('Free pick')
+    expect(radio.checked).toBe(true)
+    expect(screen.queryByLabelText('Vivid Red')).toBeNull()
   })
 })

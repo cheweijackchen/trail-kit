@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { CustomColorSwatch } from '@/components/colorSwatch/CustomColorSwatch'
 import { SWATCH_FOCUS } from '@/components/colorSwatch/swatchClassNames'
 import { SwatchRing } from '@/components/colorSwatch/SwatchRing'
+import { NOTE_PALETTE_IDS } from '@/lib/colorPalettes'
 import { NOTE_COLORS } from '@/lib/trailStory/notes'
 
 const SWATCH_SIZE = 30
@@ -55,6 +56,7 @@ export function NoteColorField({ value, onChange }: Props) {
         ))}
         <CustomColorSwatch
           applyOnDragEnd
+          palettes={NOTE_PALETTE_IDS}
           color={{
             kind: 'custom',
             value,

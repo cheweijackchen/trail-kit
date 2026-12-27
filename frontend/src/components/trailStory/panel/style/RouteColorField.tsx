@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { CustomColorSwatch } from '@/components/colorSwatch/CustomColorSwatch'
 import { SWATCH_FOCUS } from '@/components/colorSwatch/swatchClassNames'
 import { SwatchRing } from '@/components/colorSwatch/SwatchRing'
+import { ROUTE_PALETTE_IDS } from '@/lib/colorPalettes'
 import { getShareColorVariable } from '@/lib/shareImage/resolveStyle'
 import { ROUTE_COLOR_IDS, type ShareColor } from '@/lib/shareImage/types'
 import { Field } from '../Field'
@@ -75,6 +76,7 @@ export function RouteColorField({ color, inherited, disabled = false, onChange, 
         )}
         <CustomColorSwatch
           applyOnDragEnd
+          palettes={ROUTE_PALETTE_IDS}
           color={color}
           selected={!inherited?.active && color.kind === 'custom'}
           label={t('colors.custom')}
