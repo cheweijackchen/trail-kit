@@ -8,10 +8,9 @@ import { CustomColorSwatch } from '@/components/colorSwatch/CustomColorSwatch'
 import { SWATCH_FOCUS } from '@/components/colorSwatch/swatchClassNames'
 import { SwatchRing } from '@/components/colorSwatch/SwatchRing'
 import { getShareColorVariable } from '@/lib/shareImage/resolveStyle'
-import type { ShareColor, ShareColorId } from '@/lib/shareImage/types'
+import { ROUTE_COLOR_IDS, type ShareColor } from '@/lib/shareImage/types'
 import { Field } from '../Field'
 
-const PRESETS: ShareColorId[] = ['brand', 'white', 'black']
 const SWATCH_SIZE = 30
 // The pseudo-element widens the click target to 44px; two neighbors only just touch at a gap of 8px.
 const SWATCH_BUTTON = clsx('cursor-pointer disabled:cursor-default before:absolute before:-inset-[7px]', SWATCH_FOCUS)
@@ -87,7 +86,7 @@ export function RouteColorField({ color, inherited, disabled = false, onChange, 
             value: next,
           })}
         />
-        {PRESETS.map((id) => {
+        {ROUTE_COLOR_IDS.map((id) => {
           const active = !inherited?.active && color.kind === 'preset' && color.id === id
           return (
             <SwatchRing

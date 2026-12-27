@@ -129,11 +129,11 @@ describe('SegmentList', () => {
     const settings = unfold('b')
     const follow = settings.getByRole('button', { name: 'Same as the video' })
     expect(follow.getAttribute('aria-pressed')).toBe('true')
-    fireEvent.click(settings.getByRole('button', { name: 'White' }))
+    fireEvent.click(settings.getByRole('button', { name: 'Orange' }))
     expect(follow.getAttribute('aria-pressed')).toBe('false')
     expect(store().segments.map(s => s.color)).toEqual([null, {
       kind: 'preset',
-      id: 'white',
+      id: 'orange',
     }, null])
 
     fireEvent.click(follow)

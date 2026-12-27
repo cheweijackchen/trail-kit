@@ -747,9 +747,9 @@
       "track": "Route",
       "color": "Track color",
       "colors": {
-        "brand": "Brand",
-        "white": "White",
-        "black": "Black",
+        "brand": "Yellow",
+        "orange": "Orange",
+        "tiffany": "Tiffany blue",
         "custom": "Custom color"
       },
       "width": "Line width",

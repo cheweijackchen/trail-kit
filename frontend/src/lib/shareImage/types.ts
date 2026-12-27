@@ -61,7 +61,9 @@ export type ShareTemplateId = typeof SHARE_TEMPLATE_IDS[number]
 
 /** Display order of the track color presets (the custom swatch comes first in the UI). */
 export const SHARE_COLOR_IDS = ['brand', 'white', 'black'] as const
-export type ShareColorId = typeof SHARE_COLOR_IDS[number]
+/** The presets for route lines in Trail Story: told apart from each other on both the satellite and the light base map. */
+export const ROUTE_COLOR_IDS = ['brand', 'orange', 'tiffany'] as const
+export type ShareColorId = typeof SHARE_COLOR_IDS[number] | typeof ROUTE_COLOR_IDS[number]
 
 /** Foreground color: one of the presets, or an opaque value the user picked at runtime. */
 export type ShareColor =

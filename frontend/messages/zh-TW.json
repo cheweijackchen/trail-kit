@@ -747,9 +747,9 @@
       "track": "路線",
       "color": "軌跡顏色",
       "colors": {
-        "brand": "品牌色",
-        "white": "白",
-        "black": "黑",
+        "brand": "黃色",
+        "orange": "橙色",
+        "tiffany": "Tiffany 藍",
         "custom": "自訂顏色"
       },
       "width": "線條粗細",
