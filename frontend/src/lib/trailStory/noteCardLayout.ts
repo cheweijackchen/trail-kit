@@ -37,8 +37,10 @@ const ICON_BOX = 104
 const ICON_GAP = 32
 /** The widest a card across the frame gets, at the first text size: it widens with the text as far as the frame goes. */
 const BOTTOM_WIDTH = 968
-/** Beside its place, the longest line, in characters of the description's size: 16 Chinese ones, about 33 Latin ones. */
-const BESIDE_LINE_EMS = 16
+/** Beside its place, the longest line, in characters of the description's size: 12 Chinese ones, about 25 Latin ones. */
+const BESIDE_LINE_EMS = 12
+/** On a portrait frame, where that would not fit between a marker in the middle and the edge at the standard size. */
+const BESIDE_LINE_EMS_PORTRAIT = 9
 /** Around text with no card under it: room for its outline. */
 const PLAIN_PAD = 8
 /**
@@ -396,7 +398,8 @@ export function placeBesideCard({
   const unit = frameUnit(size, DESIGN_SHORT_SIDE)
   const scale = scaleOf(size, level)
   const reach = anchor.clearance + Math.max(MARKER_GAP * unit, anchor.clearance * MARKER_GAP_SHARE)
-  const card = setCard(content, scale, ((BESIDE_LINE_EMS * TEXT.description.size) + (2 * PLAIN_PAD)) * scale, { plain: true }, measure, cacheKey)
+  const lineEms = size.height > size.width ? BESIDE_LINE_EMS_PORTRAIT : BESIDE_LINE_EMS
+  const card = setCard(content, scale, ((lineEms * TEXT.description.size) + (2 * PLAIN_PAD)) * scale, { plain: true }, measure, cacheKey)
   return {
     ...card,
     x: side === 'right' ? anchor.x + reach : anchor.x - reach - card.width,

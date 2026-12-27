@@ -44,6 +44,8 @@ export function makeNote(id: string, position: PhotoPosition | null = null, fiel
   return {
     ...DEFAULT_NOTE_FIELDS,
     title: id,
+    // What the timing tests are written for, whatever a new note starts with.
+    seconds: 5,
     ...fields,
     id,
     position,

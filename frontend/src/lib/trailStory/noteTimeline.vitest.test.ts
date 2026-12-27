@@ -213,7 +213,7 @@ function toVideoTravels(schedule: PhotoSchedule, segments: typeof one) {
 }
 
 describe('slowing down', () => {
-  it.each([['light', 0.1], ['medium', 0.05], ['strong', 0.02]] as const)('%s slows to %d', (slowdown, rate) => {
+  it.each([['gentle', 0.3], ['mild', 0.2], ['light', 0.1], ['medium', 0.05], ['strong', 0.02]] as const)('%s slows to %d', (slowdown, rate) => {
     expect(getSlowdownRate(slowdown)).toBe(rate)
   })
 
@@ -606,7 +606,7 @@ describe('video time', () => {
   ]
 
   it.each(layouts.map(shares => ({ shares })))('rises with content time and converts back within 1 ms for notes at $shares', ({ shares }) => {
-    for (const slowdown of ['light', 'medium', 'strong'] as const) {
+    for (const slowdown of ['gentle', 'mild', 'light', 'medium', 'strong'] as const) {
       const schedule = build(shares.map((share, i) => makeNote(`n${i}`, at(share))), {
         slowdown,
         photos: [makePhoto('p', at(0.45))],
@@ -662,7 +662,7 @@ describe('random notes and photos', () => {
       pacing: next() < 0.7 ? 'slow' : 'pass',
     }))
     const photos = Array.from({ length: Math.floor(next() * 6) }, (_, i) => makePhoto(`p${i}`, pick(places), 1 + Math.floor(next() * 5)))
-    const slowdown = pick(['light', 'medium', 'strong'] as const)
+    const slowdown = pick(['gentle', 'mild', 'light', 'medium', 'strong'] as const)
     const leadSeconds = Math.floor(next() * 11) / 2
     const schedule = build(notes, {
       photos,
@@ -786,7 +786,7 @@ describe('random crowds', () => {
     }))
     const options = {
       photos: Array.from({ length: Math.floor(next() * 3) }, (_, i) => makePhoto(`p${i}`, pick(places))),
-      slowdown: pick(['light', 'medium', 'strong'] as const),
+      slowdown: pick(['gentle', 'mild', 'light', 'medium', 'strong'] as const),
       leadSeconds: Math.floor(next() * 11) / 2,
       segments,
     }

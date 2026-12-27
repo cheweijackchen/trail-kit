@@ -52,7 +52,7 @@ describe('trail story notes', () => {
       display: 'screen',
       pacing: 'slow',
       seconds: 10,
-      icon: 'mountain',
+      icon: null,
       position: at(0.5),
     })
     expect(note(id).title).toHaveLength(30)
@@ -161,7 +161,7 @@ describe('trail story notes', () => {
 
     expect(actions().updateNote(id, {
       title: 'Peak',
-      seconds: 5,
+      seconds: 3,
     })).toEqual({ ok: true })
     expect(get().notes).toBe(before)
 

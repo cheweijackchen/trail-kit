@@ -5,8 +5,9 @@ import { useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
 import {
   NOTE_LEAD_SECONDS,
-  NOTE_SIZE_LEVELS,
+  NOTE_MARKER_SIZE_LEVELS,
   NOTE_SLOWDOWN_RATES,
+  NOTE_TEXT_SIZE_LEVELS,
   type NoteSlowdown,
 } from '@/lib/trailStory/notes'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
@@ -18,12 +19,14 @@ import { SettingsAccordion } from '../SettingsAccordion'
 import { SettingsItem } from '../style/SettingsItem'
 
 const SLOWDOWNS = Object.keys(NOTE_SLOWDOWN_RATES) as NoteSlowdown[]
-const SIZES = ['markerSizeLevel', 'textSizeLevel'] as const
+const SIZES = [
+  ['markerSizeLevel', NOTE_MARKER_SIZE_LEVELS],
+  ['textSizeLevel', NOTE_TEXT_SIZE_LEVELS],
+] as const
 
 /** What all notes share, folded away: it is set once. */
 export function NoteSettingsSection() {
   const t = useTranslations('trail-story.media.notes')
-  const sizeT = useTranslations('trail-story.style')
   const settings = useTrailStoryStore.use.noteSettings()
   const { updateNoteSettings } = useTrailStoryActions()
   /** Why a stronger slowdown was refused. */
@@ -51,11 +54,19 @@ export function NoteSettingsSection() {
               value={settings.slowdown}
               data={SLOWDOWNS.map(id => ({
                 value: id,
-                label: t(`slowdowns.${id}`, { percent: NOTE_SLOWDOWN_RATES[id] * 100 }),
+                label: (
+                  <span className="flex flex-col items-center leading-tight whitespace-nowrap">
+                    <span>{t(`slowdowns.${id}`)}</span>
+                    {/* Faded from the text around it, so that it reads on the selected segment too. */}
+                    <span className="text-[10px] font-normal opacity-65">
+                      {`${Math.round(NOTE_SLOWDOWN_RATES[id] * 100)}%`}
+                    </span>
+                  </span>
+                ),
               }))}
               classNames={{
                 ...INVERSE_SEGMENT_CLASSES,
-                label: `max-lg:flex! max-lg:min-h-11 max-lg:items-center max-lg:justify-center ${INVERSE_SEGMENT_CLASSES.label}`,
+                label: `flex! items-center justify-center px-0! text-xs! max-lg:min-h-11 ${INVERSE_SEGMENT_CLASSES.label}`,
               }}
               onChange={(value) => {
                 const result = updateNoteSettings({ slowdown: value as NoteSlowdown })
@@ -80,8 +91,8 @@ export function NoteSettingsSection() {
               onChange={leadSeconds => updateNoteSettings({ leadSeconds })}
             />
           </div>
-          {SIZES.map((key) => {
-            const level = key === 'textSizeLevel' ? t(`textSizes.${settings[key]}`) : sizeT(`sizeLevels.${settings[key]}`)
+          {SIZES.map(([key, range]) => {
+            const level = key === 'textSizeLevel' ? t(`textSizes.${settings[key]}`) : t(`markerSizes.${settings[key]}`)
             return (
               <Field
                 key={key}
@@ -90,8 +101,8 @@ export function NoteSettingsSection() {
               >
                 <LevelSlider
                   thumbLabel={t(key)}
-                  min={NOTE_SIZE_LEVELS.min}
-                  max={NOTE_SIZE_LEVELS.max}
+                  min={range.min}
+                  max={range.max}
                   valueText={level}
                   value={settings[key]}
                   onChange={next => updateNoteSettings({ [key]: next })}

@@ -129,6 +129,7 @@ const bars = () => screen.getAllByTestId('note-bar')
 function addNote(title: string, share: number, fields: { pacing?: 'slow' | 'pass'; color?: string; } = {}) {
   return state().actions.addNote({
     title,
+    seconds: 5,
     ...fields,
     position: {
       segmentId: state().segments[0].id,

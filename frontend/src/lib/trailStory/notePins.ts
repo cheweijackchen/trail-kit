@@ -12,8 +12,10 @@ import type { TrailSegment } from './segments'
 const DESIGN_SHORT_SIDE = 1080
 /** Of the round head of a pin. */
 const RADIUS = 38
-/** Of the sizes 1..5. */
-const LEVEL_SCALES = [0.72, 0.86, 1, 1.18, 1.38]
+/** Of the sizes 1..7. */
+const LEVEL_SCALES = [0.72, 0.86, 1, 1.18, 1.38, 1.68, 2.05]
+/** Badges on photo markers keep their size up to this level, and grow with the pins past it. */
+const BADGE_GROWS_OVER = 5
 /** From the tip up to the middle of the head, in radii, at the least. */
 const HEIGHT = 1.65
 /** Between the moving point at the tip and the head above it. */
@@ -162,7 +164,7 @@ interface Params {
   /** `getNotePlaces` of the same notes, made once for all frames. */
   places?: readonly NotePlace[];
   size: VideoSize;
-  /** Marker size level 1..5. */
+  /** Marker size level 1..7. */
   level: number;
   alpha: number;
   /** How far the moving point reaches around its place. */
@@ -204,7 +206,8 @@ export function arrangeNotePins({
   const badges: VideoPin[] = []
   const markers = new Map<string, NoteMarker>()
   const shape = getNotePinShape(size, level, pointReach)
-  const badge = BADGE_RADIUS * frameUnit(size, DESIGN_SHORT_SIDE)
+  const grown = Math.max(1, (LEVEL_SCALES[level - 1] ?? 1) / LEVEL_SCALES[BADGE_GROWS_OVER - 1])
+  const badge = BADGE_RADIUS * grown * frameUnit(size, DESIGN_SHORT_SIDE)
   const circle = getPinCircle({
     x: 0,
     y: 0,

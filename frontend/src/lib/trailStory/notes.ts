@@ -5,7 +5,7 @@ export const NOTE_SECONDS = {
   min: 3,
   max: 10,
   step: 0.5,
-  default: 5,
+  default: 3,
 } as const
 /** A card is never shown for less. */
 export const NOTE_MIN_SHOWN_SECONDS = 2
@@ -27,6 +27,8 @@ export type NotePacing = typeof NOTE_PACINGS[number]
 
 /** Share of the full speed. */
 export const NOTE_SLOWDOWN_RATES = {
+  gentle: 0.3,
+  mild: 0.2,
   light: 0.1,
   medium: 0.05,
   strong: 0.02,
@@ -48,16 +50,22 @@ export const NOTE_LEAD_SECONDS = {
   min: 0,
   max: 5,
   step: 0.5,
-  default: 2.5,
+  default: 2,
 } as const
 
 /** A card never comes up earlier than this before the point gets to its place (or to the photo there), in video time. */
 export const NOTE_MAX_LEAD_SECONDS = 15
 
-export const NOTE_SIZE_LEVELS = {
+export const NOTE_MARKER_SIZE_LEVELS = {
+  min: 1,
+  max: 7,
+  default: 3,
+} as const
+
+export const NOTE_TEXT_SIZE_LEVELS = {
   min: 1,
   max: 5,
-  default: 3,
+  default: 2,
 } as const
 
 export interface TrailNote extends Placeable {
@@ -89,7 +97,7 @@ export const DEFAULT_NOTE_FIELDS: NoteFields = {
   description: '',
   pacing: 'slow',
   seconds: NOTE_SECONDS.default,
-  icon: 'mountain',
+  icon: null,
   color: NOTE_COLORS.mint,
 }
 
@@ -104,8 +112,8 @@ export interface NoteSettings {
 export const DEFAULT_NOTE_SETTINGS: NoteSettings = {
   slowdown: 'medium',
   leadSeconds: NOTE_LEAD_SECONDS.default,
-  markerSizeLevel: NOTE_SIZE_LEVELS.default,
-  textSizeLevel: 2,
+  markerSizeLevel: NOTE_MARKER_SIZE_LEVELS.default,
+  textSizeLevel: NOTE_TEXT_SIZE_LEVELS.default,
 }
 
 export type NoteResult =
@@ -149,15 +157,15 @@ export function sanitizeNotePatch(patch: NotePatch): NotePatch {
 }
 
 export function sanitizeNoteSettings(settings: NoteSettings): NoteSettings {
-  const level = (value: number) => clampStep(value, {
-    ...NOTE_SIZE_LEVELS,
+  const level = (value: number, range: typeof NOTE_MARKER_SIZE_LEVELS | typeof NOTE_TEXT_SIZE_LEVELS) => clampStep(value, {
+    ...range,
     step: 1,
   })
   return {
     slowdown: Object.hasOwn(NOTE_SLOWDOWN_RATES, settings.slowdown) ? settings.slowdown : DEFAULT_NOTE_SETTINGS.slowdown,
     leadSeconds: clampStep(settings.leadSeconds, NOTE_LEAD_SECONDS),
-    markerSizeLevel: level(settings.markerSizeLevel),
-    textSizeLevel: level(settings.textSizeLevel),
+    markerSizeLevel: level(settings.markerSizeLevel, NOTE_MARKER_SIZE_LEVELS),
+    textSizeLevel: level(settings.textSizeLevel, NOTE_TEXT_SIZE_LEVELS),
   }
 }
 

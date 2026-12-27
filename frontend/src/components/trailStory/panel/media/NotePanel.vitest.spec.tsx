@@ -123,7 +123,7 @@ describe('NotePanel', () => {
       pacing: 'pass',
       color: NOTE_COLORS.rose,
     }])
-    expect(button('Go to Jiaming Lake').textContent).toContain('full speed, 5 s')
+    expect(button('Go to Jiaming Lake').textContent).toContain('full speed, 3 s')
     expect(player.seek).toHaveBeenCalled()
   })
 
@@ -166,7 +166,7 @@ describe('NotePanel', () => {
     expect(titleField().value).toBe('Base camp')
 
     fireEvent.click(button('0.5 s more'))
-    expect(state().notes[0].seconds).toBe(5.5)
+    expect(state().notes[0].seconds).toBe(3.5)
   })
 
   it('deletes a note and brings it back, or gives it up', () => {
@@ -267,14 +267,14 @@ describe('NotePanel', () => {
     const settings = button('Settings for all notes')
     expect(settings.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(settings)
-    fireEvent.click(await screen.findByRole('radio', { name: 'Almost still 2%' }))
+    fireEvent.click(await screen.findByRole('radio', { name: /^Slowest/ }))
     fireEvent.keyDown(screen.getByRole('slider', { name: 'Marker size' }), { key: 'ArrowRight' })
     fireEvent.click(button('0.5 s less'))
 
     expect(state().noteSettings).toMatchObject({
       slowdown: 'strong',
       markerSizeLevel: 4,
-      leadSeconds: 2,
+      leadSeconds: 1.5,
     })
   })
 })

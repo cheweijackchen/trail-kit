@@ -178,9 +178,16 @@ describe('placeBesideCard', () => {
     expect([out.width, out.height]).toEqual([inside.width, inside.height])
   })
 
-  it('wraps the description at 16 Chinese characters and shrinks to short text', () => {
+  it.each([
+    ['portrait', 1080, 1920, [9, 9, 9, 9, 4]],
+    ['square', 1080, 1080, [12, 12, 12, 4]],
+    ['landscape', 1920, 1080, [12, 12, 12, 4]],
+  ])('wraps the description for a %s frame and shrinks to short text', (_, width, height, lengths) => {
     const of = (description: string) => placeBesideCard({
-      size,
+      size: {
+        width,
+        height,
+      },
       content: {
         subtitle: '',
         title: '湖',
@@ -195,8 +202,8 @@ describe('placeBesideCard', () => {
       },
       side: 'right',
     })
-    expect(of('字'.repeat(40)).lines.filter(line => line.role === 'description').map(line => line.text.length)).toEqual([16, 16, 8])
-    expect(of('字').width).toBeLessThan(of('字'.repeat(40)).width / 4)
+    expect(of('字'.repeat(40)).lines.filter(line => line.role === 'description').map(line => line.text.length)).toEqual(lengths)
+    expect(of('字').width).toBeLessThan(of('字'.repeat(40)).width / 3)
   })
 })
 
