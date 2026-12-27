@@ -2,7 +2,8 @@
 
 import { UnstyledButton } from '@mantine/core'
 import clsx from 'clsx'
-import { getNoteIconColor } from '@/lib/trailStory/noteStyle'
+import type { NoteIconStyle } from '@/lib/trailStory/notes'
+import { getNoteSwatchStyle } from '@/lib/trailStory/noteStyle'
 import { NoteIconSvg } from './NoteIconSvg'
 
 interface Props {
@@ -11,10 +12,11 @@ interface Props {
   selected: boolean;
   /** Of the note, which the selected icon stands on. */
   color: string;
+  iconStyle: NoteIconStyle;
   onClick: () => void;
 }
 
-export function NoteIconButton({ icon, label, selected, color, onClick }: Props) {
+export function NoteIconButton({ icon, label, selected, color, iconStyle, onClick }: Props) {
   return (
     <UnstyledButton
       aria-label={label}
@@ -25,12 +27,7 @@ export function NoteIconButton({ icon, label, selected, color, onClick }: Props)
         selected ? 'border-(--mantine-color-text)!' : 'border-transparent! bg-(--ts-surface)!',
       )}
       // The color is the note's own data.
-      style={selected
-        ? {
-          backgroundColor: color,
-          color: getNoteIconColor(color),
-        }
-        : undefined}
+      style={selected ? getNoteSwatchStyle(color, iconStyle, icon) : undefined}
       onClick={onClick}
     >
       {icon === null

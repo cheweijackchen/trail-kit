@@ -1084,7 +1084,12 @@
         "markerSizeLevel": "標記大小",
         "textSizeLevel": "文字大小",
         "restoredUnplacedLocked": "標註已復原，但總長度已鎖住、路線會太短，改為未放置。",
-        "slowdownLockRefused": "總長度已鎖住，這個減速程度會讓路線太短，維持原設定。"
+        "slowdownLockRefused": "總長度已鎖住，這個減速程度會讓路線太短，維持原設定。",
+        "iconStyle": "顏色用在",
+        "iconStyles": {
+          "filled": "底色",
+          "outline": "線條"
+        }
       }
     },
     "export": {

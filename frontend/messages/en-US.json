@@ -1084,7 +1084,12 @@
         "markerSizeLevel": "Marker size",
         "textSizeLevel": "Text size",
         "restoredUnplacedLocked": "Note restored, but not placed: the total length is locked and the route would be too short.",
-        "slowdownLockRefused": "The total length is locked and that slowdown would leave the route too short, so it was not changed."
+        "slowdownLockRefused": "The total length is locked and that slowdown would leave the route too short, so it was not changed.",
+        "iconStyle": "Color on",
+        "iconStyles": {
+          "filled": "Fill",
+          "outline": "Line"
+        }
       }
     },
     "export": {

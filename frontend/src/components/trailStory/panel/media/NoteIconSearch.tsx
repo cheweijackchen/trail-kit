@@ -5,11 +5,13 @@ import { IconSearch } from '@tabler/icons-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { NOTE_ICON_CATEGORIES, NOTE_ICONS, type NoteIcon } from '@/lib/trailStory/noteIcons'
+import type { NoteIconStyle } from '@/lib/trailStory/notes'
 import { NoteIconButton } from './NoteIconButton'
 
 interface Props {
   value: string | null;
   color: string;
+  iconStyle: NoteIconStyle;
   onChange: (icon: string) => void;
 }
 
@@ -19,7 +21,7 @@ function matches(icon: NoteIcon, query: string): boolean {
 }
 
 /** All the icons by category, narrowed down by what is typed. */
-export function NoteIconSearch({ value, color, onChange }: Props) {
+export function NoteIconSearch({ value, color, iconStyle, onChange }: Props) {
   const t = useTranslations('trail-story.media.notes')
   const lang = useLocale().startsWith('zh') ? 'zh' : 'en'
   const [query, setQuery] = useState('')
@@ -69,6 +71,7 @@ export function NoteIconSearch({ value, color, onChange }: Props) {
                       label={icon[lang]}
                       selected={icon.id === value}
                       color={color}
+                      iconStyle={iconStyle}
                       onClick={() => onChange(icon.id)}
                     />
                   ))}

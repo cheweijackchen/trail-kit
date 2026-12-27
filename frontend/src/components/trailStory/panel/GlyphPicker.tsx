@@ -28,15 +28,17 @@ interface Props<Value extends string> {
   /** A glyph draws with the `--glyph-*` colors, which follow whether it is selected. */
   options: readonly { id: Value; label: string; glyph: React.ReactNode; }[];
   onChange: (value: Value) => void;
+  /** Sets the columns, for pictures of another size. */
+  className?: string;
 }
 
 /** One choice among small pictures. */
-export function GlyphPicker<Value extends string>({ label, value, options, onChange }: Props<Value>) {
+export function GlyphPicker<Value extends string>({ label, value, options, onChange, className = 'grid-cols-[repeat(3,minmax(0,6rem))]' }: Props<Value>) {
   return (
     <div
       role="group"
       aria-label={label}
-      className="grid grid-cols-[repeat(3,minmax(0,6rem))] gap-3"
+      className={clsx('grid gap-3', className)}
     >
       {options.map(option => (
         <UnstyledButton

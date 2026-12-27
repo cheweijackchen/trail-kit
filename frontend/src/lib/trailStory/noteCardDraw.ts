@@ -14,6 +14,8 @@ import {
 /** Of the icon's square. */
 const ICON_RADIUS = 0.25
 const ICON_SIZE = 0.64
+/** The lines of an icon leave a margin in its grid: drawn this much larger, they fill their box. */
+const LINE_ICON_SIZE = 1.2
 /** Of the text's size: the dark outline that lets text without a card read on any map, and its shadow. */
 const OUTLINE = 0.16
 const SHADOW = 0.25
@@ -45,7 +47,9 @@ function paint(ctx: VideoContext2D, box: NoteCardBox, note: TrailNote, options: 
   }
 
   const glyph = getNoteIcon(note.icon)
-  if (icon && glyph) {
+  if (icon && glyph && note.iconStyle === 'outline') {
+    drawNoteIcon(ctx, glyph, x + icon.x + (icon.side / 2), y + icon.y + (icon.side / 2), icon.side * LINE_ICON_SIZE, getNoteSubtitleColor(note.color))
+  } else if (icon && glyph) {
     ctx.fillStyle = note.color
     ctx.beginPath()
     ctx.roundRect(x + icon.x, y + icon.y, icon.side, icon.side, icon.side * ICON_RADIUS)
@@ -105,6 +109,7 @@ export function drawNoteCard(ctx: VideoContext2D, { note, alpha, level, options,
     box = placeScreenCard({
       ...params,
       withIcon: !!getNoteIcon(note.icon),
+      lineIcon: note.iconStyle === 'outline',
     })
   } else {
     const tip = marker && locate(marker.lng, marker.lat)

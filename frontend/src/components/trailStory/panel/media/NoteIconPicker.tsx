@@ -6,17 +6,22 @@ import clsx from 'clsx'
 import { useLocale, useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
 import { COMMON_NOTE_ICON_IDS, getNoteIcon } from '@/lib/trailStory/noteIcons'
+import { NOTE_ICON_STYLES, type NoteIconStyle } from '@/lib/trailStory/notes'
 import { NoteIconButton } from './NoteIconButton'
 import { NoteIconSearch } from './NoteIconSearch'
+import { NoteIconStyleGlyph } from './NoteIconStyleGlyph'
+import { GlyphPicker } from '../GlyphPicker'
 
 interface Props {
   value: string | null;
   color: string;
+  iconStyle: NoteIconStyle;
   onChange: (icon: string | null) => void;
+  onStyleChange: (iconStyle: NoteIconStyle) => void;
 }
 
 /** The common icons and "none" at hand; all the others behind a search. */
-export function NoteIconPicker({ value, color, onChange }: Props) {
+export function NoteIconPicker({ value, color, iconStyle, onChange, onStyleChange }: Props) {
   const t = useTranslations('trail-story.media.notes')
   const lang = useLocale().startsWith('zh') ? 'zh' : 'en'
   const [searching, setSearching] = useState(false)
@@ -43,6 +48,7 @@ export function NoteIconPicker({ value, color, onChange }: Props) {
             label={getNoteIcon(id)?.[lang] ?? t('noIconShort')}
             selected={id === value}
             color={color}
+            iconStyle={iconStyle}
             onClick={() => onChange(id)}
           />
         ))}
@@ -70,10 +76,33 @@ export function NoteIconPicker({ value, color, onChange }: Props) {
           <NoteIconSearch
             value={value}
             color={color}
+            iconStyle={iconStyle}
             onChange={onChange}
           />
         )}
       </div>
+      {current && (
+        <div className="flex flex-col gap-1.5 py-1">
+          <span className="text-xs font-semibold">{t('iconStyle')}</span>
+          <GlyphPicker
+            label={t('iconStyle')}
+            className="grid-cols-[repeat(3,minmax(0,4rem))]"
+            value={iconStyle}
+            options={NOTE_ICON_STYLES.map(id => ({
+              id,
+              label: t(`iconStyles.${id}`),
+              glyph: (
+                <NoteIconStyleGlyph
+                  icon={current.id}
+                  color={color}
+                  iconStyle={id}
+                />
+              ),
+            }))}
+            onChange={onStyleChange}
+          />
+        </div>
+      )}
     </div>
   )
 }

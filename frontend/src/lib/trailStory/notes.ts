@@ -35,6 +35,10 @@ export const NOTE_SLOWDOWN_RATES = {
 } as const
 export type NoteSlowdown = keyof typeof NOTE_SLOWDOWN_RATES
 
+/** Where the color goes: a square behind the icon, or the lines of the icon itself. */
+export const NOTE_ICON_STYLES = ['filled', 'outline'] as const
+export type NoteIconStyle = typeof NOTE_ICON_STYLES[number]
+
 export const NOTE_COLORS = {
   mint: '#A8D5BA',
   sky: '#A9CCE3',
@@ -78,6 +82,7 @@ export interface TrailNote extends Placeable {
   seconds: number;
   /** Id of one of the picked icons, shown in the text card and the panel; null = none. */
   icon: string | null;
+  iconStyle: NoteIconStyle;
   /** A CSS hex color. */
   color: string;
 }
@@ -98,6 +103,7 @@ export const DEFAULT_NOTE_FIELDS: NoteFields = {
   pacing: 'slow',
   seconds: NOTE_SECONDS.default,
   icon: null,
+  iconStyle: 'filled',
   color: NOTE_COLORS.mint,
 }
 
@@ -143,7 +149,7 @@ function singleLine(text: string, length: number): string {
 
 /** The fields of `patch`, each within its rules; those that are none of them are dropped. */
 export function sanitizeNotePatch(patch: NotePatch): NotePatch {
-  const { display, subtitle, title, description, pacing, seconds, icon, color } = patch
+  const { display, subtitle, title, description, pacing, seconds, icon, iconStyle, color } = patch
   return {
     ...(display !== undefined && NOTE_DISPLAYS.includes(display) && { display }),
     ...(subtitle !== undefined && { subtitle: singleLine(subtitle, NOTE_MAX_LENGTH.subtitle) }),
@@ -152,6 +158,7 @@ export function sanitizeNotePatch(patch: NotePatch): NotePatch {
     ...(pacing !== undefined && NOTE_PACINGS.includes(pacing) && { pacing }),
     ...(seconds !== undefined && { seconds: clampNoteSeconds(seconds) }),
     ...(icon !== undefined && { icon }),
+    ...(iconStyle !== undefined && NOTE_ICON_STYLES.includes(iconStyle) && { iconStyle }),
     ...(color !== undefined && /^#[\da-f]{6}$/i.test(color) && { color }),
   }
 }

@@ -79,6 +79,7 @@ export function NoteCard({ note, index, mileage, media, mapReady, onDelete }: Pr
           <NoteBadge
             icon={note.icon}
             color={note.color}
+            iconStyle={note.iconStyle}
           />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-sm font-semibold">{note.title}</span>

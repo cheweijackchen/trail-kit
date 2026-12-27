@@ -35,6 +35,8 @@ const RADIUS = 32
 const LINE_GAP = 6
 const ICON_BOX = 104
 const ICON_GAP = 32
+/** An icon in lines has no square around it: what its lines cover, to weigh about as much as the square. */
+const LINE_ICON_BOX = 88
 /** The widest a card across the frame gets, at the first text size: it widens with the text as far as the frame goes. */
 const BOTTOM_WIDTH = 968
 /** Beside its place, the longest line, in characters of the description's size: 12 Chinese ones, about 25 Latin ones. */
@@ -122,6 +124,8 @@ export function clearNoteCardCache() {
 /** How a card is set: `fill` makes it as wide as it may be, `plain` is text alone, with nothing to pad it from. */
 interface Style {
   withIcon?: boolean;
+  /** The icon is drawn in lines: its box is what they cover, centered on the title. */
+  lineIcon?: boolean;
   fill?: boolean;
   plain?: boolean;
 }
@@ -146,10 +150,10 @@ function setCard(
 }
 
 /** The card at `scale`, no wider than `maxWidth`, fitting its text unless it is to fill that. */
-function setLines(content: NoteCardContent, scale: number, maxWidth: number, { withIcon, fill, plain }: Style, measure: MeasureNoteText): Unplaced {
+function setLines(content: NoteCardContent, scale: number, maxWidth: number, { withIcon, lineIcon, fill, plain }: Style, measure: MeasureNoteText): Unplaced {
   const padX = (plain ? PLAIN_PAD : PAD_X) * scale
   const padY = (plain ? PLAIN_PAD : PAD_Y) * scale
-  const side = withIcon ? ICON_BOX * scale : 0
+  const side = withIcon ? (lineIcon ? LINE_ICON_BOX : ICON_BOX) * scale : 0
   const textX = padX + (withIcon ? side + (ICON_GAP * scale) : 0)
   const room = Math.max(1, maxWidth - textX - padX)
   const stacked = !!withIcon && room < STACK_BELOW_EMS * TEXT.description.size * scale
@@ -185,9 +189,13 @@ function setLines(content: NoteCardContent, scale: number, maxWidth: number, { w
       widest = Math.max(widest, under ? width(text) - (textX - padX) : width(text))
     }
   }
+  // An icon in lines is centered on the first line of the title, moving the text down where it would stick out on top.
+  const title = lineIcon && withIcon ? lines.find(line => line.role === 'title' && line.x === undefined) : undefined
+  const shift = title ? Math.max(0, padY + (side / 2) - title.y) : 0
+  const iconY = title ? title.y + shift - (side / 2) : padY
   // A title alone is shorter than the icon: the two are centered on each other.
-  const spare = Math.max(0, padY + side - height)
-  height += spare + padY
+  const spare = title ? 0 : Math.max(0, padY + side - height)
+  height = Math.max(height + shift + spare, iconY + side) + padY
   const textWidth = fill ? room : Math.min(room, widest)
   return {
     width: textX + textWidth + padX,
@@ -198,13 +206,13 @@ function setLines(content: NoteCardContent, scale: number, maxWidth: number, { w
     ...(withIcon && {
       icon: {
         x: padX,
-        y: padY,
+        y: iconY,
         side,
       },
     }),
     lines: lines.map(line => ({
       ...line,
-      y: line.y + (spare / 2),
+      y: line.y + shift + (spare / 2),
     })),
   }
 }
@@ -221,6 +229,11 @@ interface CardParams {
   measure: MeasureNoteText;
   /** What `measure` measures with; absent = nothing is kept. */
   cacheKey?: string;
+}
+
+interface IconParams {
+  withIcon: boolean;
+  lineIcon?: boolean;
 }
 
 /** Whether nothing in `areas` is in the box from (`x`, `y`). */
@@ -250,7 +263,7 @@ function spanBetweenSides(areas: readonly Rect[], size: VideoSize, full: number,
  * low as it goes above the data across the bottom. To stay in the lower half it first gets past columns at the sides,
  * narrower or off center, then smaller.
  */
-export function placeBottomCard({ size, content, level, occupied = [], measure, cacheKey, withIcon }: CardParams & { withIcon: boolean; }): NoteCardBox {
+export function placeBottomCard({ size, content, level, occupied = [], measure, cacheKey, withIcon, lineIcon }: CardParams & IconParams): NoteCardBox {
   const unit = frameUnit(size, DESIGN_SHORT_SIDE)
   const gap = AREA_GAP * unit
   const full = Math.min(size.width - (2 * BOTTOM_SIDE * unit), BOTTOM_WIDTH * unit)
@@ -274,6 +287,7 @@ export function placeBottomCard({ size, content, level, occupied = [], measure, 
     for (const { x, width } of spans) {
       const card = setCard(content, scaleOf(size, level) * shrink, width, {
         withIcon,
+        lineIcon,
         fill: true,
       }, measure, cacheKey)
       const bottom = bottomsOver(areas).find(edge => edge - card.height >= highest && isClearOf(areas, x, edge - card.height, card))
@@ -303,6 +317,7 @@ export function placeBottomCard({ size, content, level, occupied = [], measure, 
   }
   const card = setCard(content, scaleOf(size, level) * MIN_SHRINK, full, {
     withIcon,
+    lineIcon,
     fill: true,
   }, measure, cacheKey)
   return {
@@ -316,7 +331,7 @@ export function placeBottomCard({ size, content, level, occupied = [], measure, 
  * The card across the top of the frame, under what heads it, narrower to pass between columns at the sides. It keeps
  * the text size that was picked: what there is no room for it covers, but never the source line.
  */
-export function placeTopCard({ size, content, level, occupied = [], measure, cacheKey, withIcon }: CardParams & { withIcon: boolean; }): NoteCardBox {
+export function placeTopCard({ size, content, level, occupied = [], measure, cacheKey, withIcon, lineIcon }: CardParams & IconParams): NoteCardBox {
   const unit = frameUnit(size, DESIGN_SHORT_SIDE)
   const gap = AREA_GAP * unit
   const full = Math.min(size.width - (2 * BOTTOM_SIDE * unit), BOTTOM_WIDTH * scaleOf(size, level))
@@ -336,6 +351,7 @@ export function placeTopCard({ size, content, level, occupied = [], measure, cac
   )
   const set = (shrink: number, width: number) => setCard(content, scaleOf(size, level) * shrink, width, {
     withIcon,
+    lineIcon,
     fill: true,
   }, measure, cacheKey)
   for (const { x, width } of spans) {
@@ -363,7 +379,7 @@ export function placeTopCard({ size, content, level, occupied = [], measure, cac
 }
 
 /** The card of a note shown on the screen, at the edge that is set for all of them. */
-export function placeScreenCard({ edge = NOTE_SCREEN_EDGE, ...params }: CardParams & { withIcon: boolean; edge?: NoteScreenEdge; }): NoteCardBox {
+export function placeScreenCard({ edge = NOTE_SCREEN_EDGE, ...params }: CardParams & IconParams & { edge?: NoteScreenEdge; }): NoteCardBox {
   return edge === 'top' ? placeTopCard(params) : placeBottomCard(params)
 }
 

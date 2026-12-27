@@ -116,7 +116,9 @@ export function NoteFields({ value, position, keepsTitle = false, onChange }: Pr
       <NoteIconPicker
         value={value.icon}
         color={value.color}
+        iconStyle={value.iconStyle}
         onChange={icon => onChange({ icon })}
+        onStyleChange={iconStyle => onChange({ iconStyle })}
       />
       <NoteColorField
         value={value.color}

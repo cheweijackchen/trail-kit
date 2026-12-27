@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Rect } from '@/lib/shareVideo/flyover/labelLayout'
+import type { ShareVideoOptions, VideoContext2D } from '@/lib/shareVideo/types'
+import { drawNoteCard } from './noteCardDraw'
 import { chooseBesideSide, type MeasureNoteText, placeBesideCard, placeBottomCard, placeTopCard } from './noteCardLayout'
+import { NOTE_COLORS } from './notes'
 import { getContrast, getNoteCardAlpha, getNoteIconColor, getNoteMarkerAlpha, getNoteSubtitleColor, NOTE_INK, NOTE_WHITE } from './noteStyle'
+import { makeNote } from './photoTestData'
 
 const size = {
   width: 1080,
@@ -231,5 +235,81 @@ describe('note fades', () => {
   it('fades the markers from the start of the ending', () => {
     expect([0, 1000, 1250, 1500, 2000].map(ms => getNoteMarkerAlpha(ms, 1000))).toEqual([1, 1, 0.5, 0, 0])
     expect(getNoteMarkerAlpha(1e9, Infinity)).toBe(1)
+  })
+})
+
+describe('icon in lines', () => {
+  // jsdom has no Path2D.
+  beforeAll(() => {
+    vi.stubGlobal('Path2D', class {})
+  })
+
+  function draw(iconStyle: 'filled' | 'outline', color: string = NOTE_COLORS.mint) {
+    /** The colors of the rounded boxes filled, and of the lines stroked. */
+    const boxes: unknown[] = []
+    const strokes: unknown[] = []
+    const ctx = {
+      save() {},
+      restore() {},
+      translate() {},
+      scale() {},
+      beginPath() {},
+      fill() {},
+      fillText() {},
+      measureText: (text: string) => ({ width: text.length * 30 }),
+      roundRect() {
+        boxes.push(this.fillStyle)
+      },
+      stroke() {
+        strokes.push(this.strokeStyle)
+      },
+      fillStyle: '',
+      strokeStyle: '',
+    }
+    const box = drawNoteCard(ctx as unknown as VideoContext2D, {
+      note: makeNote('a', null, {
+        title: 'Peak',
+        subtitle: 'Day 2',
+        icon: 'mountain',
+        iconStyle,
+        color,
+      }),
+      alpha: 1,
+      level: 2,
+      options: { fonts: { text: 'sans' } } as ShareVideoOptions,
+      size,
+      marker: null,
+      locate: () => null,
+    })!
+    return {
+      box,
+      boxes,
+      strokes,
+    }
+  }
+
+  it('has no square behind it, and takes the color of the note', () => {
+    expect(draw('filled').boxes).toContain(NOTE_COLORS.mint)
+    const line = draw('outline')
+
+    expect(line.boxes).toHaveLength(1)
+    expect(line.boxes).not.toContain(NOTE_COLORS.mint)
+    expect(line.strokes).toContain(NOTE_COLORS.mint)
+  })
+
+  it('turns white when its color is too dark for the card', () => {
+    const { strokes } = draw('outline', '#112233')
+
+    expect(strokes).not.toContain('#112233')
+    expect(strokes).toContain(NOTE_WHITE)
+  })
+
+  it('is centered on the title and stays inside the card', () => {
+    const { box } = draw('outline')
+    const title = box.lines.find(line => line.role === 'title')!
+
+    expect(box.icon!.y + (box.icon!.side / 2)).toBeCloseTo(title.y)
+    expect(box.icon!.y).toBeGreaterThan(0)
+    expect(box.icon!.y + box.icon!.side).toBeLessThan(box.height)
   })
 })

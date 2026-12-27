@@ -169,6 +169,23 @@ describe('NotePanel', () => {
     expect(state().notes[0].seconds).toBe(3.5)
   })
 
+  it('picks where the color goes once there is an icon', () => {
+    setup()
+    addStoredNote('Camp')
+    fireEvent.click(button('Settings of Camp'))
+    expect(screen.queryByRole('group', { name: 'Color on' })).toBeNull()
+    expect(state().notes[0].iconStyle).toBe('filled')
+
+    fireEvent.click(button('Summit'))
+    fireEvent.click(button('Line'))
+    expect(state().notes[0].iconStyle).toBe('outline')
+    expect(button('Line').getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(button('None'))
+    expect(screen.queryByRole('group', { name: 'Color on' })).toBeNull()
+    expect(state().notes[0].iconStyle).toBe('outline')
+  })
+
   it('deletes a note and brings it back, or gives it up', () => {
     vi.useFakeTimers()
     setup()

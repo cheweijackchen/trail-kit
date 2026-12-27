@@ -1,4 +1,5 @@
 /** What the markers and text cards of the notes look like: their colors, and how they come and go. */
+import type { NoteIconStyle } from './notes'
 
 /** The card's background without its transparency; also the dark icon color. */
 export const NOTE_INK = '#2B2724'
@@ -41,9 +42,23 @@ export function getNoteIconColor(fill: string): string {
   return getContrast(fill, NOTE_INK) >= getContrast(fill, NOTE_WHITE) ? NOTE_INK : NOTE_WHITE
 }
 
-/** The subtitle takes the note's color, unless that is too dark to read on the card. */
+/** The subtitle, and an icon drawn in lines, take the note's color unless that is too dark to read on the card. */
 export function getNoteSubtitleColor(color: string): string {
   return getContrast(color, NOTE_INK) >= SUBTITLE_MIN_CONTRAST ? color : NOTE_WHITE
+}
+
+/** How a note's icon is shown in the panel; without an icon the color is always behind. */
+export function getNoteSwatchStyle(color: string, iconStyle: NoteIconStyle, icon: string | null): { backgroundColor: string; color: string; } {
+  // Lines of a light color need the card's dark surface to be seen.
+  return iconStyle === 'outline' && icon !== null
+    ? {
+      backgroundColor: NOTE_INK,
+      color: getNoteSubtitleColor(color),
+    }
+    : {
+      backgroundColor: color,
+      color: getNoteIconColor(color),
+    }
 }
 
 /** Opacity of a card `elapsedMs` into its `durationMs`. */
