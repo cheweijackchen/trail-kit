@@ -3,6 +3,8 @@
 import { ColorSwatch } from '@mantine/core'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
+import { SWATCH_FOCUS } from '@/components/colorSwatch/swatchClassNames'
+import { SwatchRing } from '@/components/colorSwatch/SwatchRing'
 import { getShareColorVariable } from '@/lib/shareImage/resolveStyle'
 import { SHARE_TEXT_COLOR_IDS, type ShareTextColorId } from '@/lib/shareImage/types'
 
@@ -16,16 +18,16 @@ export function ShareTextColorPicker({ value, onChange }: Props) {
   const t = useTranslations('fit-file-viewer.share')
 
   return (
-    <div className="flex gap-3">
+    <div className="flex gap-2">
       {SHARE_TEXT_COLOR_IDS.map(id => (
-        <div
+        <SwatchRing
           key={id}
-          className={clsx('rounded-full border border-transparent p-0.5', value === id && 'outline-2 outline-(--mantine-color-yellow-5)')}
+          selected={value === id}
         >
           <ColorSwatch
             withShadow
             component="button"
-            className="cursor-pointer"
+            className={clsx('cursor-pointer', SWATCH_FOCUS)}
             type="button"
             size={28}
             color={getShareColorVariable(id)}
@@ -34,7 +36,7 @@ export function ShareTextColorPicker({ value, onChange }: Props) {
             title={t(`colors.${id}`)}
             onClick={() => onChange(id)}
           />
-        </div>
+        </SwatchRing>
       ))}
     </div>
   )

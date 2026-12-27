@@ -1,0 +1,114 @@
+import { MantineProvider } from '@mantine/core'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import type { ShareColor } from '@/lib/shareImage/types'
+import { RouteColorField } from './RouteColorField'
+import messages from '../../../../../messages/en-US.json'
+
+const CUSTOM: ShareColor = {
+  kind: 'custom',
+  value: '#123456',
+}
+
+function renderField(props: Partial<React.ComponentProps<typeof RouteColorField>> = {}) {
+  const onChange = vi.fn()
+  render(
+    <NextIntlClientProvider
+      locale="en-US"
+      messages={messages}
+    >
+      <MantineProvider>
+        <RouteColorField
+          color={CUSTOM}
+          onChange={onChange}
+          {...props}
+        />
+      </MantineProvider>
+    </NextIntlClientProvider>,
+  )
+  return {
+    onChange,
+    swatch: screen.getByRole<HTMLButtonElement>('button', { name: 'Custom color' }),
+  }
+}
+
+describe('route color field', () => {
+  beforeAll(() => {
+    window.matchMedia ??= () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }) as unknown as MediaQueryList
+    window.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  })
+  afterEach(cleanup)
+
+  it('keeps the dropper on a selected custom color', () => {
+    const { swatch } = renderField()
+    expect(swatch.getAttribute('aria-pressed')).toBe('true')
+    expect(swatch.querySelector('.tabler-icon-color-picker')).not.toBeNull()
+  })
+
+  it.each([
+    ['#123456', 'text-white'],
+    ['#C8E6C9', 'text-black'],
+    ['#00FFFF', 'text-black'],
+  ])('shows a dropper that can be seen on %s', (value, className) => {
+    const { swatch } = renderField({
+      color: {
+        kind: 'custom',
+        value,
+      },
+    })
+    expect(swatch.querySelector('.tabler-icon-color-picker')?.classList.contains(className)).toBe(true)
+  })
+
+  it('does not select the custom swatch while the color is inherited', () => {
+    const { swatch } = renderField({
+      inherited: {
+        color: CUSTOM,
+        label: 'Follow the route',
+        active: true,
+        onSelect: () => {},
+      },
+    })
+    expect(swatch.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: 'Follow the route' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('applies a valid hex color only', async () => {
+    const { swatch, onChange } = renderField()
+    fireEvent.click(swatch)
+    expect(onChange).not.toHaveBeenCalled()
+    const input = await screen.findByRole('textbox', { name: 'Hex color' })
+    fireEvent.change(input, { target: { value: '#12' } })
+    expect(onChange).not.toHaveBeenCalled()
+    fireEvent.change(input, { target: { value: '#ff8800' } })
+    expect(onChange).toHaveBeenCalledWith({
+      kind: 'custom',
+      value: '#FF8800',
+    })
+  })
+
+  it('closes the popover on Escape and returns the focus to the swatch', async () => {
+    const { swatch } = renderField()
+    fireEvent.click(swatch)
+    const input = await screen.findByRole('textbox', { name: 'Hex color' })
+    input.focus()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    await vi.waitFor(() => expect(screen.queryByRole('textbox', { name: 'Hex color' })).toBeNull())
+    expect(document.activeElement).toBe(swatch)
+  })
+
+  it('cannot be opened while disabled', () => {
+    const { swatch } = renderField({ disabled: true })
+    expect(swatch.disabled).toBe(true)
+    fireEvent.click(swatch)
+    expect(screen.queryByRole('textbox', { name: 'Hex color' })).toBeNull()
+  })
+})
