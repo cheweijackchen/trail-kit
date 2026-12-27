@@ -1,7 +1,7 @@
 'use client'
 
 import { ActionIcon, Paper, UnstyledButton } from '@mantine/core'
-import { IconArrowUp, IconCheck, IconPencil, IconTrash } from '@tabler/icons-react'
+import { IconChevronDown } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef } from 'react'
@@ -9,11 +9,12 @@ import type { TrailStoryMedia } from '@/hooks/trailStory/useTrailStoryMedia'
 import type { TrailPhoto } from '@/lib/trailStory/photos'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { CroppedPhoto } from './CroppedPhoto'
+import { PhotoCardActions } from './PhotoCardActions'
 import { PhotoEditor } from './PhotoEditor'
 import { PhotoPlaceControls } from './PhotoPlaceControls'
 
-/** Bare icons; on touch screens an unseen margin around them takes the taps too (the button must not clip it). */
-const ICON_BUTTON_CLASS = 'overflow-visible! text-(--mantine-color-text)! pointer-coarse:after:absolute pointer-coarse:after:-inset-x-0.5 pointer-coarse:after:-inset-y-1.5'
+/** A bare icon; on touch screens an unseen margin around it takes the taps too (the button must not clip it). */
+const TOGGLE_CLASS = '-mt-1 -mr-1 shrink-0 overflow-visible! text-(--mantine-color-text)! pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5'
 const THUMBNAIL_PX = 56
 
 interface Props {
@@ -32,7 +33,7 @@ export function PhotoCard({ photo, index, mileage, media, mapReady, onDelete }: 
   const selected = useTrailStoryStore.use.selectedPhotoId() === photo.id
   const editing = media.editingId === photo.id
   const cardRef = useRef<HTMLLIElement>(null)
-  const editRef = useRef<HTMLButtonElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
   const seconds = t('secondsValue', { seconds: photo.seconds })
 
   const choosing = media.choice?.photoId === photo.id
@@ -52,7 +53,7 @@ export function PhotoCard({ photo, index, mileage, media, mapReady, onDelete }: 
   // Brought back by "undo".
   useEffect(() => {
     if (focusRequested) {
-      editRef.current?.focus()
+      toggleRef.current?.focus()
       focusCard(null)
     }
   }, [focusRequested, focusCard])
@@ -60,10 +61,8 @@ export function PhotoCard({ photo, index, mileage, media, mapReady, onDelete }: 
   function handleMoveEarlier() {
     media.moveEarlier(photo.id, index!)
     // The button goes away once the photo is the first.
-    editRef.current?.focus()
+    toggleRef.current?.focus()
   }
-
-  const EditIcon = editing ? IconCheck : IconPencil
 
   return (
     <Paper
@@ -97,54 +96,31 @@ export function PhotoCard({ photo, index, mileage, media, mapReady, onDelete }: 
           </span>
         </UnstyledButton>
         {/* At the card's top right corner. */}
-        <div className="-mt-1 -mr-1 flex shrink-0 gap-1">
-          {!!index && (
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              size={32}
-              className={ICON_BUTTON_CLASS}
-              aria-label={t('moveEarlier', { name: photo.name })}
-              onClick={handleMoveEarlier}
-            >
-              <IconArrowUp
-                aria-hidden
-                size={17}
-              />
-            </ActionIcon>
-          )}
-          <ActionIcon
-            ref={editRef}
-            data-photo-edit
-            variant="subtle"
-            color="gray"
-            size={32}
-            className={ICON_BUTTON_CLASS}
-            aria-expanded={editing}
-            aria-label={t(editing ? 'done' : 'edit', { name: photo.name })}
-            onClick={() => media.toggleEdit(photo.id)}
-          >
-            <EditIcon
-              aria-hidden
-              size={17}
-            />
-          </ActionIcon>
-          <ActionIcon
-            variant="subtle"
-            color="gray"
-            size={32}
-            className={clsx(ICON_BUTTON_CLASS, 'hover:text-(--mantine-color-error)! focus-visible:text-(--mantine-color-error)!')}
-            aria-label={t('delete', { name: photo.name })}
-            // A click made by the keyboard has no click count.
-            onClick={event => onDelete(event.detail === 0)}
-          >
-            <IconTrash
-              aria-hidden
-              size={17}
-            />
-          </ActionIcon>
-        </div>
+        <ActionIcon
+          ref={toggleRef}
+          data-photo-toggle
+          variant="subtle"
+          color="gray"
+          size={32}
+          className={TOGGLE_CLASS}
+          aria-expanded={editing}
+          aria-label={t('settings', { name: photo.name })}
+          onClick={() => media.toggleEdit(photo.id)}
+        >
+          <IconChevronDown
+            aria-hidden
+            size={17}
+            className={clsx('transition-transform motion-reduce:transition-none', editing && 'rotate-180')}
+          />
+        </ActionIcon>
       </div>
+      {(editing || !photo.position) && (
+        <PhotoCardActions
+          name={photo.name}
+          onMoveEarlier={index ? handleMoveEarlier : undefined}
+          onDelete={onDelete}
+        />
+      )}
       {(editing || !photo.position) && (
         <PhotoPlaceControls
           photo={photo}

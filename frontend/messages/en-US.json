@@ -926,9 +926,9 @@
       "sequence": "{count} photos in turn",
       "jumpTo": "Go to {name}",
       "select": "Select {name}",
-      "edit": "Edit {name}",
-      "done": "Done editing {name}",
-      "moveEarlier": "Play {name} earlier",
+      "settings": "Settings of {name}",
+      "moveEarlier": "Move earlier: {name}",
+      "moveEarlierAction": "Move earlier",
       "position": "Position",
       "place": {
         "atPlayhead": "Place at playhead",
@@ -958,6 +958,7 @@
       "ratio": "Photo shape",
       "cropAction": "Crop",
       "delete": "Delete {name}",
+      "deleteAction": "Delete",
       "undo": {
         "deleted": "Deleted {name}",
         "action": "Undo",

@@ -926,9 +926,9 @@
       "sequence": "{count} 張依序播放",
       "jumpTo": "跳到{name}",
       "select": "選取{name}",
-      "edit": "編輯{name}",
-      "done": "完成編輯{name}",
-      "moveEarlier": "{name}提前播放",
+      "settings": "{name}的設定",
+      "moveEarlier": "往前移：{name}",
+      "moveEarlierAction": "往前移",
       "position": "位置",
       "place": {
         "atPlayhead": "放在目前位置",
@@ -958,6 +958,7 @@
       "ratio": "照片比例",
       "cropAction": "裁切",
       "delete": "刪除{name}",
+      "deleteAction": "刪除",
       "undo": {
         "deleted": "已刪除 {name}",
         "action": "復原",

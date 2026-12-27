@@ -24,7 +24,7 @@ export function PhotoPanel({ media, mapReady }: Props) {
     const cards = Array.from(panelRef.current?.querySelectorAll<HTMLElement>('[data-photo-id]') ?? [])
     const i = cards.findIndex(card => card.dataset.photoId === id)
     const neighbour = cards[i + 1] ?? cards[i - 1]
-    const target = neighbour?.querySelector<HTMLElement>('[data-photo-edit]') ?? uploadRef.current
+    const target = neighbour?.querySelector<HTMLElement>('[data-photo-toggle]') ?? uploadRef.current
     // The panel stays where it is scrolled to.
     target?.focus({ preventScroll: true })
   }

@@ -313,7 +313,7 @@ describe('photo panel', () => {
     fireEvent.click(button('Place at playhead'))
     player.seek.mockClear()
 
-    fireEvent.click(button('Edit a.jpg'))
+    fireEvent.click(button('Settings of a.jpg'))
     await act(async () => {})
     expect(player.seek).toHaveBeenCalled()
     const field = button(/Change position, now 0.0 km/)
@@ -340,7 +340,7 @@ describe('photo panel', () => {
 
   it('edits the caption without cutting into an input method', () => {
     addPhoto()
-    fireEvent.click(button('Edit a.jpg'))
+    fireEvent.click(button('Settings of a.jpg'))
     const field = screen.getByRole<HTMLTextAreaElement>('textbox', { name: /Caption/ })
 
     fireEvent.compositionStart(field)
@@ -360,7 +360,7 @@ describe('photo panel', () => {
   it('sets one time by typing or stepping, and applies the default to all', () => {
     addPhoto('a.jpg')
     addPhoto('b.jpg')
-    fireEvent.click(button('Edit a.jpg'))
+    fireEvent.click(button('Settings of a.jpg'))
     const own = screen.getByRole('textbox', { name: 'Display time of a.jpg' })
     fireEvent.focus(own)
     fireEvent.change(own, { target: { value: '7.5' } })
@@ -383,10 +383,16 @@ describe('photo panel', () => {
       share: 0.5,
     })))
 
-    fireEvent.click(button('Play b.jpg earlier'))
-    expect(state().photos.map(photo => photo.name)).toEqual(['b.jpg', 'a.jpg'])
+    // Placed photos keep both out of the way until their settings are open.
+    expect(screen.queryByRole('button', { name: 'Delete b.jpg' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Move earlier: b.jpg' })).toBeNull()
+    fireEvent.click(button('Settings of b.jpg'))
+    expect(button('Settings of b.jpg').getAttribute('aria-expanded')).toBe('true')
 
-    // Without opening the editor.
+    fireEvent.click(button('Move earlier: b.jpg'))
+    expect(state().photos.map(photo => photo.name)).toEqual(['b.jpg', 'a.jpg'])
+    expect(screen.queryByRole('button', { name: 'Move earlier: b.jpg' })).toBeNull()
+
     fireEvent.click(button('Delete b.jpg'))
     expect(state().photos.map(photo => photo.name)).toEqual(['a.jpg'])
   })
@@ -402,10 +408,10 @@ describe('photo panel', () => {
     }
 
     fireEvent.click(button('Delete b.jpg'), { detail: 1 })
-    expectFocus('Edit c.jpg')
+    expectFocus('Settings of c.jpg')
     // The last card: the one before it.
     fireEvent.click(button('Delete c.jpg'), { detail: 1 })
-    expectFocus('Edit a.jpg')
+    expectFocus('Settings of a.jpg')
     fireEvent.click(button('Delete a.jpg'), { detail: 1 })
     expectFocus(/^Upload photos/)
   })
@@ -423,7 +429,7 @@ describe('photo panel', () => {
           share: 0.5,
         })
       })
-      fireEvent.click(button('Edit a.jpg'))
+      fireEvent.click(button('Settings of a.jpg'))
     }
     button(opener).focus()
 
@@ -445,7 +451,7 @@ describe('photo panel', () => {
     expect(within(time).queryByRole('switch')).toBeNull()
     expect(within(look).getByRole('switch', { name: 'Keep route markers after playing' })).toBeTruthy()
 
-    fireEvent.click(button('Edit a.jpg'))
+    fireEvent.click(button('Settings of a.jpg'))
     expect(screen.getByPlaceholderText('Optional, shown on the photo')).toBeTruthy()
     expect(within(look).getByRole<HTMLInputElement>('radio', { name: 'On the photo' }).checked).toBe(true)
     fireEvent.click(within(look).getByRole('radio', { name: 'Below the frame' }))
@@ -468,7 +474,7 @@ describe('photo panel', () => {
     fireEvent.click(button('Undo'))
 
     expect(state().photos.map(photo => photo.name)).toEqual(['a.jpg', 'b.jpg'])
-    expect(document.activeElement).toBe(button('Edit a.jpg'))
+    expect(document.activeElement).toBe(button('Settings of a.jpg'))
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
   })
 
@@ -511,6 +517,7 @@ describe('photo panel', () => {
         })
       }
     })
+    fireEvent.click(button('Settings of 0.jpg'))
     fireEvent.click(button('Delete 0.jpg'))
     act(() => {
       const id = addPhoto('more.jpg')
@@ -527,7 +534,7 @@ describe('photo panel', () => {
 
   it('changes the crop only when the dialog is applied', async () => {
     addPhoto()
-    fireEvent.click(button('Edit a.jpg'))
+    fireEvent.click(button('Settings of a.jpg'))
 
     fireEvent.click(button('Crop'))
     let dialog = await screen.findByRole('dialog')
@@ -555,7 +562,7 @@ describe('photo panel', () => {
 
   it('resizes the box from a handle and lights "Crop" for a free one, until reset', async () => {
     addPhoto()
-    fireEvent.click(button('Edit a.jpg'))
+    fireEvent.click(button('Settings of a.jpg'))
     fireEvent.click(button('Crop'))
     let dialog = await screen.findByRole('dialog')
     const inDialog = (name: string) => within(dialog).getByRole('button', { name })
@@ -581,7 +588,7 @@ describe('photo panel', () => {
 
   it('applies a ratio of the row at once, as one of a radio group', () => {
     addPhoto()
-    fireEvent.click(button('Edit a.jpg'))
+    fireEvent.click(button('Settings of a.jpg'))
     const radio = (name: string) => screen.getByRole<HTMLInputElement>('radio', { name })
     expect(radio('Original').checked).toBe(true)
 
