@@ -87,7 +87,6 @@ export function TrailStoryHeader({ isDesktop, infoOpen, locked, onOpenMenu, onNa
       )}
 
       <ActionIcon
-        autoContrast
         variant={infoOpen ? 'filled' : 'subtle'}
         color={infoOpen ? 'yellow' : 'bright'}
         size={44}
