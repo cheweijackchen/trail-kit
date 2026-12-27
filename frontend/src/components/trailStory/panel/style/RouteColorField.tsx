@@ -1,7 +1,7 @@
 'use client'
 
-import { ColorInput, ColorSwatch, UnstyledButton } from '@mantine/core'
-import { IconLink } from '@tabler/icons-react'
+import { ColorInput, ColorSwatch, isLightColor, UnstyledButton } from '@mantine/core'
+import { IconCheck, IconLink } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
@@ -11,6 +11,8 @@ import { Field } from '../Field'
 
 const PRESETS: ShareColorId[] = ['brand', 'white', 'black']
 const HEX_PATTERN = /^#[0-9a-f]{6}$/i
+/** Above this luminance (0 to 1) a white check can no longer be seen; the brand yellow is well below. */
+const NEAR_WHITE_LUMINANCE = 0.8
 
 interface InheritedColor {
   /** The color that is followed. */
@@ -30,15 +32,25 @@ interface Props {
   children?: React.ReactNode;
 }
 
-function swatchClass(active: boolean) {
-  return clsx(
-    'flex! size-11 items-center justify-center rounded-full! border-2! border-solid!',
-    active ? 'border-(--mantine-color-text)!' : 'border-transparent!',
-  )
-}
+// The focus ring sits on the swatch, so the default outline of the button is turned off.
+const SWATCH_BUTTON = 'group flex! size-11 items-center justify-center rounded-full! outline-none!'
+const SWATCH_FOCUS = 'group-focus-visible:outline-2! group-focus-visible:outline-solid! group-focus-visible:outline-offset-2! group-focus-visible:outline-(--mantine-color-yellow-5)!'
 
 function swatchColor(color: ShareColor) {
   return color.kind === 'custom' ? color.value : getShareColorVariable(color.id)
+}
+
+/** Marks the selected swatch: a white check, or a black one on white and near-white colors. */
+function SelectedCheck({ color }: { color: ShareColor; }) {
+  const isNearWhite = isLightColor(color.kind === 'custom' ? color.value : resolvePresetColor(color.id), NEAR_WHITE_LUMINANCE)
+  return (
+    <IconCheck
+      aria-hidden
+      size={16}
+      stroke={3}
+      className={isNearWhite ? 'text-black' : 'text-white'}
+    />
+  )
 }
 
 /** Presets and a custom color for a route line. */
@@ -76,14 +88,17 @@ export function RouteColorField({ color, inherited, disabled = false, onChange, 
             aria-pressed={inherited.active}
             title={inherited.label}
             disabled={disabled}
-            className={clsx(swatchClass(inherited.active), 'relative')}
+            className={clsx(SWATCH_BUTTON, 'relative')}
             onClick={inherited.onSelect}
           >
             <ColorSwatch
               withShadow
               color={swatchColor(inherited.color)}
               size={30}
-            />
+              className={SWATCH_FOCUS}
+            >
+              {inherited.active && <SelectedCheck color={inherited.color} />}
+            </ColorSwatch>
             {/* On a disc of its own, so it can be seen on any color. */}
             <span className="absolute right-0 bottom-0 flex size-4 items-center justify-center rounded-full bg-(--ts-surface) text-(--mantine-color-text)">
               <IconLink
@@ -102,7 +117,7 @@ export function RouteColorField({ color, inherited, disabled = false, onChange, 
               aria-label={t(`colors.${id}`)}
               aria-pressed={active}
               disabled={disabled}
-              className={swatchClass(active)}
+              className={SWATCH_BUTTON}
               onClick={() => onChange({
                 kind: 'preset',
                 id,
@@ -112,7 +127,17 @@ export function RouteColorField({ color, inherited, disabled = false, onChange, 
                 withShadow
                 color={getShareColorVariable(id)}
                 size={30}
-              />
+                className={SWATCH_FOCUS}
+              >
+                {active && (
+                  <SelectedCheck
+                    color={{
+                      kind: 'preset',
+                      id,
+                    }}
+                  />
+                )}
+              </ColorSwatch>
             </UnstyledButton>
           )
         })}
