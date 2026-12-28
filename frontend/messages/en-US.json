@@ -1232,7 +1232,7 @@
       "drop": "Drop a route file, or click to choose",
       "formats": "FIT or GPX, up to {maxSize} MB",
       "useDemo": "Try the demo route",
-      "privacy": "Your file is read only in your browser and is never uploaded",
+      "privacy": "Your file is read only in your browser and is never uploaded.",
       "demoName": "Formosa Trail 40k",
       "showcaseAlt": "A frame of the HUD flyover video template: the Formosa Trail 40k route on satellite terrain, with altitude and totals",
       "errors": {

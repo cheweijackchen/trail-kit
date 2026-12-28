@@ -1232,7 +1232,7 @@
       "drop": "拖放路線檔，或點這裡選擇",
       "formats": "FIT 或 GPX，{maxSize} MB 以內",
       "useDemo": "用示範路線試試看",
-      "privacy": "檔案只在你的瀏覽器裡讀取，不會上傳",
+      "privacy": "檔案只在你的瀏覽器裡讀取，不會上傳。",
       "demoName": "Formosa Trail 40k",
       "showcaseAlt": "「空拍儀表」影片模板的畫面：衛星地形上的 Formosa Trail 40k 路線，搭配海拔與總計數據",
       "errors": {
