@@ -9,27 +9,40 @@ import {
   Text,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
+import clsx from 'clsx'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { ThemeSwitch } from '@/components/ThemeSwitch'
-import { Link } from '@/i18n/navigation'
+import { useScrolledPast } from '@/hooks/useScrolledPast'
+import { Link, usePathname } from '@/i18n/navigation'
 import classes from './AppHeader.module.scss'
 import { useAppHeaderCta } from './AppHeaderCtaContext'
 import { AppNavDrawer } from './AppNavDrawer'
 import { HeaderToolMenu } from './HeaderToolMenu'
 import { TOOL_GROUPS } from './toolGroups'
 
-export function AppHeader() {
+interface Props {
+  transparent?: boolean;
+}
+
+export function AppHeader({ transparent = false }: Props) {
   const t = useTranslations('landing')
   const [drawerOpened, { toggle: toggleDrawer, close: closeDrawer }] = useDisclosure(false)
   const cta = useAppHeaderCta()
+  const isScrolled = useScrolledPast(8)
+  // The landing page is always dark, so a scheme toggle would do nothing there.
+  const isHome = usePathname() === '/'
 
   return (
     <>
       <header
-        className="h-15 w-full"
-        style={{
+        className={clsx(
+          'h-15 w-full',
+          transparent && classes.transparent,
+          transparent && isScrolled && classes.scrolled,
+        )}
+        style={transparent ? undefined : {
           backgroundColor: 'var(--mantine-color-body)',
           borderBottom: '1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4))',
         }}
@@ -59,7 +72,7 @@ export function AppHeader() {
                 size="lg"
                 style={{
                   letterSpacing: -0.5,
-                  color: 'var(--text-emphasis)',
+                  color: transparent ? 'var(--mantine-color-white)' : 'var(--text-emphasis)',
                 }}
               >
                 {t('header.brand')}
@@ -94,13 +107,14 @@ export function AppHeader() {
               <Box visibleFrom="lg">
                 <div className="flex items-center gap-1">
                   <LanguageSwitcher />
-                  <ThemeSwitch />
+                  {!isHome && <ThemeSwitch />}
                 </div>
               </Box>
               {cta}
               <Burger
                 hiddenFrom="lg"
                 aria-label="Toggle navigation"
+                color={transparent ? 'white' : undefined}
                 opened={drawerOpened}
                 onClick={toggleDrawer}
               />

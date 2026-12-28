@@ -17,7 +17,7 @@ import NextLink from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useLocale } from 'next-intl'
 import { useSwitchLocale } from '@/hooks/useSwitchLocale'
-import { Link } from '@/i18n/navigation'
+import { Link, usePathname } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
 import classes from './AppHeader.module.scss'
 import { DrawerToolGroup } from './DrawerToolGroup'
@@ -33,6 +33,8 @@ export function AppNavDrawer({ opened, onClose }: Props) {
 
   const locale = useLocale() as Locale
   const switchLocale = useSwitchLocale()
+  // The landing page is always dark, so the appearance control is left out there.
+  const isHome = usePathname() === '/'
   const { setColorScheme } = useMantineColorScheme()
   const computedColorScheme = useComputedColorScheme('light', { getInitialValueInEffect: true })
 
@@ -134,42 +136,44 @@ export function AppNavDrawer({ opened, onClose }: Props) {
                     />
                   </Stack>
 
-                  <Stack gap={6}>
-                    <Text
-                      size="xs"
-                      c="dimmed"
-                      tt="uppercase"
-                      fw={600}
-                      lts={0.5}
-                    >
-                      {t('header.appearance')}
-                    </Text>
-                    <SegmentedControl
-                      fullWidth
-                      value={computedColorScheme}
-                      data={[
-                        {
-                          label: (
-                            <Center>
-                              <IconSun size={14} />
-                              {t('header.theme.light')}
-                            </Center>
-                          ),
-                          value: 'light',
-                        },
-                        {
-                          label: (
-                            <Center>
-                              <IconMoon size={14} />
-                              {t('header.theme.dark')}
-                            </Center>
-                          ),
-                          value: 'dark',
-                        },
-                      ]}
-                      onChange={v => setColorScheme(v as 'light' | 'dark')}
-                    />
-                  </Stack>
+                  {!isHome && (
+                    <Stack gap={6}>
+                      <Text
+                        size="xs"
+                        c="dimmed"
+                        tt="uppercase"
+                        fw={600}
+                        lts={0.5}
+                      >
+                        {t('header.appearance')}
+                      </Text>
+                      <SegmentedControl
+                        fullWidth
+                        value={computedColorScheme}
+                        data={[
+                          {
+                            label: (
+                              <Center>
+                                <IconSun size={14} />
+                                {t('header.theme.light')}
+                              </Center>
+                            ),
+                            value: 'light',
+                          },
+                          {
+                            label: (
+                              <Center>
+                                <IconMoon size={14} />
+                                {t('header.theme.dark')}
+                              </Center>
+                            ),
+                            value: 'dark',
+                          },
+                        ]}
+                        onChange={v => setColorScheme(v as 'light' | 'dark')}
+                      />
+                    </Stack>
+                  )}
                 </Stack>
               </div>
             </Stack>

@@ -1,11 +1,9 @@
 {
   "landing": {
     "hero": {
-      "badge": "登山工具，一站集齊",
-      "title": "你的完整登山工具箱",
+      "title": "你的完整\n登山工具箱",
       "description": "分析路線、追蹤登頂紀錄、規劃多天行程、視覺化每一次冒險——一個工具箱全部搞定。",
-      "ctaPrimary": "探索工具",
-      "ctaSecondary": "查看示範"
+      "ctaPrimary": "探索工具"
     },
     "header": {
       "brand": "TrailKit",
@@ -51,43 +49,32 @@
       }
     },
     "feature-cards": {
-      "badge": "核心工具",
       "title": "登山所需，一應俱全",
       "description": "由登山者為登山者打造的實用工具，挑一個就能直接上路。",
       "cards": {
         "peaks-tracker": {
-          "badgeText": "熱門",
           "title": "百岳登頂紀錄",
           "description": "記錄並視覺化你到訪過的每一座山峰。在互動地圖上查看山峰分布，並與朋友分享你的成果。",
           "linkText": "開啟百岳登頂紀錄"
         },
         "fit-file-viewer": {
-          "badgeText": "必備",
           "title": "FIT 檔案檢視器",
           "description": "匯入運動手錶的 FIT 檔案，立即查看心率區間、海拔剖面、GPS 軌跡與詳細的活動摘要。",
           "linkText": "開啟 FIT 檢視器"
         },
         "trail-map": {
-          "badgeText": "地圖",
           "title": "3D 路線地圖",
           "description": "在互動式 3D 地圖上視覺化你的登山路線，支援地形、衛星影像、等高線與軌跡動畫播放。",
           "linkText": "開啟路線地圖"
-        },
-        "trail-story": {
-          "badgeText": "影片",
-          "title": "山行映像",
-          "description": "把走過的路線做成 3D 飛越影片，加上數據與喜歡的樣式，再輸出成 MP4。",
-          "linkText": "開啟山行映像"
         }
       }
     },
     "why-trailkit": {
-      "badge": "為何選擇 TRAILKIT",
       "title": "一個工具箱，陪你走完全程",
       "description": "從出發前的路線規劃，到下山後的數據回顧，登山所需都在這裡。",
       "stats": {
         "tools": {
-          "value": "5 種",
+          "value": "6 種",
           "label": "核心工具一站整合"
         },
         "peaks": {
@@ -106,40 +93,11 @@
     },
     "footer": {
       "tagline": "實用的登山工具箱——規劃、追蹤、回味每一條山徑。",
-      "copyright": "© 2026 TrailKit。以 ❤️ 為登山社群打造。",
-      "nav": {
-        "tools": {
-          "title": "工具",
-          "links": {
-            "peaksTracker": "百岳登頂紀錄",
-            "fitFileViewer": "FIT 檔案檢視器",
-            "interactiveDemo": "互動示範",
-            "trailStory": "山行映像",
-            "trailRecap": "足跡回顧"
-          }
-        },
-        "resources": {
-          "title": "資源",
-          "links": {
-            "documentation": "文件",
-            "blog": "部落格",
-            "changelog": "更新日誌",
-            "github": "GitHub"
-          }
-        },
-        "community": {
-          "title": "社群",
-          "links": {
-            "discord": "Discord",
-            "contribute": "參與貢獻",
-            "featureRequests": "功能建議",
-            "privacyPolicy": "隱私政策"
-          }
-        }
-      }
+      "copyright": "© 2026 TrailKit。為登山社群打造。",
+      "resources": "資源"
     },
     "cta": {
-      "title": "準備好探索山林了嗎？",
+      "title": "準備好探索\n山林了嗎？",
       "description": "規劃你的下一次登山冒險——整理路線、追蹤進度、與夥伴分享每一條山徑。",
       "ctaPrimary": "開始探險",
       "ctaSecondary": "查看示範"

@@ -4,6 +4,9 @@ export const mantineCssVariableResolver: CSSVariablesResolver = () => ({
   variables: {
     '--color-sepia-9': '#3d3228',
     '--day-plan-summary-border': '#E8D4A8',
+    '--landing-ground': '#1c1817',
+    '--landing-ground-deep': '#141110',
+    '--landing-sky-shade': '#182234',
   },
   light: {
     '--text-emphasis': '#1A1A1A',
