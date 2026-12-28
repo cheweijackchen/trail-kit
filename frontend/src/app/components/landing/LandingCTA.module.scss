@@ -1,0 +1,27 @@
+// Single column: the photo sits above the text and fades out at both ends.
+.shade {
+  background: linear-gradient(
+    to bottom,
+    var(--landing-ground),
+    color-mix(in srgb, var(--landing-ground) 0%, transparent) 30%,
+    color-mix(in srgb, var(--landing-ground) 0%, transparent) 72%,
+    var(--landing-ground) 99%
+  );
+
+  // Side by side: fade the top edge and the side behind the text.
+  @media (min-width: mantine.$mantine-breakpoint-md) {
+    background:
+      linear-gradient(
+        to bottom,
+        var(--landing-ground),
+        color-mix(in srgb, var(--landing-ground) 20%, transparent) 28%,
+        color-mix(in srgb, var(--landing-ground) 0%, transparent) 60%
+      ),
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--landing-ground) 90%, transparent),
+        color-mix(in srgb, var(--landing-ground) 72%, transparent) 38%,
+        color-mix(in srgb, var(--landing-ground) 0%, transparent) 68%
+      );
+  }
+}

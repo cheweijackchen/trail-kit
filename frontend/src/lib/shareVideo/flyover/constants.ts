@@ -229,15 +229,6 @@ export const FLYOVER_TRANSITION_SECONDS: Record<FlyoverTransitionKind, number> =
 export const FLYOVER_FLIGHT_MARGIN = 1.2
 /** Steepest pitch (degrees from straight down) at the top of a flight; flatter would ask for tiles up to the horizon. */
 export const FLYOVER_FLIGHT_PITCH = 20
-/** How the route a flight heads for stands out from the other remaining ones. */
-export const FLYOVER_FLIGHT_HIGHLIGHT = {
-  /** Multiplies its line width. */
-  widthScale: 2.2,
-  opacity: 1,
-  /** Shares of the flight it takes to appear at the start, and to get back to normal before landing. */
-  fadeIn: 0.25,
-  fadeOut: 0.3,
-} as const
 /** Height a transition keeps above the ground, unless the segments it joins are closer to it themselves. */
 export const FLYOVER_TRANSITION_CLEARANCE_M = 60
 /** Highest a transition rises over mountains in its way (meters, as drawn), so that a short pan does not turn into a flight. */

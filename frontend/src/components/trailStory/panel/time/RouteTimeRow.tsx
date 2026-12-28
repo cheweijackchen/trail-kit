@@ -8,6 +8,7 @@ import { getShareColorVariable } from '@/lib/shareImage/resolveStyle'
 import type { ShareColor } from '@/lib/shareImage/types'
 import { FLYOVER_SEGMENT_MIN_SECONDS } from '@/lib/shareVideo/flyover/constants'
 import { LevelSlider } from '../LevelSlider'
+import { getLockIconClass } from './lockIcon'
 
 interface Props {
   name: string;
@@ -48,10 +49,10 @@ export function RouteTimeRow({ name, color, effectiveSeconds, pickedSeconds, max
         </span>
         <span className="shrink-0 font-mono text-[13px]">{shownSeconds}</span>
         <ActionIcon
-          variant="subtle"
+          variant="transparent"
           color="gray"
           size={44}
-          className={clsx('shrink-0', locked ? 'bg-(--ts-soft)! text-(--mantine-color-text)!' : 'text-(--ts-muted)!')}
+          className={clsx('-mr-1 -ml-3', getLockIconClass(locked))}
           disabled={lockDisabled}
           aria-pressed={locked}
           aria-label={t('time.lockRoute', { name })}

@@ -78,8 +78,6 @@ export interface FlyoverFrameSegment {
   inTransition: boolean;
   /** 0..1: how far the picture has faded to black. */
   blackout: number;
-  /** The route a flight heads for and how much (0..1) it stands out; absent outside flights. */
-  upcoming?: { index: number; strength: number; };
 }
 
 export interface FlyoverFrame {

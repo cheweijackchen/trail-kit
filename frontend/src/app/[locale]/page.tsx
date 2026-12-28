@@ -6,11 +6,13 @@ import { LandingWhyTrailKit } from '../components/landing/LandingWhyTrailKit'
 
 export default function LandingPage() {
   return (
-    <AppLayout>
-      <LandingHero />
-      <LandingFeatureCards />
-      <LandingWhyTrailKit />
-      <LandingCTA />
+    <AppLayout transparentHeader>
+      <div className="bg-(--landing-ground) text-(--mantine-color-stone-0)">
+        <LandingHero />
+        <LandingFeatureCards />
+        <LandingCTA />
+        <LandingWhyTrailKit />
+      </div>
     </AppLayout>
   )
 }

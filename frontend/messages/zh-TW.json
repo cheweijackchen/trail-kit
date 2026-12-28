@@ -1,11 +1,9 @@
 {
   "landing": {
     "hero": {
-      "badge": "登山工具，一站集齊",
-      "title": "你的完整登山工具箱",
+      "title": "你的完整\n登山工具箱",
       "description": "分析路線、追蹤登頂紀錄、規劃多天行程、視覺化每一次冒險——一個工具箱全部搞定。",
-      "ctaPrimary": "探索工具",
-      "ctaSecondary": "查看示範"
+      "ctaPrimary": "探索工具"
     },
     "header": {
       "brand": "TrailKit",
@@ -51,43 +49,32 @@
       }
     },
     "feature-cards": {
-      "badge": "核心工具",
       "title": "登山所需，一應俱全",
       "description": "由登山者為登山者打造的實用工具，挑一個就能直接上路。",
       "cards": {
         "peaks-tracker": {
-          "badgeText": "熱門",
           "title": "百岳登頂紀錄",
           "description": "記錄並視覺化你到訪過的每一座山峰。在互動地圖上查看山峰分布，並與朋友分享你的成果。",
           "linkText": "開啟百岳登頂紀錄"
         },
         "fit-file-viewer": {
-          "badgeText": "必備",
           "title": "FIT 檔案檢視器",
           "description": "匯入運動手錶的 FIT 檔案，立即查看心率區間、海拔剖面、GPS 軌跡與詳細的活動摘要。",
           "linkText": "開啟 FIT 檢視器"
         },
         "trail-map": {
-          "badgeText": "地圖",
           "title": "3D 路線地圖",
           "description": "在互動式 3D 地圖上視覺化你的登山路線，支援地形、衛星影像、等高線與軌跡動畫播放。",
           "linkText": "開啟路線地圖"
-        },
-        "trail-story": {
-          "badgeText": "影片",
-          "title": "山行映像",
-          "description": "把走過的路線做成 3D 飛越影片，加上數據與喜歡的樣式，再輸出成 MP4。",
-          "linkText": "開啟山行映像"
         }
       }
     },
     "why-trailkit": {
-      "badge": "為何選擇 TRAILKIT",
       "title": "一個工具箱，陪你走完全程",
       "description": "從出發前的路線規劃，到下山後的數據回顧，登山所需都在這裡。",
       "stats": {
         "tools": {
-          "value": "5 種",
+          "value": "6 種",
           "label": "核心工具一站整合"
         },
         "peaks": {
@@ -106,40 +93,11 @@
     },
     "footer": {
       "tagline": "實用的登山工具箱——規劃、追蹤、回味每一條山徑。",
-      "copyright": "© 2026 TrailKit。以 ❤️ 為登山社群打造。",
-      "nav": {
-        "tools": {
-          "title": "工具",
-          "links": {
-            "peaksTracker": "百岳登頂紀錄",
-            "fitFileViewer": "FIT 檔案檢視器",
-            "interactiveDemo": "互動示範",
-            "trailStory": "山行映像",
-            "trailRecap": "足跡回顧"
-          }
-        },
-        "resources": {
-          "title": "資源",
-          "links": {
-            "documentation": "文件",
-            "blog": "部落格",
-            "changelog": "更新日誌",
-            "github": "GitHub"
-          }
-        },
-        "community": {
-          "title": "社群",
-          "links": {
-            "discord": "Discord",
-            "contribute": "參與貢獻",
-            "featureRequests": "功能建議",
-            "privacyPolicy": "隱私政策"
-          }
-        }
-      }
+      "copyright": "© 2026 TrailKit。為登山社群打造。",
+      "resources": "資源"
     },
     "cta": {
-      "title": "準備好探索山林了嗎？",
+      "title": "準備好探索\n山林了嗎？",
       "description": "規劃你的下一次登山冒險——整理路線、追蹤進度、與夥伴分享每一條山徑。",
       "ctaPrimary": "開始探險",
       "ctaSecondary": "查看示範"
@@ -810,18 +768,21 @@
         "standard": "標準地圖"
       },
       "terrain": "3D 地形",
+      "terrainOff": "關閉",
+      "terrainSwitch": "顯示 3D 地形",
       "exaggeration": "地形誇張度",
       "exaggerationNote": "1.0× 是實際比例，數字越大山看起來越高。",
       "flatNote": "關閉 3D 地形時，地圖是平面。",
       "loadFailed": "部分底圖沒有載入，畫面可能缺圖。請檢查網路，或改用另一種底圖。",
+      "overlays": "地圖標示",
       "peakLabels": "山峰標記",
       "peakLabelsNote": "顯示路線附近山峰的名稱與海拔。",
       "placeNames": "地名",
       "placeNamesBuiltIn": "標準地圖本身就有地名。",
       "appliesWithRoute": "匯入路線後會套用",
       "contourLines": "等高線",
-      "contourLinesNote": "每 100 m 一條線（鏡頭很遠時 250 m），在 500 m 的倍數標示高度。",
-      "contourLinesNoRouteNote": "每 100 m 一條線（鏡頭很遠時 250 m），匯入路線後會標示高度。",
+      "contourLinesNote": "每 100 m 一條線。",
+      "contourLinesNoRouteNote": "每 100 m 一條線，匯入路線後會標示高度。",
       "overlayFailed": "部分地名或等高線沒有載入，畫面上會缺少或不完整。請檢查網路，再把開關關掉重開。"
     },
     "camera": {
@@ -857,10 +818,10 @@
       "handle": "{name} 的顯示秒數",
       "seconds": "{value} 秒",
       "km": "{value} 公里",
-      "overLimit": "照片停留合計最多 120 秒，沒有加長",
-      "overLimitWithNotes": "照片停留與標註減速合計最多 120 秒，沒有加長",
-      "lockLimit": "總長度已鎖住，路線會太短，沒有加長",
-      "lockLimitMove": "總長度已鎖住，移過去路線會太短，沒有移動"
+      "overLimit": "照片停留合計最多 120 秒，沒有加長。",
+      "overLimitWithNotes": "照片停留與標註減速合計最多 120 秒，沒有加長。",
+      "lockLimit": "總長度已鎖住，路線會太短，沒有加長。",
+      "lockLimitMove": "總長度已鎖住，移過去路線會太短，沒有移動。"
     },
     "cameraViews": {
       "tab": "鏡頭視角",
@@ -871,9 +832,9 @@
       "addNearby": "加在最近空位",
       "addFull": "沒有空位，請把影片加長",
       "addPlaying": "暫停後可加入",
-      "hintMouse": "視角 {index}：拖曳旋轉、滾輪縮放",
-      "hintTouch": "視角 {index}：拖曳旋轉、雙指縮放",
-      "hintRaised": "視角 {index}：山擋住移動點，鏡頭已自動抬高",
+      "hintMouse": "視角 {index}：拖曳旋轉、滾輪縮放。",
+      "hintTouch": "視角 {index}：拖曳旋轉、雙指縮放。",
+      "hintRaised": "視角 {index}：山擋住移動點，鏡頭已自動抬高。",
       "delete": "刪除",
       "done": "完成",
       "intro": "開場",
@@ -893,7 +854,7 @@
       "guideCompact": "按「加入視角」開始",
       "highest": "最高點",
       "suggestion": "建議視角：{name}，{time} 秒，按下加入",
-      "suggestionFull": "建議視角：{name}，{time} 秒。沒有空位，請把影片加長"
+      "suggestionFull": "建議視角：{name}，{time} 秒。沒有空位，請把影片加長。"
     },
     "media": {
       "kindLabel": "媒體類型",
@@ -944,16 +905,16 @@
       "choose": "路線經過這裡不只一次，要放在哪一次？",
       "errors": {
         "stopLimit": "照片停留與標註減速合計最多 120 秒，請先縮短秒數或移除部分照片、標註。",
-        "badCoordinate": "請輸入「緯度, 經度」，例如 24.47550, 121.21350",
-        "tooFar": "離路線約 {km} 公里，請確認經緯度",
+        "badCoordinate": "請輸入「緯度, 經度」，例如 24.47550, 121.21350。",
+        "tooFar": "離路線約 {km} 公里，請確認經緯度。",
         "lockLimit": "總長度已鎖住，路線會短於最短長度。請解鎖總長度，或減少照片與標註的秒數。"
       },
       "pick": {
-        "prompt": "點一下路線，放置照片",
+        "prompt": "點一下路線，放置照片。",
         "cancel": "取消放置",
-        "tooFar": "離路線太遠，請點靠近路線的地方",
-        "notReady": "地圖還在載入，請稍後再試",
-        "notePrompt": "點一下路線，放置標註"
+        "tooFar": "離路線太遠，請點靠近路線的地方。",
+        "notReady": "地圖還在載入，請稍後再試。",
+        "notePrompt": "點一下路線，放置標註。"
       },
       "caption": "文字註記",
       "captionPlaceholder": "選填，會顯示在照片上",
@@ -983,7 +944,7 @@
           "s": "調整下緣",
           "se": "調整右下角"
         },
-        "hint": "拖曳四角或四邊改大小，拖框內移動；也可用方向鍵",
+        "hint": "拖曳四角或四邊改大小，拖框內移動；也可用方向鍵。",
         "reset": "重設",
         "cancel": "取消",
         "apply": "套用"
@@ -1216,7 +1177,7 @@
       "handle": "{title} 的顯示秒數",
       "seconds": "{value} 秒",
       "added": "+{value} 秒",
-      "crowded": "{title}：太密集，文字不會顯示"
+      "crowded": "{title}：太密集，文字不會顯示。"
     }
   },
   "trail-recap": {
@@ -1229,7 +1190,7 @@
       "drop": "拖放路線檔，或點這裡選擇",
       "formats": "FIT 或 GPX，{maxSize} MB 以內",
       "useDemo": "用示範路線試試看",
-      "privacy": "檔案只在你的瀏覽器裡讀取，不會上傳",
+      "privacy": "檔案只在你的瀏覽器裡讀取，不會上傳。",
       "demoName": "Formosa Trail 40k",
       "showcaseAlt": "「空拍儀表」影片模板的畫面：衛星地形上的 Formosa Trail 40k 路線，搭配海拔與總計數據",
       "errors": {

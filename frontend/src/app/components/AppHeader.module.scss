@@ -44,3 +44,26 @@
     background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
   }
 }
+
+// The landing page header floats over the hero photo.
+.transparentShell:global(.mantine-AppShell-header) {
+  background-color: transparent;
+}
+
+.transparent {
+  transition: background-color 200ms ease, backdrop-filter 200ms ease;
+
+  // The dimmed caret colour disappears against the photo.
+  :global(.tabler-icon-chevron-down) {
+    color: var(--mantine-color-white);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.scrolled {
+  background-color: color-mix(in srgb, var(--landing-ground) 92%, transparent);
+  backdrop-filter: blur(12px);
+}
