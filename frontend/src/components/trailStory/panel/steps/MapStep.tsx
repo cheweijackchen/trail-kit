@@ -29,48 +29,15 @@ export function MapStep({ loadFailed = false, overlayFailed = false }: Props) {
   const namesBuiltIn = baseMap === 'standard'
 
   return (
-    <div className="flex flex-col gap-6">
-      <Field label={t('baseMap')}>
-        <BaseMapPicker
-          value={baseMap}
-          onChange={value => updateSettings({ baseMap: value })}
-        />
-        {loadFailed && (
-          <Alert
-            color="orange"
-            icon={(
-              <IconAlertTriangle
-                aria-hidden
-                size={18}
-              />
-            )}
-          >
-            {t('loadFailed')}
-          </Alert>
-        )}
-      </Field>
-      <Field label={t('overlays')}>
-        <div className="flex flex-col gap-2">
-          <Switch
-            label={t('peakLabels')}
-            description={t(hasRoute ? 'peakLabelsNote' : 'appliesWithRoute')}
-            checked={peakLabels}
-            onChange={event => updateSettings({ peakLabels: event.currentTarget.checked })}
+    // Tablets: two columns. The second row takes the slack, so the terrain stays right under the base map.
+    <div className="flex flex-col gap-6 md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:items-start md:max-lg:grid-rows-[auto_1fr]">
+      <div className="min-w-0">
+        <Field label={t('baseMap')}>
+          <BaseMapPicker
+            value={baseMap}
+            onChange={value => updateSettings({ baseMap: value })}
           />
-          <Switch
-            label={t('placeNames')}
-            description={namesBuiltIn ? t('placeNamesBuiltIn') : (!hasRoute && t('appliesWithRoute'))}
-            disabled={namesBuiltIn}
-            checked={namesBuiltIn || placeNames}
-            onChange={event => updateSettings({ placeNames: event.currentTarget.checked })}
-          />
-          <Switch
-            label={t('contourLines')}
-            description={t(hasRoute ? 'contourLinesNote' : 'contourLinesNoRouteNote')}
-            checked={contourLines}
-            onChange={event => updateSettings({ contourLines: event.currentTarget.checked })}
-          />
-          {overlayFailed && (
+          {loadFailed && (
             <Alert
               color="orange"
               icon={(
@@ -80,14 +47,54 @@ export function MapStep({ loadFailed = false, overlayFailed = false }: Props) {
                 />
               )}
             >
-              {t('overlayFailed')}
+              {t('loadFailed')}
             </Alert>
           )}
-        </div>
-      </Field>
-      <SettingsAccordion>
-        <TerrainSettings />
-      </SettingsAccordion>
+        </Field>
+      </div>
+      <div className="min-w-0 md:max-lg:col-start-2 md:max-lg:row-span-2 md:max-lg:row-start-1">
+        <Field label={t('overlays')}>
+          <div className="flex flex-col gap-2">
+            <Switch
+              label={t('peakLabels')}
+              description={t(hasRoute ? 'peakLabelsNote' : 'appliesWithRoute')}
+              checked={peakLabels}
+              onChange={event => updateSettings({ peakLabels: event.currentTarget.checked })}
+            />
+            <Switch
+              label={t('placeNames')}
+              description={namesBuiltIn ? t('placeNamesBuiltIn') : (!hasRoute && t('appliesWithRoute'))}
+              disabled={namesBuiltIn}
+              checked={namesBuiltIn || placeNames}
+              onChange={event => updateSettings({ placeNames: event.currentTarget.checked })}
+            />
+            <Switch
+              label={t('contourLines')}
+              description={t(hasRoute ? 'contourLinesNote' : 'contourLinesNoRouteNote')}
+              checked={contourLines}
+              onChange={event => updateSettings({ contourLines: event.currentTarget.checked })}
+            />
+            {overlayFailed && (
+              <Alert
+                color="orange"
+                icon={(
+                  <IconAlertTriangle
+                    aria-hidden
+                    size={18}
+                  />
+                )}
+              >
+                {t('overlayFailed')}
+              </Alert>
+            )}
+          </div>
+        </Field>
+      </div>
+      <div className="min-w-0">
+        <SettingsAccordion>
+          <TerrainSettings />
+        </SettingsAccordion>
+      </div>
     </div>
   )
 }

@@ -16,15 +16,20 @@ export function PhotoEditor({ photo, media }: Props) {
   const t = useTranslations('trail-story.media')
 
   return (
-    <div className="flex flex-col gap-3">
-      <PhotoCaptionField
-        value={photo.caption}
-        onChange={caption => media.update(photo.id, { caption })}
-      />
-      <PhotoRatioPicker
-        photo={photo}
-        onChange={crop => media.update(photo.id, { crop })}
-      />
+    // Tablets: the shape of the photo beside its caption and time.
+    <div className="flex flex-col gap-3 md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:items-start md:max-lg:gap-x-6">
+      <div className="min-w-0">
+        <PhotoCaptionField
+          value={photo.caption}
+          onChange={caption => media.update(photo.id, { caption })}
+        />
+      </div>
+      <div className="min-w-0 md:max-lg:col-start-2 md:max-lg:row-span-2 md:max-lg:row-start-1">
+        <PhotoRatioPicker
+          photo={photo}
+          onChange={crop => media.update(photo.id, { crop })}
+        />
+      </div>
       <div className="flex items-center justify-between gap-2 text-xs font-semibold">
         <span>{t('seconds')}</span>
         <SecondsStepper

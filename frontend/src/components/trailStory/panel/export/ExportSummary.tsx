@@ -46,7 +46,7 @@ export function ExportSummary({ durationMs, aspect, quality, fps }: Props) {
       </div>
       <dl
         aria-labelledby={titleId}
-        className="m-0 grid grid-cols-2 gap-3"
+        className="m-0 grid grid-cols-2 gap-3 md:max-lg:grid-cols-4"
       >
         {items.map(item => (
           <div
