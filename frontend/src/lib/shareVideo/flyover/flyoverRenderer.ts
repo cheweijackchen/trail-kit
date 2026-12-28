@@ -361,7 +361,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
   let lease: MapLease<FlyoverMapHandle> | null = null
   /** The camera of the last stage draw, for `projectStage`. */
   let stageFrame: FlyoverFrame | null = null
-  /** The pins of the last stage draw, far to near, with their tips in stage pixels, for `stagePinAt`. */
+  /** The pins of the last stage draw, bottom to top, with their tips in stage pixels, for `stagePinAt`. */
   let stagePins: { width: number; height: number; unit: number; placed: PlacedPin[]; } | null = null
   let failed = false
   let styleRequested = false
@@ -468,7 +468,10 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     return Math.hypot(x, y, altM - pose.altitudeM)
   }
 
-  /** The pins in front of the camera, far to near, with their tips in the pixels of the map canvas. */
+  /**
+   * The pins in front of the camera, bottom to top: those under the moving point, then those over it, each far to near.
+   * Their tips are in the pixels of the map canvas.
+   */
   function placePins(map: FlyoverMapHandle, frame: FlyoverFrame, pins: readonly VideoPin[]): PlacedPin[] {
     // A held picture is from another camera or terrain: the pins would not sit on their places.
     if (!pins.length || map.isHolding()) {
@@ -485,7 +488,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
             ...map.project(pin.lng, pin.lat),
           }]
       })
-      .sort((a, b) => b.away - a.away)
+      .sort((a, b) => Number(!!a.pin.overPoint) - Number(!!b.pin.overPoint) || b.away - a.away)
   }
 
   /** For the foreground: coordinates in video units. `toUnits` as in `drawMarker`. */
@@ -502,9 +505,10 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     }
   }
 
-  /** `toUnits` as in `drawMarker`. */
-  function drawPins(ctx: VideoContext2D, placed: readonly PlacedPin[], toUnits: { x: number; y: number; scale: number; }) {
-    placed.forEach(({ pin, x, y }) => pin.draw(ctx, (x - toUnits.x) * toUnits.scale, (y - toUnits.y) * toUnits.scale))
+  /** The pins of one side of the moving point. `toUnits` as in `drawMarker`. */
+  function drawPins(ctx: VideoContext2D, placed: readonly PlacedPin[], overPoint: boolean, toUnits: { x: number; y: number; scale: number; }) {
+    placed.filter(({ pin }) => !!pin.overPoint === overPoint)
+      .forEach(({ pin, x, y }) => pin.draw(ctx, (x - toUnits.x) * toUnits.scale, (y - toUnits.y) * toUnits.scale))
   }
 
   function drawOverlay(ctx: VideoContext2D, tMs: number, { progress, markerAlpha, segment, camera: { bearingDeg } }: FlyoverFrame) {
@@ -734,16 +738,15 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       if (!handle.isHolding()) {
         labels()?.draw(ctx, tMs)
       }
-      drawPins(ctx, placePins(handle, frame, pins), {
+      const placed = placePins(handle, frame, pins)
+      const toVideo = {
         x: 0,
         y: 0,
         scale: size.width / width,
-      })
-      drawMarker(ctx, handle, frame, {
-        x: 0,
-        y: 0,
-        scale: size.width / width,
-      })
+      }
+      drawPins(ctx, placed, false, toVideo)
+      drawMarker(ctx, handle, frame, toVideo)
+      drawPins(ctx, placed, true, toVideo)
       drawBlackout(ctx, frame, size.width, size.height)
       drawOverlay(ctx, tMs, frame)
       foreground?.(ctx, locator(handle, frame, {
@@ -804,17 +807,23 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
           unit,
           placed,
         }
-        // Like the marker, not clipped to the frame.
+      }
+      // Like the marker, not clipped to the frame.
+      const drawStagePins = (overPoint: boolean) => {
+        if (!placed.length) {
+          return
+        }
         ctx.save()
         ctx.translate(stage.frame.x, stage.frame.y)
         ctx.scale(unit, unit)
-        withFrameWidth(ctx, stage.frame.width, () => drawPins(ctx, placed, {
+        withFrameWidth(ctx, stage.frame.width, () => drawPins(ctx, placed, overPoint, {
           x: stage.frame.x,
           y: stage.frame.y,
           scale: 1 / unit,
         }))
         ctx.restore()
       }
+      drawStagePins(false)
       if (!view || isMarkerAhead(handle, frame)) {
         // The marker is not part of the overlay: it may sit outside the frame, so it is not clipped.
         ctx.save()
@@ -827,6 +836,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
         })
         ctx.restore()
       }
+      drawStagePins(true)
       if (!view) {
         drawBlackout(ctx, frame, width, height)
         inFrame(ctx, stage, () => {

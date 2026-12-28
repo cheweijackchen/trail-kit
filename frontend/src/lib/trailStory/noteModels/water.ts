@@ -1,8 +1,6 @@
 /** Models of the 'water' icons (water and weather) that have none among the common ones. */
 import { MARKER_ART as ART, NOTE_INK, NOTE_WHITE } from '../noteStyle'
-
-import { ellipsePath, filled, line, polygon, roundBox } from './shapes'
-import type { ModelPaint, ModelShape } from './shapes'
+import { ellipsePath, filled, line, MODEL_COLORS, type ModelPaint, type ModelShape, polygon, roundBox } from './shapes'
 
 const ART_WATER = {
   cloud: '#F7F6F2',
@@ -13,14 +11,14 @@ const ART_WATER = {
   fogDeep: '#93A3AE',
   bankShade: '#8FA05F',
   reed: '#5F7A40',
-  waterDeep: '#3F7A9C',
+  waterDeep: MODEL_COLORS.waterDeep,
   waterLit: '#8CC5DD',
-  sun: '#F2B83B',
-  sunLit: '#FFD76A',
+  sun: MODEL_COLORS.sun,
+  sunLit: MODEL_COLORS.sunLit,
   bolt: '#FFD23F',
   carrot: '#E4803D',
   rainbowRed: '#D9604A',
-  rainbowYellow: '#F2C14E',
+  rainbowYellow: MODEL_COLORS.gold,
   rainbowGreen: '#86AD62',
   rainbowBlue: '#4F8DB3',
 } as const

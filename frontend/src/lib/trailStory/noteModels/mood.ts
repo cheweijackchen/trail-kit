@@ -1,16 +1,16 @@
 /** Models of the activities and moods. */
 import { MARKER_ART as ART, NOTE_INK, NOTE_WHITE } from '../noteStyle'
-import { box, corners, ellipsePath, extrude, filled, line, type ModelShape, polygon, round, roundBox } from './shapes'
+import { box, corners, ellipsePath, extrude, filled, line, MODEL_COLORS, type ModelShape, polygon, round, roundBox } from './shapes'
 
 const ART_MOOD = {
-  gold: '#F2C14E',
-  goldShade: '#C8922F',
+  gold: MODEL_COLORS.gold,
+  goldShade: MODEL_COLORS.goldShade,
   flameCore: '#FFE08A',
   flameMid: '#F59B36',
   flameOuter: '#E45A2B',
   flameShade: '#A52F1E',
-  goldLight: '#FBDD8A',
-  paper: '#FBF6E9',
+  goldLight: MODEL_COLORS.goldLight,
+  paper: MODEL_COLORS.paper,
   paperShade: '#D9CDB0',
   tear: '#8FD0EA',
   red: '#D9604C',

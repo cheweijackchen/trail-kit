@@ -1,13 +1,16 @@
 import { ColorSwatch, SegmentedControl, UnstyledButton } from '@mantine/core'
 import clsx from 'clsx'
 import { NAV_SEGMENT_CLASSES } from '@/app/components/navSegments'
+import type { IconMarkerStyle } from '@/lib/trailStory/noteMarkerDraw'
 import type { FigureSize, MapTone, ModelColor } from '../types'
 
 interface Props {
+  style: IconMarkerStyle;
   color: ModelColor;
   palette: readonly string[];
   tone: MapTone;
   size: FigureSize;
+  onStyleChange: (style: IconMarkerStyle) => void;
   onColorChange: (color: ModelColor) => void;
   onToneChange: (tone: MapTone) => void;
   onSizeChange: (size: FigureSize) => void;
@@ -15,9 +18,29 @@ interface Props {
 
 const SELECTED_RING = 'outline-2 outline-offset-2 outline-(--surface-inverse) outline-solid'
 
-export function NoteModelControls({ color, palette, tone, size, onColorChange, onToneChange, onSizeChange }: Props) {
+export function NoteModelControls({ style, color, palette, tone, size, onStyleChange, onColorChange, onToneChange, onSizeChange }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <SegmentedControl
+        aria-label="Marker style"
+        classNames={NAV_SEGMENT_CLASSES}
+        value={style}
+        data={[
+          {
+            value: 'model',
+            label: 'Model',
+          },
+          {
+            value: 'sticker',
+            label: 'Sticker',
+          },
+          {
+            value: 'patch',
+            label: 'Patch',
+          },
+        ]}
+        onChange={value => onStyleChange(value as IconMarkerStyle)}
+      />
       <div
         role="group"
         aria-label="Note color"

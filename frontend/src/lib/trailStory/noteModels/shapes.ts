@@ -1,10 +1,26 @@
 /** The shapes the models of the notes are built from. */
-import type { ModelPaint, ModelShape } from '../noteMarkerModels'
-import { NOTE_INK } from '../noteStyle'
+import { ellipsePath, type ModelPaint, type ModelShape } from '../noteMarkerModels'
+import { MARKER_ART as ART, NOTE_INK } from '../noteStyle'
 
 export { ellipsePath, type ModelPaint, type ModelShape } from '../noteMarkerModels'
 
 export type Point = readonly [number, number]
+
+/** Colors that more than one category paints with, besides those of `MARKER_ART`. */
+export const MODEL_COLORS = {
+  sun: '#F2B83B',
+  sunLit: '#FFD76A',
+  gold: '#F2C14E',
+  goldShade: '#C8922F',
+  goldLight: '#FBDD8A',
+  honey: '#F4C85A',
+  waterDeep: '#3F7A9C',
+  paper: '#FBF6E9',
+  skin: '#EBB892',
+  skinShade: '#C68F6A',
+  hill: '#7F9A58',
+  hillShade: '#5F7744',
+} as const
 
 export const filled = (d: string, fill: ModelPaint): ModelShape => ({
   d,
@@ -34,6 +50,30 @@ export const outlined = (d: string, fill: ModelPaint, width = 2.5): ModelShape =
   stroke: NOTE_INK,
   width,
 })
+
+/** A slab seen from the upper left: its side behind its face. */
+export const slab = (d: string, side: ModelPaint, face: ModelPaint): ModelShape[] => [
+  {
+    d,
+    fill: side,
+    stroke: side,
+    width: 10,
+  },
+  filled(d, face),
+]
+
+/** A line over a wider one, which shows as its rim, `edge` wider in all. */
+export const rimmed = (d: string, rim: ModelPaint, stroke: ModelPaint, width: number, edge = 6): ModelShape[] => [
+  line(d, rim, width + edge),
+  line(d, stroke, width),
+]
+
+/** A wheel seen a little from the side: its tread behind, the tire and the hub. */
+export const wheel = (x: number, y: number, r: number): ModelShape[] => [
+  filled(ellipsePath(x + 5, y - 3, r), ART.cameraSide),
+  filled(ellipsePath(x, y, r), NOTE_INK),
+  filled(ellipsePath(x, y, r * 0.45), ART.snowShade),
+]
 
 /** The corners of a path of absolute M, L, C, Q and Z commands, its curves cut into short straight pieces. */
 export const corners = (d: string): Point[] => (d.match(/[MLCQ][^MLCQZ]*/g) ?? []).reduce<Point[]>((points, command) => {

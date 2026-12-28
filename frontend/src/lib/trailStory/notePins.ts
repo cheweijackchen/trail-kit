@@ -174,6 +174,8 @@ function standingMarker({ note, style, size, level, pointReach, alpha }: MarkerP
       id: note.id,
       draw: (ctx, x, y) => faded(ctx, alpha, () => draw(ctx, x, y)),
       contains: shape.contains,
+      // A model stands on its place: the moving point passes behind it.
+      ...(shown === 'model' && { overPoint: true }),
     },
   }
 }
@@ -213,7 +215,7 @@ export function getNotePlaces(notes: readonly TrailNote[], segments: readonly Tr
 }
 
 export interface NotePins {
-  /** The pins of the notes, then the photo pins, then the badges on those. */
+  /** The pins of the notes, then the photo pins, then the badges on those. Models are `overPoint`. */
   pins: VideoPin[];
   /** By the id of every note of a place that has a marker, shown or not. */
   markers: ReadonlyMap<string, NoteMarker>;

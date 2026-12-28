@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { VideoContext2D, VideoPin } from '@/lib/shareVideo/types'
+import { NOTE_ICON_AREA_IDS, NOTE_ICON_AREAS } from './noteIconAreas'
 import { COMMON_NOTE_ICON_IDS, getNoteIcon, NOTE_ICONS, OPEN_NOTE_ICON_IDS } from './noteIcons'
 import { NOTE_MODELS } from './noteMarkerModels'
 import { getNoteMarkerShape } from './noteMarkerShape'
@@ -119,6 +120,13 @@ describe('note marker styles', () => {
     }
   })
 
+  it('puts only the models over the moving point', () => {
+    for (const style of NOTE_MARKER_STYLES) {
+      expect(pinOf({ icon: 'mountain' }, style).overPoint, style).toBe(style === 'model' ? true : undefined)
+      expect(pinOf({ icon: null }, style).overPoint, style).toBeUndefined()
+    }
+  })
+
   it('fills a closed icon with the color', () => {
     const d = getNoteIcon('mountain')!.paths[0]
     expect(draw({ icon: 'mountain' }, 'sticker').painted).toContainEqual({
@@ -128,8 +136,23 @@ describe('note marker styles', () => {
     })
   })
 
-  it('has open icons and models only of icons there are', () => {
-    for (const id of [...OPEN_NOTE_ICON_IDS, ...Object.keys(NOTE_MODELS)]) {
+  it('colors the areas of an icon that has them, over a white backing of the same', () => {
+    const [area] = NOTE_ICON_AREAS.get('toilet-paper')!.paths
+    const painted = draw({
+      icon: 'toilet-paper',
+      color: '#123456',
+    }, 'sticker').painted.filter(item => item.op === 'fill' && item.d === area)
+    expect(painted.map(item => item.color)).toEqual(['#FFFFFF', '#123456'])
+  })
+
+  it('has areas only of icons there are', () => {
+    expect(NOTE_ICON_AREA_IDS.filter(id => !getNoteIcon(id))).toEqual([])
+    const areas = [...NOTE_ICON_AREAS.values()].flatMap(icon => icon.backing.paths)
+    expect(areas.filter(d => !d.endsWith('z'))).toEqual([])
+  })
+
+  it('has open icons only of icons there are, and the common models', () => {
+    for (const id of OPEN_NOTE_ICON_IDS) {
       expect(getNoteIcon(id), id).toBeDefined()
     }
     expect(Object.keys(NOTE_MODELS).sort()).toEqual([...COMMON_NOTE_ICON_IDS].sort())

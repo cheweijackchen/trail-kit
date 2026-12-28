@@ -61,7 +61,7 @@ const tier = (y: number, width: number, height: number, lit: ModelPaint) => [
   polygon(`0,${y - height} ${width},${y} 0,${y + 9}`, 'dark'),
 ]
 
-/** By icon id; an icon without a model of its own stands on the base as a thick cut-out. */
+/** The ten common icons, by id; the others are in `noteModels/`, which has them all together. */
 export const NOTE_MODELS: Readonly<Record<string, readonly ModelShape[]>> = {
   'mountain': [
     polygon('8,-6 32,-74 56,-8', ART.rockBack),

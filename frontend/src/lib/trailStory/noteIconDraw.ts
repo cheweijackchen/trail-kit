@@ -4,19 +4,22 @@ import type { NoteIcon } from './noteIcons'
 const GRID = 24
 const STROKE = 2
 
-const paths = new WeakMap<NoteIcon, Path2D[]>()
+/** An icon, or anything else made of paths on its grid. */
+type Drawing = Pick<NoteIcon, 'paths'>
 
-const merged = new WeakMap<NoteIcon, Path2D>()
+const paths = new WeakMap<Drawing, Path2D[]>()
+
+const merged = new WeakMap<Drawing, Path2D>()
 
 /** Path2D is a browser API: built on the first draw. */
-function pathsOf(icon: NoteIcon): Path2D[] {
+function pathsOf(icon: Drawing): Path2D[] {
   const built = paths.get(icon) ?? icon.paths.map(d => new Path2D(d))
   paths.set(icon, built)
   return built
 }
 
 /** All of an icon as one path, so that see-through paint doesn't build up where its lines cross. */
-function mergedPathOf(icon: NoteIcon): Path2D[] {
+function mergedPathOf(icon: Drawing): Path2D[] {
   const built = merged.get(icon) ?? new Path2D(icon.paths.join(' '))
   merged.set(icon, built)
   return [built]
@@ -36,7 +39,7 @@ export interface NoteIconPaint {
   asOne?: boolean;
 }
 
-export function paintNoteIcon(ctx: VideoContext2D, icon: NoteIcon, { x, y, side, color, width = STROKE, fill = false, asOne = false }: NoteIconPaint) {
+export function paintNoteIcon(ctx: VideoContext2D, icon: Drawing, { x, y, side, color, width = STROKE, fill = false, asOne = false }: NoteIconPaint) {
   ctx.save()
   ctx.translate(x - (side / 2), y - (side / 2))
   ctx.scale(side / GRID, side / GRID)

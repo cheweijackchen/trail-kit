@@ -14,7 +14,7 @@
 
 | 這階段做 | 不在這階段（out of scope） |
 |---|---|
-| 文字標註、100 個精選圖示、7 個預設顏色加自訂 | Tabler 全部圖示、上傳自己的圖示 |
+| 文字標註、140 個精選圖示、7 個預設顏色加自訂 | Tabler 全部圖示、上傳自己的圖示 |
 | 減速通過、原速通過 | 停下並讓鏡頭環繞 |
 | 只存在記憶體，重新整理後消失（與照片相同） | 保存標註 |
 | 照片維持瞬間停住 | 照片也套用減速 |
@@ -201,7 +201,7 @@
   - 面板清單縮圖、符號格子的選中樣式改用與文字卡相同的深色底
   - 地圖標記、照片徽章、「地點旁邊」不受影響
 - **常用**：表單直接列出兩排，依序是山頂、營地、水源、山屋、展望點、地點、危險、休息、拍照點、樹、無。在搜尋中選到其他圖示時，接在第 12 格
-- **搜尋更多圖示**：分 7 類列出 100 個，可用中文或英文搜尋。完整清單在文件最後
+- **搜尋更多圖示**：分 8 類列出 140 個，可用中文或英文搜尋。完整清單在文件最後
 - **預設顏色**
 
 | 薄荷 | 天空 | 薰衣草 | 玫瑰 | 蜜桃 | 奶油 | 燕麥 |
@@ -308,12 +308,13 @@
 
 | 分類 | 圖示 |
 |---|---|
-| 地形與景點（16） | 山頂（`mountain`）、地點（`map-pin`）、旗標（`flag`）、展望點（`binoculars`）、日出（`sunrise`）、日落（`sunset-2`）、拍照點（`camera`）、森林（`trees`）、樹（`tree`）、方位（`compass`）、星號（`star`）、觀景（`eye`）、紀念碑（`building-monument`）、燈塔（`building-lighthouse`）、風景（`photo`）、星空（`moon-stars`） |
-| 營地與設施（18） | 營地（`tent`）、山屋（`home-2`）、營火（`campfire`）、住宿（`bed`）、廁所（`toilet-paper`）、溫泉（`bath`）、用餐（`tools-kitchen-2`）、休息（`coffee`）、熱食（`soup`）、飲料（`bottle`）、補給（`shopping-cart`）、充電（`plug`）、垃圾桶（`trash`）、裝備（`backpack`）、座椅（`armchair`）、資訊（`info-circle`）、登記（`signature`）、入園（`ticket`） |
+| 地形與景點（25） | 山頂（`mountain`）、地點（`map-pin`）、旗標（`flag`）、展望點（`binoculars`）、日出（`sunrise`）、日落（`sunset-2`）、拍照點（`camera`）、森林（`trees`）、樹（`tree`）、方位（`compass`）、星號（`star`）、觀景（`eye`）、紀念碑（`building-monument`）、燈塔（`building-lighthouse`）、風景（`photo`）、星空（`moon-stars`）、火山（`volcano`）、海灘（`beach`）、鳥居（`torii`）、涼亭（`building-pavilion`）、教堂（`building-church`）、隧道（`building-tunnel`）、三角點（`triangle`）、樹樁（`wood`）、觀星（`telescope`） |
+| 營地與設施（24） | 營地（`tent`）、山屋（`home-2`）、營火（`campfire`）、住宿（`bed`）、廁所（`toilet-paper`）、溫泉（`bath`）、用餐（`tools-kitchen-2`）、休息（`coffee`）、熱食（`soup`）、飲料（`bottle`）、補給（`shopping-cart`）、充電（`plug`）、垃圾桶（`trash`）、裝備（`backpack`）、座椅（`armchair`）、資訊（`info-circle`）、登記（`signature`）、入園（`ticket`）、啤酒（`beer`）、冰品（`ice-cream-2`）、麵包（`bread`）、水果（`apple`）、能量糖（`candy`）、烤肉（`grill`） |
 | 水與天氣（12） | 水源（`droplet`）、溪流（`ripple`）、下雨（`cloud-rain`）、起霧（`cloud-fog`）、多雲（`cloud`）、晴天（`sun`）、強風（`wind`）、下雪（`snowflake`）、雷雨（`cloud-storm`）、氣溫（`temperature`）、雨具（`umbrella`）、彩虹（`rainbow`） |
-| 路況與安全（16） | 危險（`alert-triangle`）、急救（`first-aid-kit`）、陡上（`stairs-up`）、陡下（`stairs-down`）、梯子（`ladder`）、橋（`building-bridge`）、封閉（`barrier-block`）、岔路（`arrow-fork`）、折返（`arrow-back-up`）、有訊號（`signal-4g`）、無訊號（`antenna-bars-off`）、求援（`lifebuoy`）、電話（`phone`）、安全帽（`helmet`）、路線（`route`）、致命（`skull`） |
+| 路況與安全（20） | 危險（`alert-triangle`）、急救（`first-aid-kit`）、陡上（`stairs-up`）、陡下（`stairs-down`）、梯子（`ladder`）、橋（`building-bridge`）、封閉（`barrier-block`）、岔路（`arrow-fork`）、折返（`arrow-back-up`）、有訊號（`signal-4g`）、無訊號（`antenna-bars-off`）、求援（`lifebuoy`）、電話（`phone`）、安全帽（`helmet`）、路線（`route`）、致命（`skull`）、求救（`sos`）、包紮（`bandage`）、圍籬（`fence`）、救護車（`ambulance`） |
 | 交通（11） | 開車（`car`）、停車（`parking`）、公車（`bus`）、火車（`train`）、單車（`bike`）、機車（`motorbike`）、步行（`walk`）、飛機（`plane`）、船（`ship`）、直升機（`helicopter`）、纜車（`aerial-lift`） |
-| 動植物（12） | 動物（`paw`）、鹿（`deer`）、蝴蝶（`butterfly`）、鳥（`feather`）、魚（`fish`）、昆蟲（`bug`）、植物（`plant`）、花（`flower`）、楓葉（`leaf`）、菇（`mushroom`）、多刺（`cactus`）、狗（`dog`） |
+| 運動與裝備（17） | 跑步（`run`）、跑鞋（`shoe`）、登山杖（`trekking`）、運動手錶（`device-watch`）、心率（`heartbeat`）、號碼布（`id-badge-2`）、完賽（`laurel-wreath`）、運動上衣（`shirt-sport`）、背心（`jacket`）、太陽眼鏡（`sunglasses`）、鎬（`pick`）、肌力（`barbell`）、伸展（`stretching`）、游泳（`swimming`）、獨木舟（`kayak`）、滑雪（`ski-jumping`）、飛行傘（`parachute`） |
+| 動植物（16） | 動物（`paw`）、鹿（`deer`）、蝴蝶（`butterfly`）、鳥（`feather`）、魚（`fish`）、昆蟲（`bug`）、植物（`plant`）、花（`flower`）、楓葉（`leaf`）、菇（`mushroom`）、多刺（`cactus`）、狗（`dog`）、貓（`cat`）、馬（`horse`）、山豬（`pig`）、蜘蛛（`spider`） |
 | 活動與心情（15） | 喜歡（`heart`）、開心（`mood-smile`）、難過（`mood-sad`）、完成（`trophy`）、獎牌（`medal`）、慶祝（`confetti`）、隊友（`users`）、時間（`clock`）、計時（`stopwatch`）、衝刺（`bolt`）、熱血（`flame`）、對話（`message-circle`）、故事（`book`）、音樂（`music`）、第一（`number-1`） |
 
 ## 作者自答
@@ -332,7 +333,7 @@
    - 太密集時依路線順序保留先排入的標註。作者確認：
    - 文字卡淡入淡出約 0.3 秒，標記淡出約 0.5 秒。作者確認：
    - 標註有自己的軌道，不和照片共用。作者確認：
-   - 100 個圖示的內容與分類。作者確認：
+   - 140 個圖示的內容與分類。作者確認：
    - 文字卡最多提前 15 秒出現。作者確認：
    - 「畫面上方」的卡只在高過畫框時縮字，最小 50%。作者確認：
    - 移動點很大時拉長標記尾端。作者確認：

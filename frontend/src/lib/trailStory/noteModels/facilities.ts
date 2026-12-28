@@ -1,25 +1,28 @@
 /** The models of the camps and facilities icons; the tent, the hut and the mug are drawn already. */
 import { MARKER_ART as ART, NOTE_INK, NOTE_WHITE } from '../noteStyle'
-import { box, ellipsePath, filled, line, polygon, roundBox } from './shapes'
-import type { ModelPaint, ModelShape } from './shapes'
+import { box, ellipsePath, filled, line, type ModelPaint, type ModelShape, polygon, rimmed, roundBox, slab } from './shapes'
 
 /** A fire keeps its own colors, whatever the note's. */
 const ART_FACILITIES = {
   flame: '#E8622C',
   flameShade: '#B8361F',
   flameInner: '#FFC93C',
+  beer: '#F2B134',
+  beerShade: '#CC8A1C',
+  strawberry: '#EF8FA0',
+  strawberryShade: '#D0657D',
+  vanilla: '#F8E7B4',
+  vanillaShade: '#E2C780',
+  waffle: '#D99A4E',
+  waffleShade: '#AC7033',
+  crust: '#B86F38',
+  crustShade: '#8F5128',
+  crumb: '#F4DDA9',
+  apple: '#D93A2B',
+  appleShade: '#A62A22',
+  leaf: '#6E9A45',
+  sausage: '#A8462E',
 } as const
-
-/** A slab seen from the upper left: its side, `dx` to the right and `dy` up, behind its face. */
-const slab = (d: string, side: ModelPaint, face: ModelPaint): ModelShape[] => [
-  {
-    d,
-    fill: side,
-    stroke: side,
-    width: 10,
-  },
-  filled(d, face),
-]
 
 /** A log lying from one end to the other, with its cut face at the second. */
 const log = (x1: number, y1: number, x2: number, y2: number, bark: ModelPaint): ModelShape[] => [
@@ -28,17 +31,8 @@ const log = (x1: number, y1: number, x2: number, y2: number, bark: ModelPaint): 
   filled(ellipsePath(x2, y2, 3.5, 4), ART.door),
 ]
 
-/** A line with a white rim, for steam that shows on any map. */
-const rimmed = (d: string, stroke: ModelPaint, width: number): ModelShape[] => [
-  line(d, NOTE_WHITE, width + 7),
-  line(d, stroke, width),
-]
-
 /** White steam over a gray edge, so it also shows on a light map. */
-const steam = (d: string, width: number): ModelShape[] => [
-  line(d, ART.steel, width + 5),
-  line(d, NOTE_WHITE, width),
-]
+const steam = (d: string, width: number) => rimmed(d, ART.steel, NOTE_WHITE, width, 5)
 
 export const FACILITIES_MODELS: Readonly<Record<string, readonly ModelShape[]>> = {
   'campfire': [
@@ -73,8 +67,8 @@ export const FACILITIES_MODELS: Readonly<Record<string, readonly ModelShape[]>> 
     polygon('28,-38 58,-60 62,-57 32,-35', ART.wallShade),
     polygon('28,-38 32,-35 32,4 28,2', ART.woodLight),
     polygon('32,-35 62,-57 62,-18 32,4', ART.door),
-    ...rimmed('M2 -122H18L2 -104H18', 'dark', 6),
-    ...rimmed('M32 -144H46L32 -129H46', 'dark', 5),
+    ...rimmed('M2 -122H18L2 -104H18', NOTE_WHITE, 'dark', 6, 7),
+    ...rimmed('M32 -144H46L32 -129H46', NOTE_WHITE, 'dark', 5, 7),
   ],
   'toilet-paper': [
     // a portable toilet
@@ -127,8 +121,8 @@ export const FACILITIES_MODELS: Readonly<Record<string, readonly ModelShape[]>> 
     line('M-32 -62q9 -9 18 0t18 0t18 0M-22 -55q9 -8 18 0t18 0', ART.window, 5),
     filled(ellipsePath(-20, -67, 13, 8), NOTE_WHITE),
     filled(ellipsePath(-20, -67, 6, 4), ART.window),
-    ...rimmed('M-28 -90q-11 -11 0 -22t0 -22', 'light', 5),
-    ...rimmed('M-4 -90q-11 -11 0 -22t0 -22', 'light', 5),
+    ...rimmed('M-28 -90q-11 -11 0 -22t0 -22', NOTE_WHITE, 'light', 5, 7),
+    ...rimmed('M-4 -90q-11 -11 0 -22t0 -22', NOTE_WHITE, 'light', 5, 7),
   ],
   'bottle': [
     filled('M-18 -122H14V-106Q34 -96 34 -76V-14A36 13 0 0 1 -38 -14V-76Q-38 -96 -18 -106Z', 'main'),
@@ -251,5 +245,97 @@ export const FACILITIES_MODELS: Readonly<Record<string, readonly ModelShape[]>> 
     polygon('-37,-36 -18,-74 -8,-56 -2,-64 13,-36', NOTE_WHITE),
     filled(ellipsePath(2, -83, 7), ART.window),
     line('M31 -88H38M31 -34H38', NOTE_WHITE, 5),
+  ],
+  'beer': [
+    // a tall glass mug under a head of foam
+    ...rimmed('M26 -94H38Q54 -94 54 -78V-52Q54 -36 38 -36H26', ART.steel, NOTE_WHITE, 10),
+    filled('M-38 -106V-16A34 13 0 0 0 30 -16V-106Z', ART_FACILITIES.beer),
+    filled('M8 -106H30V-16A34 13 0 0 1 8 -4Z', ART_FACILITIES.beerShade),
+    filled('M-38 -22V-16A34 13 0 0 0 30 -16V-22A34 13 0 0 1 -38 -22Z', ART.snowShade),
+    line('M-25 -84V-28M-12 -84V-60', ART.gleam, 7),
+    filled(ellipsePath(2, -50, 3.5), NOTE_WHITE),
+    filled(ellipsePath(10, -68, 2.5), NOTE_WHITE),
+    {
+      d: 'M-42 -102C-56 -114 -42 -132 -26 -126C-24 -144 2 -148 8 -134C22 -142 40 -130 33 -116C44 -106 36 -96 24 -96H-18V-80Q-24 -72 -30 -80V-96C-36 -95 -40 -97 -42 -102Z',
+      fill: NOTE_WHITE,
+      stroke: ART.steel,
+      width: 2.5,
+    },
+    line('M10 -106Q22 -104 30 -112M-4 -132Q6 -134 8 -126', ART.snowShade, 5),
+  ],
+  'ice-cream-2': [
+    // two scoops and a cherry on a cone in a sleeve of the note's color
+    polygon('-32,-70 32,-70 0,-4', ART_FACILITIES.waffle),
+    polygon('32,-70 0,-4 8,-70', ART_FACILITIES.waffleShade),
+    line('M-24 -62L6 -32M-8 -68L14 -46M22 -62L-10 -28', ART_FACILITIES.waffleShade, 3),
+    polygon('-23,-52 23,-52 9,-23 -9,-23', 'main'),
+    polygon('10,-52 23,-52 9,-23 4,-23', 'dark'),
+    filled('M-38 -76C-42 -110 -14 -118 4 -114C30 -112 42 -98 38 -76Q32 -66 24 -73Q17 -62 6 -71Q-4 -62 -12 -71Q-20 -63 -26 -73Q-33 -68 -38 -76Z', ART_FACILITIES.strawberry),
+    filled('M10 -113C32 -109 42 -96 38 -76Q32 -66 24 -73Q19 -66 12 -68C28 -80 28 -102 10 -113Z', ART_FACILITIES.strawberryShade),
+    filled('M-26 -112C-28 -138 -10 -146 2 -144C20 -144 30 -132 27 -112Q12 -102 0 -110Q-14 -102 -26 -112Z', ART_FACILITIES.vanilla),
+    filled('M8 -143C24 -139 30 -128 27 -112Q20 -108 12 -108C22 -118 20 -134 8 -143Z', ART_FACILITIES.vanillaShade),
+    line('M2 -148Q6 -155 13 -153', ART.trunk, 3.5),
+    filled(ellipsePath(1, -142, 9), ART_FACILITIES.apple),
+    line('M-18 -126Q-16 -135 -9 -137M-28 -90Q-26 -102 -16 -106', ART.shine, 5),
+  ],
+  'bread': [
+    // a loaf on a cloth, its cut face to the front
+    polygon('-58,-10 -10,-28 60,-14 14,6', 'main'),
+    polygon('-58,-10 14,6 14,11 -58,-5', 'dark'),
+    filled('M14 -74L44 -96Q60 -90 56 -74L52 -68V-32L22 -8Z', ART_FACILITIES.crustShade),
+    filled('M-46 -74Q-58 -90 -44 -102L-14 -124Q16 -134 44 -96L14 -74Z', ART_FACILITIES.crust),
+    line('M-22 -104L0 -82M-4 -117L20 -90', ART_FACILITIES.crumb, 7),
+    {
+      d: 'M-36 -8V-66Q-56 -76 -44 -92Q-30 -106 -14 -102Q4 -106 16 -92Q30 -76 12 -66V-8Z',
+      fill: ART_FACILITIES.crumb,
+      stroke: ART_FACILITIES.crust,
+      width: 8,
+    },
+    filled(ellipsePath(-24, -62, 4, 3), ART_FACILITIES.vanillaShade),
+    filled(ellipsePath(-4, -42, 5, 4), ART_FACILITIES.vanillaShade),
+    filled(ellipsePath(-18, -28, 3), ART_FACILITIES.vanillaShade),
+    filled(ellipsePath(-6, -78, 3), ART_FACILITIES.vanillaShade),
+  ],
+  'apple': [
+    filled('M0 -100C18 -118 54 -108 54 -66C54 -30 32 -4 16 -4C8 -4 6 -9 0 -9C-6 -9 -8 -4 -16 -4C-32 -4 -54 -30 -54 -66C-54 -108 -18 -118 0 -100Z', ART_FACILITIES.apple),
+    filled('M0 -100C18 -118 54 -108 54 -66C54 -30 32 -4 16 -4C8 -4 6 -9 0 -9C24 -22 36 -46 32 -72C28 -94 16 -102 0 -100Z', ART_FACILITIES.appleShade),
+    line('M-38 -68Q-38 -90 -22 -96', ART.shine, 9),
+    filled(ellipsePath(-37, -51, 4.5), ART.shine),
+    line('M0 -97Q-2 -118 10 -132', ART.trunk, 9),
+    filled('M5 -116C10 -138 30 -144 48 -136C40 -116 22 -108 5 -116Z', ART_FACILITIES.leaf),
+    line('M8 -118Q24 -124 40 -133', ART.grassLight, 3),
+  ],
+  'candy': [
+    // a wrapped energy sweet, leaning
+    ...slab('M-22 -54L-52 -60Q-45 -42 -52 -24Q-36 -27 -28 -14L-14 -42Z', 'dark', 'main'),
+    ...slab('M22 -92L30 -124Q37 -109 52 -111Q45 -95 49 -76Z', 'dark', 'main'),
+    line('M-40 -42L-24 -50M42 -99L26 -88', 'light', 5),
+    filled(ellipsePath(6, -70, 45, 34, -35), 'dark'),
+    filled(ellipsePath(-1, -67, 45, 34, -35), 'main'),
+    line('M-34 -64Q-30 -88 -4 -98', ART.shine, 7),
+    {
+      d: 'M9 -100L-19 -62H-3L-11 -32L22 -74H5Z',
+      fill: ART.window,
+      stroke: NOTE_INK,
+      width: 3,
+    },
+  ],
+  'grill': [
+    // a kettle grill with sausages on it
+    line('M2 -40V-4', ART.cameraSide, 8),
+    line('M-24 -44L-40 -4M24 -44L42 -8', NOTE_INK, 8),
+    filled(ellipsePath(42, -9, 8), NOTE_INK),
+    filled(ellipsePath(42, -9, 3), ART.snowShade),
+    filled('M-52 -78C-50 -48 -28 -34 0 -34C28 -34 50 -48 52 -78Z', 'main'),
+    filled('M52 -78C50 -48 28 -34 0 -34C24 -44 34 -58 34 -78Z', 'dark'),
+    line('M-38 -66Q-34 -52 -22 -46', ART.gleam, 6),
+    filled(ellipsePath(0, -78, 54, 17), ART.steelEdge),
+    filled(ellipsePath(0, -79, 46, 12), ART.cameraSide),
+    line('M-30 -84V-74M-12 -89V-69M8 -90V-68M28 -86V-72', ART.steel, 2.5),
+    ...rimmed('M-32 -79L-6 -87', ART_FACILITIES.crustShade, ART_FACILITIES.sausage, 9),
+    ...rimmed('M-10 -73L22 -83', ART_FACILITIES.crustShade, ART_FACILITIES.sausage, 9),
+    line('M-26 -80L-12 -85M-3 -75L15 -81', ART_FACILITIES.waffle, 2.5),
+    ...rimmed('M-18 -100q-11 -11 0 -22t0 -22', ART.steel, NOTE_WHITE, 5),
+    ...rimmed('M14 -100q-11 -11 0 -22t0 -22', ART.steel, NOTE_WHITE, 5),
   ],
 }

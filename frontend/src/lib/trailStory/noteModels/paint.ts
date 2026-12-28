@@ -1,4 +1,4 @@
-/** The colors the shapes of a model are painted in, the same as `noteMarkerDraw` paints them on the canvas. */
+/** The colors the shapes of a model are painted in. */
 import { MARKER_ART as ART, mixColor, NOTE_WHITE } from '../noteStyle'
 import type { ModelPaint } from './shapes'
 

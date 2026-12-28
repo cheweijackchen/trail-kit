@@ -1,17 +1,10 @@
 /** Models of the 'transport' icons. */
 import { MARKER_ART as ART, NOTE_INK, NOTE_WHITE } from '../noteStyle'
-import { box, ellipsePath, filled, line, type ModelShape, outlined, polygon, roundBox } from './shapes'
+import { box, ellipsePath, filled, line, MODEL_COLORS, type ModelShape, outlined, polygon, roundBox, wheel } from './shapes'
 
 const ART_TRANSPORT = {
-  skin: '#EBB892',
+  skin: MODEL_COLORS.skin,
 } as const
-
-/** A wheel seen a little from the side: its tread behind, the tire and the hub. */
-const wheel = (x: number, y: number, r: number) => [
-  filled(ellipsePath(x + 5, y - 3, r), ART.cameraSide),
-  filled(ellipsePath(x, y, r), NOTE_INK),
-  filled(ellipsePath(x, y, r * 0.45), ART.snowShade),
-]
 
 export const TRANSPORT_MODELS: Readonly<Record<string, readonly ModelShape[]>> = {
   'car': [

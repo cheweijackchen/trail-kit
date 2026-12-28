@@ -16,9 +16,9 @@ const POINT_GAP = 2
 /** At the middle size; the place is at 0, `lift` and `top` count up from it and `bottom` down. */
 const MODEL = {
   lift: 60,
-  top: 156,
+  top: 158,
   bottom: 31,
-  halfWidth: 66,
+  halfWidth: 70,
 }
 /** `lift` is the least the middle is raised; `half` is from the middle to the edge. */
 const STICKER = {
@@ -78,7 +78,7 @@ function pinShape(size: VideoSize, level: number, pointReach: number, scale: num
   }
 }
 
-/** It stands on its place: the moving point is drawn over its board. */
+/** It stands on its place, and is drawn over the moving point as that passes. */
 function modelShape(scale: number): NoteMarkerShape {
   const [lift, top, bottom, halfWidth] = [MODEL.lift, MODEL.top, MODEL.bottom, MODEL.halfWidth].map(value => value * scale)
   return {

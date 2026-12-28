@@ -1,6 +1,14 @@
 /** Models of the 'safety' icons (the warning triangle already has one). */
 import { MARKER_ART as ART, NOTE_INK, NOTE_WHITE } from '../noteStyle'
-import { box, ellipsePath, filled, line, type ModelPaint, type ModelShape, outlined, type Point, polygon } from './shapes'
+import { box, ellipsePath, filled, line, type ModelPaint, type ModelShape, outlined, type Point, polygon, roundBox, slab, wheel } from './shapes'
+
+/** Colors that mean something by themselves. */
+const ART_SAFETY = {
+  beacon: '#E23B2E',
+  plaster: '#EDBD8C',
+  plasterShade: '#C08C5C',
+  plasterPad: '#F8E4C6',
+} as const
 
 const path = (points: readonly Point[]) => `M${points.map(([x, y]) => `${x} ${y}`).join(' L')}Z`
 
@@ -19,6 +27,17 @@ function prism(points: readonly Point[], [dx, dy]: Point, front: ModelPaint, sid
   })
   return [...faces, filled(path(points), front)]
 }
+
+/** A point `u` along and `v` across the plaster, which leans 40 degrees, as `x y`. */
+const lean = (u: number, v: number) => {
+  const [cos, sin] = [Math.cos((-40 * Math.PI) / 180), Math.sin((-40 * Math.PI) / 180)]
+  return `${((u * cos) - (v * sin)).toFixed(1)} ${(-63 + (u * sin) + (v * cos)).toFixed(1)}`
+}
+
+/** A part of the plaster from `from` to `to` along it, rounded at its ends by `r`. */
+const strip = (from: number, to: number, half: number, r: number) => `M${lean(from + r, -half)}L${lean(to - r, -half)}`
+  + `Q${lean(to, -half)} ${lean(to, -half + r)}L${lean(to, half - r)}Q${lean(to, half)} ${lean(to - r, half)}`
+  + `L${lean(from + r, half)}Q${lean(from, half)} ${lean(from, half - r)}L${lean(from, -half + r)}Q${lean(from, -half)} ${lean(from + r, -half)}Z`
 
 export const SAFETY_MODELS: Readonly<Record<string, readonly ModelShape[]>> = {
   'first-aid-kit': [
@@ -189,5 +208,64 @@ export const SAFETY_MODELS: Readonly<Record<string, readonly ModelShape[]>> = {
     filled(ellipsePath(18, -80, 13, 15, 12), NOTE_INK),
     filled('M0 -67L8 -53H-8Z', NOTE_INK),
     line('M-11 -44V-31M2 -44V-31M15 -44V-31', NOTE_INK, 3.5),
+  ],
+  'sos': [
+    // a sign with a flashing lamp
+    filled(box(-8, -52, 16, 48), ART.wood),
+    filled(box(1, -52, 7, 48), ART.door),
+    ...slab(roundBox(-55, -114, 104, 68, 10), 'dark', 'main'),
+    line('M-27 -96C-34 -103 -47 -100 -46 -90C-45 -80 -28 -82 -28 -70C-28 -60 -41 -58 -48 -65', NOTE_WHITE, 9),
+    line(ellipsePath(-3, -80, 11, 18), NOTE_WHITE, 9),
+    line('M42 -96C35 -103 22 -100 23 -90C24 -80 41 -82 41 -70C41 -60 28 -58 21 -65', NOTE_WHITE, 9),
+    filled('M-16 -121V-130Q-16 -144 0 -144Q16 -144 16 -130V-121Z', ART_SAFETY.beacon),
+    filled(box(-21, -123, 42, 8), ART.cameraSide),
+    line('M-7 -131Q-6 -137 0 -138', ART.shine, 4),
+    line('M-27 -134L-40 -138M-22 -144L-30 -151M27 -134L40 -138M22 -144L30 -151', ART.window, 5),
+  ],
+  'bandage': [
+    // an adhesive plaster
+    {
+      d: strip(-60, 60, 24, 23),
+      fill: ART_SAFETY.plasterShade,
+      stroke: ART_SAFETY.plasterShade,
+      width: 10,
+    },
+    filled(strip(-60, 60, 24, 23), ART_SAFETY.plaster),
+    filled(strip(-23, 23, 24, 2), ART_SAFETY.plasterPad),
+    filled([[-45, -9], [-45, 9], [-34, 0], [34, 0], [45, -9], [45, 9]]
+      .map(([u, v]) => `M${lean(u - 3, v)}A3 3 0 0 1 ${lean(u + 3, v)}A3 3 0 0 1 ${lean(u - 3, v)}Z`).join(''), ART_SAFETY.plasterShade),
+    line(`M${lean(-12, 0)}L${lean(12, 0)}M${lean(0, -12)}L${lean(0, 12)}`, 'main', 10),
+  ],
+  'fence': [
+    // two rails behind four pickets
+    ...slab('M-55 -82H52V-70H-55ZM-55 -40H52V-28H-55Z', ART.door, ART.woodLight),
+    ...[-45, -9, 27].flatMap(x => [
+      ...slab(`M${x} -8V-100L${x + 9} -116L${x + 18} -100V-8Z`, 'dark', 'main'),
+      line(`M${x + 4} -96V-18`, 'light', 4),
+      filled(ellipsePath(x + 9, -76, 2.8), NOTE_INK),
+      filled(ellipsePath(x + 9, -34, 2.8), NOTE_INK),
+    ]),
+  ],
+  'ambulance': [
+    // the back, its side and top
+    polygon('-14,-112 -2,-124 62,-124 50,-112', NOTE_WHITE),
+    polygon('50,-112 62,-124 62,-34 50,-22', ART.steel),
+    // the cab in front of it
+    polygon('-44,-82 -34,-92 -14,-92 -14,-82', ART.cameraFace),
+    filled('M-14 -82H-44L-56 -52V-22H-14Z', NOTE_WHITE),
+    polygon('-40,-75 -21,-75 -21,-52 -49,-52', ART.lensDeep),
+    line('M-38 -58L-30 -69', ART.lens, 4),
+    filled(box(-14, -112, 64, 90), NOTE_WHITE),
+    filled(box(-56, -44, 106, 11), 'main'),
+    polygon('50,-44 62,-56 62,-45 50,-33', 'dark'),
+    filled('M10 -102H26V-88H40V-72H26V-58H10V-72H-4V-88H10Z', 'main'),
+    filled(box(-56, -26, 106, 8), ART.steelEdge),
+    filled(roundBox(-58, -46, 9, 11, 3), ART.window),
+    // the lamps on the roof
+    filled('M-6 -116V-126Q-6 -134 4 -134H6V-116Z', ART_SAFETY.beacon),
+    filled('M6 -134H8Q18 -134 18 -126V-116H6Z', ART.lensDeep),
+    line('M-14 -134L-23 -141M6 -142V-151M26 -134L35 -141', ART.window, 4.5),
+    ...wheel(-33, -18, 14),
+    ...wheel(29, -18, 14),
   ],
 }

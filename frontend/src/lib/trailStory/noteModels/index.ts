@@ -3,6 +3,7 @@ import { type ModelShape, NOTE_MODELS } from '../noteMarkerModels'
 import { FACILITIES_MODELS } from './facilities'
 import { MOOD_MODELS } from './mood'
 import { SAFETY_MODELS } from './safety'
+import { SPORTS_MODELS } from './sports'
 import { TERRAIN_MODELS } from './terrain'
 import { TRANSPORT_MODELS } from './transport'
 import { WATER_MODELS } from './water'
@@ -16,6 +17,7 @@ export const NOTE_MODEL_SETS: readonly Readonly<Record<string, readonly ModelSha
   WATER_MODELS,
   SAFETY_MODELS,
   TRANSPORT_MODELS,
+  SPORTS_MODELS,
   WILDLIFE_MODELS,
   MOOD_MODELS,
 ]
