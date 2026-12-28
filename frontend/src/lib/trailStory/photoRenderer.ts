@@ -3,9 +3,9 @@ import type { ShareVideoOptions, VideoForeground, VideoFrameRenderer, VideoStage
 import type { VideoSize } from '@/lib/shareVideo/videoSize'
 import { drawNoteCard } from './noteCardDraw'
 import { clearNoteCardCache } from './noteCardLayout'
-import { arrangeNotePins, getNotePlaces, type NoteMarker } from './notePins'
+import { arrangeNotePins, faded, getNotePlaces, type NoteMarker } from './notePins'
 import { DEFAULT_NOTE_SETTINGS, type NoteSettings, type TrailNote } from './notes'
-import { getNoteCardAlpha, getNoteMarkerAlpha } from './noteStyle'
+import { getMarkerEntryAlpha, getNoteCardAlpha, getNoteMarkerAlpha } from './noteStyle'
 import { getNoteCardAt } from './noteTimeline'
 import { CAPTION_WEIGHT, drawPhoto } from './photoDraw'
 import type { Rect } from './photoLayout'
@@ -56,6 +56,8 @@ interface Video {
   /** The placed notes. */
   notes?: readonly TrailNote[];
   noteSettings?: Pick<NoteSettings, 'markerSizeLevel' | 'markerStyle' | 'textSizeLevel'>;
+  /** Content time at which the first travel begins, where all markers come up; absent = they are there from the start. */
+  travelStartMs?: number;
   /** Content time at which the last travel ends, where the markers of the notes go; absent = they stay. */
   travelEndMs?: number;
   /** A note being written, shown whatever the time; for the preview only. */
@@ -74,7 +76,7 @@ export function withPhotos(
   schedule: PhotoSchedule,
   {
     options, size, segments = [], keepPins = false, captionPlacement,
-    notes = [], noteSettings = DEFAULT_NOTE_SETTINGS, travelEndMs, draft = null, getPlaceMs,
+    notes = [], noteSettings = DEFAULT_NOTE_SETTINGS, travelStartMs = 0, travelEndMs, draft = null, getPlaceMs,
   }: Video,
 ): VideoFrameRenderer {
   const shownNotes = draft ? [...notes.filter(note => note.id !== draft.id), draft] : notes
@@ -88,6 +90,7 @@ export function withPhotos(
     position: photoPlaces.get(pin.id)!,
   }))
   const notePlaces = getNotePlaces(shownNotes, segments)
+  const entryMs = toVideoMs(schedule, travelStartMs)
   const fadeStartMs = travelEndMs === undefined || travelEndMs >= schedule.contentDurationMs
     ? Infinity
     : toVideoMs(schedule, travelEndMs, { after: true })
@@ -110,7 +113,15 @@ export function withPhotos(
         alpha: getNoteCardAlpha(clamped - due.startMs, due.durationMs),
       }
     // By video time: content time stands still while the photos are up.
-    const standing = keepPins ? pins : pins.filter(pin => clamped < pin.endMs)
+    const entryAlpha = draft ? 1 : getMarkerEntryAlpha(clamped, entryMs)
+    const standing = (entryAlpha > 0 ? pins : [])
+      .filter(pin => keepPins || clamped < pin.endMs)
+      .map(pin => (entryAlpha < 1
+        ? {
+          ...pin,
+          draw: (...[ctx, x, y]: Parameters<typeof pin.draw>) => faded(ctx, entryAlpha, () => pin.draw(ctx, x, y)),
+        }
+        : pin))
     const arrange = (photoPins: typeof pins) => arrangeNotePins({
       notes: shownNotes,
       photoPins: placed(photoPins),
@@ -118,7 +129,7 @@ export function withPhotos(
       places: notePlaces,
       size,
       level: noteSettings.markerSizeLevel,
-      alpha: draft ? 1 : getNoteMarkerAlpha(clamped, fadeStartMs),
+      alpha: Math.min(entryAlpha, draft ? 1 : getNoteMarkerAlpha(clamped, fadeStartMs)),
       pointReach: getMarkerReach(options.markerStyle, options.markerScale),
       activeId: note?.note.id,
       markerStyle: noteSettings.markerStyle,

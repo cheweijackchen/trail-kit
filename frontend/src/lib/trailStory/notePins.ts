@@ -121,7 +121,7 @@ function drawBadge(ctx: VideoContext2D, x: number, y: number, radius: number, no
 }
 
 /** `draw` at `alpha`. */
-function faded(ctx: VideoContext2D, alpha: number, draw: () => void) {
+export function faded(ctx: VideoContext2D, alpha: number, draw: () => void) {
   ctx.save()
   ctx.globalAlpha = alpha
   draw()
