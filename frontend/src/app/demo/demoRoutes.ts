@@ -8,6 +8,10 @@ export const demoNavLinks = [
       {
         title: 'ComponentA',
         link: '/demo/demo-component-a',
+      },
+      {
+        title: 'Note Marker Models',
+        link: '/demo/demo-note-models',
       }
     ]
   },

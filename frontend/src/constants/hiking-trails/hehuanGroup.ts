@@ -6,7 +6,7 @@ export const hehuanGroup: Trail = {
   nameEn: 'Hehuan Group',
   i18nKey: 'hehuan-group.hehuan-group',
   nodes: [
-    // --- 北段：華岡至北合歡山 ---
+    // --- 北段：華岡至合歡山北峰 ---
     {
       id: 'hehuan-group_roundabout',
       name: '圓環',
@@ -27,7 +27,7 @@ export const hehuanGroup: Trail = {
     },
     {
       id: 'mountain_west-hehuan-mountain',
-      name: '西合歡山',
+      name: '合歡山西峰',
       i18nKey: 'mountain.west-hehuan-mountain',
       nodeType: 'peak'
     },
@@ -45,7 +45,7 @@ export const hehuanGroup: Trail = {
     },
     {
       id: 'mountain_north-hehuan-mountain',
-      name: '北合歡山',
+      name: '合歡山北峰',
       i18nKey: 'mountain.north-hehuan-mountain',
       nodeType: 'peak'
     },
@@ -155,7 +155,7 @@ export const hehuanGroup: Trail = {
       to: 'hehuan-group_huagang-trailhead',
       minutes: 80
     },
-    // 華岡岔路口 <-> 西合歡山
+    // 華岡岔路口 <-> 合歡山西峰
     {
       from: 'hehuan-group_huagang-fork',
       to: 'mountain_west-hehuan-mountain',
@@ -188,7 +188,7 @@ export const hehuanGroup: Trail = {
       to: 'hehuan-group_shuichi-camp',
       minutes: 30
     },
-    // 最低較部 <-> 北合歡山
+    // 最低較部 <-> 合歡山北峰
     {
       from: 'hehuan-group_zuidi-saddle',
       to: 'mountain_north-hehuan-mountain',
@@ -199,7 +199,7 @@ export const hehuanGroup: Trail = {
       to: 'hehuan-group_zuidi-saddle',
       minutes: 75
     },
-    // 北合歡山 <-> 反射板
+    // 合歡山北峰 <-> 反射板
     {
       from: 'mountain_north-hehuan-mountain',
       to: 'hehuan-group_reflector',

@@ -13,6 +13,7 @@ import { getRouteBoundsMs } from '@/lib/trailStory/totalLength'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { Field } from '../Field'
 import { SettingsAccordion } from '../SettingsAccordion'
+import { getLockIconClass } from '../time/lockIcon'
 import { PacingSettings } from '../time/PacingSettings'
 import { TimelinePartRow } from '../time/TimelinePartRow'
 import { TravelRow } from '../time/TravelRow'
@@ -99,10 +100,10 @@ export function TimeStep() {
         value={seconds(schedule.durationMs)}
         action={(
           <ActionIcon
-            variant="subtle"
+            variant="transparent"
             color="gray"
             size={44}
-            className={clsx('-my-3 self-center', totalLocked ? 'bg-(--ts-soft)! text-(--mantine-color-text)!' : 'text-(--ts-muted)!')}
+            className={clsx('-my-3 -mr-3 self-center', getLockIconClass(totalLocked))}
             disabled={totalPicked || !trailSegments.length}
             aria-pressed={totalLocked}
             aria-label={t('time.lockTotal')}

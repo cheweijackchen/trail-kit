@@ -1,24 +1,25 @@
 'use client'
 
 import { Progress } from '@mantine/core'
-import { IconAdjustmentsHorizontal, IconCheck, IconDownload, IconMovie, IconShare } from '@tabler/icons-react'
+import { IconCheck, IconDownload, IconMovie, IconShare } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { VideoUnsupportedAlert } from '@/components/ActivityShareDialog/components/video/VideoUnsupportedAlert'
 import { ActionButton } from './ActionButton'
 import type { VideoOutput } from './useVideoOutput'
 
 const ICON_SIZE = 18
+const ICON_ONLY_SIZE = 20
 
 interface Props {
   output: VideoOutput;
-  /** Opens the settings; absent = the layout has its own button (desktop). */
-  onAdjust?: () => void;
+  /** One row, with sharing as an icon (phones). */
+  singleRow?: boolean;
   /** Leaves the finished video (phones). */
   onFinish?: () => void;
 }
 
 /** Make the video, follow or cancel it, then download or share it. */
-export function VideoActions({ output, onAdjust, onFinish }: Props) {
+export function VideoActions({ output, singleRow = false, onFinish }: Props) {
   const t = useTranslations('trail-recap.preview')
   const tShare = useTranslations('fit-file-viewer.share')
   const { template, capability, making, done } = output
@@ -47,6 +48,7 @@ export function VideoActions({ output, onAdjust, onFinish }: Props) {
       <div className="flex w-full flex-wrap gap-2">
         <ActionButton
           primary
+          singleRow={singleRow}
           icon={<IconDownload size={ICON_SIZE} />}
           onClick={output.download}
         >
@@ -54,7 +56,8 @@ export function VideoActions({ output, onAdjust, onFinish }: Props) {
         </ActionButton>
         {output.canShare && (
           <ActionButton
-            icon={<IconShare size={ICON_SIZE} />}
+            iconOnly={singleRow}
+            icon={<IconShare size={singleRow ? ICON_ONLY_SIZE : ICON_SIZE} />}
             onClick={output.share}
           >
             {tShare('systemShare')}
@@ -62,6 +65,7 @@ export function VideoActions({ output, onAdjust, onFinish }: Props) {
         )}
         {onFinish && (
           <ActionButton
+            singleRow={singleRow}
             icon={<IconCheck size={ICON_SIZE} />}
             onClick={onFinish}
           >
@@ -74,17 +78,9 @@ export function VideoActions({ output, onAdjust, onFinish }: Props) {
 
   return (
     <div className="flex w-full flex-wrap gap-2">
-      {onAdjust && (
-        <ActionButton
-          opensAdjust
-          icon={<IconAdjustmentsHorizontal size={ICON_SIZE} />}
-          onClick={onAdjust}
-        >
-          {t('adjust')}
-        </ActionButton>
-      )}
       <ActionButton
         primary
+        singleRow={singleRow}
         icon={<IconMovie size={ICON_SIZE} />}
         disabled={!output.canMake}
         onClick={output.make}
@@ -92,10 +88,12 @@ export function VideoActions({ output, onAdjust, onFinish }: Props) {
         {t('make')}
       </ActionButton>
       {template && capability && capability !== 'supported' && (
-        <VideoUnsupportedAlert
-          capability={capability}
-          template={template}
-        />
+        <div className="w-full">
+          <VideoUnsupportedAlert
+            capability={capability}
+            template={template}
+          />
+        </div>
       )}
     </div>
   )

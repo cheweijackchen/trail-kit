@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { COMMON_NOTE_ICON_IDS, getNoteIcon, NOTE_ICON_CATEGORIES, NOTE_ICONS } from './noteIcons'
 
 describe('note icons', () => {
-  it('has 100 icons with ids that do not repeat', () => {
-    expect(NOTE_ICONS).toHaveLength(100)
-    expect(new Set(NOTE_ICONS.map(icon => icon.id)).size).toBe(100)
+  it('has 140 icons with ids that do not repeat', () => {
+    expect(NOTE_ICONS).toHaveLength(140)
+    expect(new Set(NOTE_ICONS.map(icon => icon.id)).size).toBe(140)
+  })
+
+  it('finds the icons of sports and gear in their own category', () => {
+    expect(NOTE_ICONS.filter(icon => icon.category === 'sports')).toHaveLength(17)
+    expect(getNoteIcon('wood')?.keywords).toContain('神木')
   })
 
   it('has every one of the 10 common icons', () => {

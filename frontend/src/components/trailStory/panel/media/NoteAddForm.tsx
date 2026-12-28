@@ -4,6 +4,7 @@ import { Button, Paper } from '@mantine/core'
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
 import { useLengthLimit } from '@/hooks/trailStory/useLengthLimit'
+import { useNoteName } from '@/hooks/trailStory/useNoteName'
 import type { TrailStoryMedia } from '@/hooks/trailStory/useTrailStoryMedia'
 import { NOTE_DRAFT_ID, type NoteForm } from '@/lib/trailStory/notes'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
@@ -23,12 +24,9 @@ export function NoteAddForm({ draft, media, mapReady, onCancel }: Props) {
   const t = useTranslations('trail-story.media')
   const notes = useTrailStoryStore.use.notes()
   const getLimit = useLengthLimit()
+  const nameOf = useNoteName()
   const titleId = useId()
   const reasonId = useId()
-  const missing = [
-    ...(draft.title.trim() ? [] : [t('notes.title')]),
-    ...(draft.position ? [] : [t('notes.position')]),
-  ]
   // Without a place it is counted against the shared limit alone.
   const limit = getLimit({
     notes: [...notes, {
@@ -42,7 +40,7 @@ export function NoteAddForm({ draft, media, mapReady, onCancel }: Props) {
   })
   const overLimit = limit !== null
   const reason = (limit && t(limit === 'stop-limit' ? 'errors.stopLimit' : 'errors.lockLimit'))
-    || (missing.length > 0 && t('notes.missing', { fields: missing.join(t('notes.listSeparator')) }))
+    || (!draft.position && t('notes.missing', { fields: t('notes.position') }))
 
   return (
     <Paper
@@ -68,7 +66,7 @@ export function NoteAddForm({ draft, media, mapReady, onCancel }: Props) {
                 id: NOTE_DRAFT_ID,
                 position: draft.position,
               }}
-              name={draft.title || t('notes.untitled')}
+              name={nameOf(draft)}
               needRoute={t('notes.needRoute')}
               media={media}
               mapReady={mapReady}

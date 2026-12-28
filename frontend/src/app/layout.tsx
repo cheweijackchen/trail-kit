@@ -15,6 +15,7 @@ import '@/styles/app/theme.scss'
 import type { Metadata } from 'next'
 import { Inter, Noto_Sans_TC, JetBrains_Mono, Golos_Text } from 'next/font/google'
 import { LocaleRestorer } from '@/components/LocaleRestorer'
+import { HOME_PATHS } from '@/lib/homePath'
 import { RootProvider } from './components/RootProvider'
 
 const inter = Inter({
@@ -47,6 +48,9 @@ export const metadata: Metadata = {
   description: 'A hiking toolkit: FIT file viewer, Taiwan 100 Peaks tracker, 3D trail map, and multi-day trip planner.',
 }
 
+// The landing page is always dark; set it before first paint so light-scheme users see no flash.
+const homeColorSchemeScript = `if(${JSON.stringify(HOME_PATHS)}.indexOf(location.pathname)>-1)document.documentElement.setAttribute('data-mantine-color-scheme','dark')`
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -59,6 +63,7 @@ export default function RootLayout({
     >
       <head>
         <ColorSchemeScript />
+        <script dangerouslySetInnerHTML={{ __html: homeColorSchemeScript }} />
       </head>
       <body
         className={`${inter.variable} ${notoSansTC.variable} ${jetBrainsMono.variable} ${golosText.variable} antialiased`}

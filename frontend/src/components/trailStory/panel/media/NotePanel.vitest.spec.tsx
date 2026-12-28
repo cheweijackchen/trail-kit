@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { useMemo } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTrailStoryMedia } from '@/hooks/trailStory/useTrailStoryMedia'
@@ -101,14 +101,13 @@ describe('NotePanel', () => {
     vi.useRealTimers()
   })
 
-  it('adds a note at the playhead once it has a title', () => {
+  it('adds a note at the playhead', () => {
     setup()
     expect(screen.getByText(/^No notes yet/)).toBeTruthy()
     fireEvent.click(button('Add note'))
 
     expect(state().noteDraft?.position).not.toBeNull()
-    expect(submit().disabled).toBe(true)
-    expect(screen.getByText('Still needed: Title')).toBeTruthy()
+    expect(submit().disabled).toBe(false)
 
     fireEvent.change(titleField(), { target: { value: 'Jiaming Lake' } })
     fireEvent.click(button('By the place'))
@@ -161,7 +160,7 @@ describe('NotePanel', () => {
     fireEvent.click(button('Add note'))
 
     expect(screen.getByText('Upload a route first to place notes.')).toBeTruthy()
-    expect(screen.getByText('Still needed: Title, Place on route')).toBeTruthy()
+    expect(screen.getByText('Still needed: Place on route')).toBeTruthy()
     expect(submit().disabled).toBe(true)
   })
 
@@ -180,21 +179,49 @@ describe('NotePanel', () => {
     expect(state().notes).toHaveLength(0)
   })
 
-  it('edits a note at once, and gives an emptied title back on leaving it', () => {
+  it('edits a note at once, and lets its title be emptied', () => {
     setup()
     addStoredNote('Camp')
     fireEvent.click(button('Settings of Camp'))
     fireEvent.change(titleField(), { target: { value: 'Base camp' } })
     expect(state().notes[0].title).toBe('Base camp')
 
-    fireEvent.change(titleField(), { target: { value: '' } })
-    expect(titleField().value).toBe('')
-    expect(state().notes[0].title).toBe('Base camp')
-    fireEvent.blur(titleField())
-    expect(titleField().value).toBe('Base camp')
-
     fireEvent.click(button('0.5 s more'))
     expect(state().notes[0].seconds).toBe(3.5)
+    fireEvent.change(titleField(), { target: { value: '' } })
+    fireEvent.blur(titleField())
+    expect(titleField().value).toBe('')
+    expect(state().notes[0].title).toBe('')
+  })
+
+  it('adds a note that is only its marker, with what shapes the card put away until there is text', () => {
+    setup()
+    fireEvent.click(button('Add note'))
+    fireEvent.click(button('Campsite'))
+    const hint = /^Without text only the marker shows/
+    const fullSpeed = () => screen.getByRole<HTMLInputElement>('radio', { name: 'Full speed' })
+
+    expect(screen.getByText(hint)).toBeTruthy()
+    expect(fullSpeed().disabled).toBe(true)
+    expect(button('0.5 s more').disabled).toBe(true)
+    // Picked before the text is written.
+    expect(button('By the place').disabled).toBe(false)
+    expect(button('Line').disabled).toBe(true)
+
+    fireEvent.change(screen.getByRole('textbox', { name: /^Subtitle/ }), { target: { value: 'Day 2' } })
+    expect(screen.queryByText(hint)).toBeNull()
+    expect(fullSpeed().disabled).toBe(false)
+    fireEvent.click(button('0.5 s more'))
+    fireEvent.change(screen.getByRole('textbox', { name: /^Subtitle/ }), { target: { value: '' } })
+    fireEvent.click(submit())
+
+    expect(state().notes).toMatchObject([{
+      title: '',
+      icon: 'tent',
+      seconds: 3.5,
+    }])
+    expect(button(/^Go to Campsite/).textContent).toContain('Marker only')
+    expect(screen.queryByText(/too crowded/i)).toBeNull()
   })
 
   it('picks where the color goes once there is an icon', () => {
@@ -321,5 +348,20 @@ describe('NotePanel', () => {
       markerSizeLevel: 4,
       leadSeconds: 1.5,
     })
+  })
+
+  it('picks one marker style for all notes, the pin at first', async () => {
+    setup()
+    fireEvent.click(button('Settings for all notes'))
+    const styles = within(await screen.findByRole('group', { name: 'Marker style' }))
+    const pressed = () => styles.getAllByRole('button').map(item => [item.textContent, item.getAttribute('aria-pressed')])
+
+    expect(pressed()).toEqual([['Pin', 'true'], ['Model', 'false'], ['Sticker', 'false'], ['Patch', 'false']])
+    expect(screen.getByText('Notes without an icon are shown as pins.')).toBeTruthy()
+    for (const [name, markerStyle] of [['Model', 'model'], ['Sticker', 'sticker'], ['Patch', 'patch'], ['Pin', 'pin']]) {
+      fireEvent.click(styles.getByRole('button', { name }))
+      expect(state().noteSettings.markerStyle).toBe(markerStyle)
+      expect(styles.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('true')
+    }
   })
 })

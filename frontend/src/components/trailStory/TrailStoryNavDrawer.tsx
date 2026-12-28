@@ -1,15 +1,18 @@
 'use client'
 
 import {
+  Center,
   Drawer,
   SegmentedControl,
   UnstyledButton,
   useComputedColorScheme,
   useMantineColorScheme,
 } from '@mantine/core'
+import { IconMoon, IconSun } from '@tabler/icons-react'
 import { useLocale, useTranslations } from 'next-intl'
 import classes from '@/app/components/AppHeader.module.scss'
 import { DrawerToolGroup } from '@/app/components/DrawerToolGroup'
+import { NAV_SEGMENT_CLASSES } from '@/app/components/navSegments'
 import { TOOL_GROUPS } from '@/app/components/toolGroups'
 import { useSwitchLocale } from '@/hooks/useSwitchLocale'
 import { Link } from '@/i18n/navigation'
@@ -90,6 +93,7 @@ export function TrailStoryNavDrawer({ opened, isDesktop, locked, onClose, onNavi
         <div className="flex shrink-0 flex-col gap-3 pt-4">
           <SegmentedControl
             fullWidth
+            classNames={NAV_SEGMENT_CLASSES}
             aria-label={landing('header.language')}
             disabled={locked}
             value={locale}
@@ -107,15 +111,26 @@ export function TrailStoryNavDrawer({ opened, isDesktop, locked, onClose, onNavi
           />
           <SegmentedControl
             fullWidth
+            classNames={NAV_SEGMENT_CLASSES}
             aria-label={landing('header.appearance')}
             value={colorScheme}
             data={[
               {
-                label: landing('header.theme.light'),
+                label: (
+                  <Center className="gap-1.5">
+                    <IconSun size={14} />
+                    {landing('header.theme.light')}
+                  </Center>
+                ),
                 value: 'light',
               },
               {
-                label: landing('header.theme.dark'),
+                label: (
+                  <Center className="gap-1.5">
+                    <IconMoon size={14} />
+                    {landing('header.theme.dark')}
+                  </Center>
+                ),
                 value: 'dark',
               },
             ]}

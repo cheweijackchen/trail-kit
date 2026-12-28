@@ -169,6 +169,67 @@ describe('TrailRecapApp', () => {
     })
   })
 
+  describe('the icon buttons on phones', () => {
+    beforeEach(() => {
+      vi.stubGlobal('navigator', Object.assign(Object.create(window.navigator), {
+        share: () => Promise.resolve(),
+        canShare: () => true,
+        clipboard: { write: () => Promise.resolve() },
+      }))
+      vi.stubGlobal('ClipboardItem', class {})
+    })
+
+    /** The wall's stand-in picks a video template; this shows an image one. */
+    async function showImageTemplate() {
+      await settle(() => useTrailRecapStore.getState().actions.selectTemplate('trackStats'))
+    }
+
+    it('names adjust, share and copy without showing text', async () => {
+      await openPreview()
+      await showImageTemplate()
+      const share = enUS['fit-file-viewer'].share
+      for (const name of [preview.adjust, share.systemShare, share.copy]) {
+        expect(screen.getAllByRole('button', { name })).toHaveLength(1)
+        expect(button(name).textContent).toBe('')
+      }
+      expect(button(share.download).textContent).toBe(share.download)
+    })
+
+    it('shares a finished video with an icon, keeping the words to finish', async () => {
+      await openPreview()
+      await click(button(preview.make))
+      const share = enUS['fit-file-viewer'].share
+      expect(button(share.systemShare).textContent).toBe('')
+      expect(button(preview.finish).textContent).toBe(preview.finish)
+      expect(button(preview.backToPreview).textContent).toBe('')
+    })
+
+    it('goes back to the wall', async () => {
+      await openPreview()
+      await click(button(preview.back))
+      expect(useTrailRecapStore.getState().stage).toBe('gallery')
+    })
+
+    it('steps to the next template and back', async () => {
+      await openPreview()
+      const first = useTrailRecapStore.getState().templateId
+      await click(button(preview.next))
+      expect(useTrailRecapStore.getState().templateId).not.toBe(first)
+      await click(button(preview.previous))
+      expect(useTrailRecapStore.getState().templateId).toBe(first)
+    })
+
+    it('keeps the words on desktops, apart from adjust', async () => {
+      view.sideBySide = true
+      await renderApp()
+      await showImageTemplate()
+      const share = enUS['fit-file-viewer'].share
+      expect(button(share.systemShare).textContent).toBe(share.systemShare)
+      expect(button(share.copy).textContent).toBe(share.copy)
+      expect(button(preview.adjust).textContent).toBe('')
+    })
+  })
+
   describe('the focus after the settings', () => {
     it.each([['phones', false], ['desktops', true]])('returns to "Adjust" on %s', async (_, sideBySide) => {
       view.sideBySide = sideBySide

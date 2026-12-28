@@ -11,7 +11,7 @@ import { useTrailStoryRenderer } from './useTrailStoryRenderer'
 
 const created = vi.hoisted(() => ({ options: [] as { onBaseMapError?: () => void; onOverlayError?: () => void; }[] }))
 
-const wrapped = vi.hoisted(() => ({ videos: [] as { draft?: { id: string; } | null; noteSettings?: { markerSizeLevel: number; textSizeLevel: number; }; }[] }))
+const wrapped = vi.hoisted(() => ({ videos: [] as { draft?: { id: string; } | null; noteSettings?: { markerSizeLevel: number; markerStyle: string; textSizeLevel: number; }; }[] }))
 
 vi.mock('@/lib/trailStory/photoRenderer', async (importOriginal) => {
   const actual = await importOriginal<typeof PhotoRenderer>()
@@ -265,6 +265,24 @@ describe('useTrailStoryRenderer with note settings', () => {
     expect(result.current.videoRenderer).not.toBe(video)
   })
 
+  it('makes the video again in the marker style picked, once a note is placed', async () => {
+    act(() => {
+      state().actions.addNote({
+        title: 'Peak',
+        position: at(0.5),
+      })
+    })
+    const { result } = renderHook(() => useTrailStoryRenderer(LABELS, 'en', [], null))
+    await act(async () => {})
+    const video = result.current.videoRenderer
+
+    act(() => {
+      state().actions.updateNoteSettings({ markerStyle: 'sticker' })
+    })
+    expect(result.current.videoRenderer).not.toBe(video)
+    expect(wrapped.videos.at(-1)?.noteSettings?.markerStyle).toBe('sticker')
+  })
+
   it('shows a draft in the preview only, in the sizes picked, before any note is placed', async () => {
     const draft = {
       title: 'Peak',
@@ -279,11 +297,13 @@ describe('useTrailStoryRenderer with note settings', () => {
       state().actions.updateNoteSettings({
         markerSizeLevel: 5,
         textSizeLevel: 1,
+        markerStyle: 'patch',
       })
     })
     expect(result.current.videoRenderer).toBe(video)
     expect(wrapped.videos.findLast(item => item.draft)?.noteSettings).toEqual({
       markerSizeLevel: 5,
+      markerStyle: 'patch',
       textSizeLevel: 1,
     })
   })

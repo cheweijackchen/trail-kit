@@ -242,6 +242,8 @@ export interface VideoPin {
   draw: (ctx: VideoContext2D, x: number, y: number) => void;
   /** Whether a point (from the tip) is on the marker; `slack` widens it for fingers. */
   contains: (dx: number, dy: number, slack: number) => boolean;
+  /** Stands over the moving point, and over every pin that does not, whatever their distances. */
+  overPoint?: boolean;
 }
 
 export interface VideoFrameRenderer {
@@ -250,7 +252,8 @@ export interface VideoFrameRenderer {
   /**
    * Pure function of the precomputed state and `tMs`; clamps `tMs` into [0, durationMs].
    * `foreground` (flyover only) draws over the overlay and under the source line, in video units. `pins` (flyover
-   * only) are drawn over the map names and under the moving point.
+   * only) are drawn over the map names, and under the moving point
+   * unless they ask to be `overPoint`.
    */
   drawFrame: (ctx: VideoContext2D, tMs: number, foreground?: VideoForeground, pins?: readonly VideoPin[]) => void;
   /** False while `drawFrame` still draws a stand-in for a map that is loading; absent = always ready. */

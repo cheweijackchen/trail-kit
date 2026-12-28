@@ -116,10 +116,6 @@ export function TemplateEditor({
     return false
   })
 
-  const openAdjust = () => onAdjustingChange(true)
-  // Desktop has its own button beside the template name.
-  const actionsAdjust = sideBySide ? undefined : openAdjust
-
   const frame = getWallTemplateSize(templateId)
   const photoShown = !!photo && (imageId ? settings.imageBackground === 'photo' : !!video.template?.supportsBackground && settings.videoBackground === 'image')
   // On phones a drag changes the template unless the settings are open.
@@ -203,7 +199,7 @@ export function TemplateEditor({
       ? (
         <ImageActions
           output={image}
-          onAdjust={actionsAdjust}
+          singleRow={!sideBySide}
         />
       )
       : (
@@ -215,11 +211,11 @@ export function TemplateEditor({
               video.make()
             },
           }}
-          onAdjust={actionsAdjust}
+          singleRow={!sideBySide}
           onFinish={sideBySide ? undefined : onClose}
         />
       ),
-    onAdjust: openAdjust,
+    onAdjust: () => onAdjustingChange(true),
     onAdjustDone: () => onAdjustingChange(false),
   }
 

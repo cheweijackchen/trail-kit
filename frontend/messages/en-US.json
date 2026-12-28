@@ -1,11 +1,9 @@
 {
   "landing": {
     "hero": {
-      "badge": "Hiking Tools, All in One Place",
-      "title": "Your Complete Hiking Toolkit",
+      "title": "Your Complete\nHiking Toolkit",
       "description": "Analyze your trails, track your peaks, plan multi-day trips, and visualize every adventure — all from one toolkit.",
-      "ctaPrimary": "Explore Tools",
-      "ctaSecondary": "View Demo"
+      "ctaPrimary": "Explore Tools"
     },
     "header": {
       "brand": "TrailKit",
@@ -51,43 +49,32 @@
       }
     },
     "feature-cards": {
-      "badge": "CORE TOOLS",
       "title": "Everything You Need on the Trail",
       "description": "Practical tools designed for hikers, by hikers — pick the one you need and get going.",
       "cards": {
         "peaks-tracker": {
-          "badgeText": "Popular",
           "title": "Peaks Tracker",
           "description": "Log and visualize every summit you've visited. Check the peaks on an interactive map and share the result with your friends.",
           "linkText": "Open Peaks Tracker"
         },
         "fit-file-viewer": {
-          "badgeText": "Essential",
           "title": "FIT File Viewer",
           "description": "Open your sports watch FIT files and instantly see heart rate zones, elevation profiles, GPS tracks, and detailed activity summaries.",
           "linkText": "Open FIT Viewer"
         },
         "trail-map": {
-          "badgeText": "Map",
           "title": "3D Trail Map",
           "description": "Visualize your hiking routes on an interactive 3D map with terrain, satellite imagery, contour lines, and animated track playback.",
           "linkText": "Open Trail Map"
-        },
-        "trail-story": {
-          "badgeText": "Video",
-          "title": "Trail Story",
-          "description": "Turn a recorded route into a 3D flyover video with stats and your own style, then export it as an MP4.",
-          "linkText": "Open Trail Story"
         }
       }
     },
     "why-trailkit": {
-      "badge": "WHY TRAILKIT",
       "title": "One Toolkit for the Whole Trip",
       "description": "From planning the route to reviewing your data after the hike — everything a hiker needs in one place.",
       "stats": {
         "tools": {
-          "value": "5",
+          "value": "6",
           "label": "Tools in One Toolkit"
         },
         "peaks": {
@@ -106,40 +93,11 @@
     },
     "footer": {
       "tagline": "A practical toolkit for hikers — plan, track, and relive every trail.",
-      "copyright": "© 2026 TrailKit. Made with ❤️ for the hiking community.",
-      "nav": {
-        "tools": {
-          "title": "Tools",
-          "links": {
-            "peaksTracker": "Peaks Tracker",
-            "fitFileViewer": "FIT File Viewer",
-            "interactiveDemo": "Interactive Demo",
-            "trailStory": "Trail Story",
-            "trailRecap": "Trail Recap"
-          }
-        },
-        "resources": {
-          "title": "Resources",
-          "links": {
-            "documentation": "Documentation",
-            "blog": "Blog",
-            "changelog": "Changelog",
-            "github": "GitHub"
-          }
-        },
-        "community": {
-          "title": "Community",
-          "links": {
-            "discord": "Discord",
-            "contribute": "Contribute",
-            "featureRequests": "Feature Requests",
-            "privacyPolicy": "Privacy Policy"
-          }
-        }
-      }
+      "copyright": "© 2026 TrailKit. Made for the hiking community.",
+      "resources": "Resources"
     },
     "cta": {
-      "title": "Ready to Explore Your Trip?",
+      "title": "Ready to Explore\nYour Trip?",
       "description": "Plan your next hiking adventure — organize your routes, track your progress, and share every trail with your crew.",
       "ctaPrimary": "Start an Adventure",
       "ctaSecondary": "View Example Trails"
@@ -810,18 +768,21 @@
         "standard": "Standard"
       },
       "terrain": "3D terrain",
+      "terrainOff": "Off",
+      "terrainSwitch": "Show 3D terrain",
       "exaggeration": "Terrain exaggeration",
       "exaggerationNote": "1.0× is true to scale; higher makes the mountains taller.",
       "flatNote": "The map is flat while 3D terrain is off.",
       "loadFailed": "Part of the basemap did not load, so the picture may have gaps. Check your connection or switch to the other basemap.",
+      "overlays": "Map overlays",
       "peakLabels": "Peak markers",
       "peakLabelsNote": "Names and elevations of the peaks around the route.",
       "placeNames": "Place names",
       "placeNamesBuiltIn": "The standard map already shows place names.",
       "appliesWithRoute": "Applies once you add a route.",
       "contourLines": "Contour lines",
-      "contourLinesNote": "A line every 100 m (250 m when zoomed far out), with elevations at every 500 m.",
-      "contourLinesNoRouteNote": "A line every 100 m (250 m when zoomed far out). Elevations appear once you add a route.",
+      "contourLinesNote": "A line every 100 m.",
+      "contourLinesNoRouteNote": "A line every 100 m. Elevations appear once you add a route.",
       "overlayFailed": "Some map names or contour lines did not load, so they are missing or incomplete. Check your connection, then switch them off and on again."
     },
     "camera": {
@@ -857,10 +818,10 @@
       "handle": "Display time of {name}",
       "seconds": "{value} s",
       "km": "{value} km",
-      "overLimit": "Photos can stop the video for 120 s at most",
-      "overLimitWithNotes": "Photos and notes can add 120 s at most",
-      "lockLimit": "Total length is locked and the route would be too short: not made longer",
-      "lockLimitMove": "Total length is locked and the route would be too short: not moved"
+      "overLimit": "Photos can stop the video for 120 s at most.",
+      "overLimitWithNotes": "Photos and notes can add 120 s at most.",
+      "lockLimit": "Total length is locked and the route would be too short: not made longer.",
+      "lockLimitMove": "Total length is locked and the route would be too short: not moved."
     },
     "cameraViews": {
       "tab": "Camera views",
@@ -871,9 +832,9 @@
       "addNearby": "Add nearby",
       "addFull": "No room: lengthen the video",
       "addPlaying": "Pause to add",
-      "hintMouse": "View {index}: drag to turn, scroll to zoom",
-      "hintTouch": "View {index}: drag to turn, pinch to zoom",
-      "hintRaised": "View {index}: raised to see past terrain",
+      "hintMouse": "View {index}: drag to turn, scroll to zoom.",
+      "hintTouch": "View {index}: drag to turn, pinch to zoom.",
+      "hintRaised": "View {index}: raised to see past terrain.",
       "delete": "Delete",
       "done": "Done",
       "intro": "Intro",
@@ -893,7 +854,7 @@
       "guideCompact": "Press Add view to start",
       "highest": "Highest point",
       "suggestion": "Suggested view: {name} at {time}s, press to add",
-      "suggestionFull": "Suggested view: {name} at {time}s. No room: lengthen the video"
+      "suggestionFull": "Suggested view: {name} at {time}s. No room: lengthen the video."
     },
     "media": {
       "kindLabel": "Media type",
@@ -944,16 +905,16 @@
       "choose": "The route passes here more than once. Which one?",
       "errors": {
         "stopLimit": "Photo stops and note slowdowns can add 120 seconds at most. Shorten or remove some first.",
-        "badCoordinate": "Enter “latitude, longitude”, e.g. 24.47550, 121.21350",
+        "badCoordinate": "Enter “latitude, longitude”, e.g. 24.47550, 121.21350.",
         "tooFar": "That is about {km} km from the route. Please check the coordinate.",
         "lockLimit": "The total length is locked and the route would get too short. Unlock it, or give photos and notes less time."
       },
       "pick": {
-        "prompt": "Click the route to place the photo",
+        "prompt": "Click the route to place the photo.",
         "cancel": "Cancel placing",
         "tooFar": "Too far from the route. Click closer to it.",
         "notReady": "The map is still loading. Try again shortly.",
-        "notePrompt": "Click the route to place the note"
+        "notePrompt": "Click the route to place the note."
       },
       "caption": "Caption",
       "captionPlaceholder": "Optional, shown on the photo",
@@ -1015,7 +976,6 @@
         "titleHint": "e.g. Jiaming Lake",
         "description": "Description",
         "descriptionHint": "What you want to say here",
-        "optional": "Optional",
         "position": "Place on route",
         "needRoute": "Upload a route first to place notes.",
         "pacing": "Pace",
@@ -1024,6 +984,7 @@
           "pass": "Full speed"
         },
         "summaries": {
+          "markerOnly": "Marker only",
           "slow": "slow down, {seconds} s",
           "pass": "full speed, {seconds} s"
         },
@@ -1046,7 +1007,7 @@
         },
         "missing": "Still needed: {fields}",
         "listSeparator": ", ",
-        "untitled": "Title",
+        "untitled": "Note",
         "unplacedNote": "{count, plural, one {# note, not played} other {# notes, not played}}",
         "sequence": "{count} notes in turn",
         "crowded": "Notes are too close together here: this text will not show.",
@@ -1078,6 +1039,15 @@
         },
         "slowdownRefused": "That slowdown would pass the 120-second limit, so it was not changed.",
         "lead": "Text comes up early by",
+        "markerStyle": "Marker style",
+        "markerStyles": {
+          "pin": "Pin",
+          "model": "Model",
+          "sticker": "Sticker",
+          "patch": "Patch"
+        },
+        "noTextHint": "Without text only the marker shows on the map, and the video does not slow down.",
+        "markerStyleHint": "Notes without an icon are shown as pins.",
         "markerSizeLevel": "Marker size",
         "textSizeLevel": "Text size",
         "restoredUnplacedLocked": "Note restored, but not placed: the total length is locked and the route would be too short.",
@@ -1212,11 +1182,12 @@
       "timeline": "Note timeline",
       "track": "Notes",
       "strip": "Notes: {count}",
+      "markerBlock": "{title}, {place}, marker only",
       "block": "{title}, {place}, shown for {seconds} s",
       "handle": "Display time of {title}",
       "seconds": "{value} s",
       "added": "+{value} s",
-      "crowded": "{title}: too crowded, the text will not show"
+      "crowded": "{title}: too crowded, the text will not show."
     }
   },
   "trail-recap": {
@@ -1229,7 +1200,7 @@
       "drop": "Drop a route file, or click to choose",
       "formats": "FIT or GPX, up to {maxSize} MB",
       "useDemo": "Try the demo route",
-      "privacy": "Your file is read only in your browser and is never uploaded",
+      "privacy": "Your file is read only in your browser and is never uploaded.",
       "demoName": "Formosa Trail 40k",
       "showcaseAlt": "A frame of the HUD flyover video template: the Formosa Trail 40k route on satellite terrain, with altitude and totals",
       "errors": {

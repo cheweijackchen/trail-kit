@@ -727,7 +727,7 @@ const createSlice = (set: ReturnType<typeof keepingTotal>, get: () => TrailStory
       }
       const { position, ...fields } = draft
       const sanitized = sanitizeNotePatch(fields)
-      if (!position || !sanitized.title?.trim()) {
+      if (!position) {
         return {
           ok: false,
           reason: 'incomplete',
@@ -766,12 +766,6 @@ const createSlice = (set: ReturnType<typeof keepingTotal>, get: () => TrailStory
         return NOT_FOUND
       }
       const changes = sanitizeNotePatch(patch)
-      if (changes.title !== undefined && !changes.title.trim()) {
-        return {
-          ok: false,
-          reason: 'incomplete',
-        }
-      }
       // The same objects for the same values: a new one rebuilds the video.
       if (Object.entries(changes).every(([key, value]) => current[key as keyof NotePatch] === value)) {
         return DONE

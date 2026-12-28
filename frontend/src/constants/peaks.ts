@@ -854,7 +854,7 @@ export const Taiwan100MountainPeak = {
   },
   P082: {
     rank: 82,
-    name: '西合歡山',
+    name: '合歡山西峰',
     elevation: 3145,
     category: MountainCategory.HehuanGroup,
     coordinate: {

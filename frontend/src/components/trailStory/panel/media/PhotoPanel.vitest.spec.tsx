@@ -302,7 +302,7 @@ describe('photo panel', () => {
     pointer('pointerdown', 130, 430)
     pointer('pointerup', 130, 430)
     expect(state().photos[0].position!.share).toBeCloseTo(1, 1)
-    expect(screen.queryByText('Click the route to place the photo')).toBeNull()
+    expect(screen.queryByText('Click the route to place the photo.')).toBeNull()
   })
 
   it('follows the mouse along the route with the photo, but not a finger', async () => {
@@ -319,7 +319,7 @@ describe('photo panel', () => {
     expect(screen.queryByTestId('pick-marker')).toBeNull()
 
     fireEvent.click(button('Cancel placing'))
-    expect(screen.queryByText('Click the route to place the photo')).toBeNull()
+    expect(screen.queryByText('Click the route to place the photo.')).toBeNull()
   })
 
   it('goes to a placed photo when its editor opens, and moves it from the position field', async () => {
@@ -346,11 +346,11 @@ describe('photo panel', () => {
     setRoute()
     addPhoto()
     await choose('Other ways to place', 'Pick on map')
-    expect(screen.getByText('Click the route to place the photo')).toBeTruthy()
+    expect(screen.getByText('Click the route to place the photo.')).toBeTruthy()
 
     fireEvent.keyDown(window, { key: 'Escape' })
 
-    expect(screen.queryByText('Click the route to place the photo')).toBeNull()
+    expect(screen.queryByText('Click the route to place the photo.')).toBeNull()
   })
 
   it('edits the caption without cutting into an input method', () => {

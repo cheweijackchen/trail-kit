@@ -1,0 +1,12 @@
+// Darkens the sky for the header and title, then fades the photo into the page.
+.shade {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--landing-sky-shade) 42%, transparent),
+    color-mix(in srgb, var(--landing-sky-shade) 0%, transparent) 48%,
+    color-mix(in srgb, var(--landing-ground) 0%, transparent) 62%,
+    color-mix(in srgb, var(--landing-ground) 50%, transparent) 80%,
+    color-mix(in srgb, var(--landing-ground) 86%, transparent) 92%,
+    var(--landing-ground) 99.5%
+  );
+}

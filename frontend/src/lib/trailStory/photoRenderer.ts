@@ -55,7 +55,7 @@ interface Video {
   captionPlacement?: CaptionPlacement;
   /** The placed notes. */
   notes?: readonly TrailNote[];
-  noteSettings?: Pick<NoteSettings, 'markerSizeLevel' | 'textSizeLevel'>;
+  noteSettings?: Pick<NoteSettings, 'markerSizeLevel' | 'markerStyle' | 'textSizeLevel'>;
   /** Content time at which the last travel ends, where the markers of the notes go; absent = they stay. */
   travelEndMs?: number;
   /** A note being written, shown whatever the time; for the preview only. */
@@ -121,6 +121,7 @@ export function withPhotos(
       alpha: draft ? 1 : getNoteMarkerAlpha(clamped, fadeStartMs),
       pointReach: getMarkerReach(options.markerStyle, options.markerScale),
       activeId: note?.note.id,
+      markerStyle: noteSettings.markerStyle,
     })
     const all = arrange(standing)
     /** Without the one its card is out of. */

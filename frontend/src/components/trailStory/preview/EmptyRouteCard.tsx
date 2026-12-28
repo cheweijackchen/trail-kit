@@ -31,10 +31,10 @@ export function EmptyRouteCard({ loader, compact, onClose }: Props) {
       className="max-h-full w-full max-w-110 items-center gap-3 overflow-y-auto! text-center"
     >
       <CloseButton
-        size={44}
-        iconSize={20}
+        size={28}
+        iconSize={18}
         aria-label={t('close')}
-        className="absolute! top-2 right-2"
+        className="absolute! top-2 right-2 overflow-visible! after:absolute after:-inset-2 after:content-['']"
         onClick={onClose}
       />
       <IconUpload

@@ -19,6 +19,51 @@ export const NOTE_MARKER_FADE_MS = 500
 export type NoteScreenEdge = 'top' | 'bottom'
 export const NOTE_SCREEN_EDGE: NoteScreenEdge = 'top'
 
+/** The colors of the drawings the markers are made of; a note's own color goes with them as it is. */
+export const MARKER_ART = {
+  shadow: 'rgba(0, 0, 0, 0.32)',
+  softShadow: 'rgba(0, 0, 0, 0.3)',
+  needleShadow: 'rgba(43, 39, 36, 0.35)',
+  /** What a note color is darkened with. */
+  deep: '#1B1512',
+  cream: '#F6EEDC',
+  grass: '#B9C48A',
+  grassLight: '#CBD49F',
+  rockShade: '#5C6A61',
+  rockSide: '#5F6E65',
+  rock: '#93A08F',
+  rockBack: '#7E8C80',
+  snowShade: '#CFDAE0',
+  water: '#5FA3C7',
+  waterRing: 'rgba(255, 255, 255, 0.8)',
+  wall: '#E9D9BC',
+  wallShade: '#B99A73',
+  door: '#6B4A33',
+  window: '#FFE08A',
+  chimney: '#7A6A5C',
+  wood: '#6B5A4C',
+  woodLight: '#8A7461',
+  trunk: '#7A5638',
+  lens: '#BFE0EA',
+  lensDeep: '#4F87A8',
+  steel: '#8C8C8C',
+  steelEdge: '#5D5D5D',
+  shine: 'rgba(255, 255, 255, 0.85)',
+  gleam: 'rgba(255, 255, 255, 0.6)',
+  coffee: '#5A3A26',
+  cameraSide: '#1F1B19',
+  cameraFace: '#EDEDED',
+} as const
+
+/** `share` of the way from one `#rrggbb` color to another. */
+export function mixColor(from: string, to: string, share: number): string {
+  return `#${[1, 3, 5].map((i) => {
+    const start = parseInt(from.slice(i, i + 2), 16)
+    const end = parseInt(to.slice(i, i + 2), 16)
+    return Math.round(start + ((end - start) * share)).toString(16).padStart(2, '0')
+  }).join('')}`
+}
+
 /** WCAG relative luminance of a `#rrggbb` color. */
 function luminance(color: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -37,6 +82,14 @@ export function getContrast(a: string, b: string): number {
 /** The color of an icon on `fill`: dark or white, whichever reads better. */
 export function getNoteIconColor(fill: string): string {
   return getContrast(fill, NOTE_INK) >= getContrast(fill, NOTE_WHITE) ? NOTE_INK : NOTE_WHITE
+}
+
+/** Under this contrast a color can't be told from a white outline. */
+const MIN_WHITE_OUTLINE_CONTRAST = 1.25
+
+/** The outline of a subtitle without a card: white, which brings its color out on any map. */
+export function getSubtitleOutline(color: string): string {
+  return getContrast(color, NOTE_WHITE) >= MIN_WHITE_OUTLINE_CONTRAST ? NOTE_WHITE : NOTE_INK
 }
 
 /** How a note's icon is shown in the panel; without an icon the color is always behind. */

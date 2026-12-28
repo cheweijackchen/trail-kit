@@ -13,7 +13,7 @@ export interface NoteTrackItem {
   durationMs: number;
   /** What its slowdown adds to the video. */
   extraMs: number;
-  /** Too crowded for a card. */
+  /** Without a card, drawn as a point: too crowded for one, or without text. */
   hidden: boolean;
 }
 

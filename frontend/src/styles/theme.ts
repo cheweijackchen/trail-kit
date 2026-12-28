@@ -73,6 +73,7 @@ const theme: MantineThemeOverride = createTheme({
   },
   primaryColor: 'yellow',
   primaryShade: 5,
+  cursorType: 'pointer', // Switches, checkboxes and radios
   components: {
     /** Put your mantine component override here */
     Container: Container.extend({

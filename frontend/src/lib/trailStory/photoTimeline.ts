@@ -7,7 +7,7 @@ import type { TimeRange } from '@/lib/shareVideo/flyover/cameraViews'
 import { createTravelPacing } from '@/lib/shareVideo/flyover/travelPacing'
 import { clamp01 } from '@/lib/shareVideo/timeline'
 import type { FlyoverTravelPacing } from '@/lib/shareVideo/types'
-import { DEFAULT_NOTE_SETTINGS, getSlowdownRate, type NoteSlowdown, type TrailNote } from './notes'
+import { DEFAULT_NOTE_SETTINGS, getSlowdownRate, hasNoteText, type NoteSlowdown, type TrailNote } from './notes'
 import { getSlowElapsedMs, getSlowLostMs, layoutNoteWindow, type NoteCard, type SlowShape, type WindowGroup } from './noteTimeline'
 import { groupByPlace, groupPhotos, isSamePlace, type PhotoPosition, type TrailPhoto } from './photos'
 import type { PlaybarSection, TrailElevationProfile } from './playbar'
@@ -159,7 +159,8 @@ export function buildPhotoSchedule({
   const { segments, durationMs, timelineParts } = params
   const segmentIds = segments.map(segment => segment.id)
   const groups = groupPhotos(photos, segmentIds)
-  const noteGroups = groupByPlace(notes, segmentIds)
+  // A note without text has no card: it takes no part in the layout.
+  const noteGroups = groupByPlace(notes.filter(hasNoteText), segmentIds)
   if (!groups.length && !noteGroups.length) {
     return emptyPhotoSchedule(durationMs)
   }
