@@ -1,7 +1,7 @@
 'use client'
 
-import { ActionIcon, Button, Title } from '@mantine/core'
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
+import { ActionIcon, Title } from '@mantine/core'
+import { IconAdjustmentsHorizontal, IconChevronLeft, IconChevronRight, IconLayoutGrid } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useEffect, useRef } from 'react'
@@ -13,7 +13,7 @@ import type { EditorLayoutProps } from './layoutProps'
 import { SettingsSheet } from './SettingsSheet'
 import { TemplatePager } from './TemplatePager'
 import { useReturnToAdjust } from './useKeepFocus'
-import { FOCUS_RING } from '../focusRing'
+import { ICON_BUTTON } from '../iconButton'
 
 interface Props extends EditorLayoutProps {
   /** The templates to step through, in the order of the wall. */
@@ -26,7 +26,7 @@ interface Props extends EditorLayoutProps {
 
 /** Phones: covers the wall. The settings slide up from below and the picture shrinks to stay visible. */
 export function PhoneLayout({
-  view, templateId, templateName, live, playbar, settings, actions, onAdjustDone,
+  view, templateId, templateName, live, playbar, settings, actions, onAdjust, onAdjustDone,
   templateIds, renderNeighbour, onTemplateChange, onBack,
 }: Props) {
   const t = useTranslations('trail-recap.preview')
@@ -47,11 +47,12 @@ export function PhoneLayout({
 
   const stepButton = (target: TrailRecapTemplateId | undefined, label: string, icon: ReactNode) => (
     <ActionIcon
-      variant="default"
+      variant="subtle"
+      color="bright"
       size={44}
       radius="xl"
       disabled={!target}
-      className={clsx(FOCUS_RING, !browsing && 'invisible')}
+      className={clsx('shrink-0 disabled:bg-transparent!', ICON_BUTTON, !browsing && 'invisible')}
       aria-label={label}
       onClick={() => target && onTemplateChange(target)}
     >
@@ -66,33 +67,42 @@ export function PhoneLayout({
       className="absolute inset-0 z-10 flex flex-col overflow-hidden bg-(--mantine-color-body)"
     >
       {!adjusting && (
-        <div className="flex shrink-0 flex-col px-2 pt-1">
-          <Button
+        <div className="flex h-13 shrink-0 items-center px-1.5">
+          <ActionIcon
             ref={backRef}
             variant="subtle"
             color="bright"
-            className={clsx('h-11! self-start px-2!', FOCUS_RING, view === 'making' && 'invisible')}
-            leftSection={(
-              <IconChevronLeft
-                aria-hidden
-                size={18}
-              />
-            )}
+            size={44}
+            radius="xl"
+            className={clsx('shrink-0', ICON_BUTTON, view === 'making' && 'invisible')}
+            aria-label={t(view === 'done' ? 'backToPreview' : 'back')}
             onClick={onBack}
           >
-            {t(view === 'done' ? 'backToPreview' : 'back')}
-          </Button>
-          <div className="flex items-center justify-between gap-2 px-2">
-            {stepButton(previous, t('previous'), <IconChevronLeft size={20} />)}
+            {view === 'done'
+              ? (
+                <IconChevronLeft
+                  aria-hidden
+                  size={20}
+                />
+              )
+              : (
+                <IconLayoutGrid
+                  aria-hidden
+                  size={20}
+                />
+              )}
+          </ActionIcon>
+          <div className="flex min-w-0 flex-1 items-center justify-center">
+            {stepButton(previous, t('previous'), <IconChevronLeft size={18} />)}
             <div className="min-w-0 text-center">
               <Title
                 order={2}
-                className="truncate text-base!"
+                className="truncate! text-base! leading-5.5!"
               >
                 {templateName}
               </Title>
               {browsing && index >= 0 && (
-                <span className="text-xs text-(--mantine-color-dimmed) tabular-nums">
+                <span className="block text-xs leading-4 text-(--mantine-color-dimmed) tabular-nums">
                   {t('step', {
                     current: index + 1,
                     total: templateIds.length,
@@ -100,11 +110,27 @@ export function PhoneLayout({
                 </span>
               )}
             </div>
-            {stepButton(next, t('next'), <IconChevronRight size={20} />)}
+            {stepButton(next, t('next'), <IconChevronRight size={18} />)}
           </div>
+          {/* Keeps its place when hidden, so the name stays in the middle. */}
+          <ActionIcon
+            data-opens-adjust
+            variant="subtle"
+            color="bright"
+            size={44}
+            radius="xl"
+            className={clsx('shrink-0', ICON_BUTTON, !browsing && 'invisible')}
+            aria-label={t('adjust')}
+            onClick={onAdjust}
+          >
+            <IconAdjustmentsHorizontal
+              aria-hidden
+              size={20}
+            />
+          </ActionIcon>
         </div>
       )}
-      <div className="min-h-0 flex-1 pt-3">
+      <div className={clsx('min-h-0 flex-1', adjusting ? 'pt-3' : 'pt-1')}>
         <TemplatePager
           templateId={templateId}
           previous={previous}
