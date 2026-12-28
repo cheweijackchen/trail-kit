@@ -24,7 +24,7 @@ export function RouteSummary({ route, name, removeDisabled, onRemove }: Props) {
 
   return (
     <div className="flex flex-col gap-3 rounded-md bg-(--ts-inset) p-4">
-      <div className="-mt-2 -mr-2 flex items-center gap-2">
+      <div className="-mt-2 -mr-3 flex items-center gap-2">
         <span
           title={name}
           className="min-w-0 flex-1 truncate font-bold"
@@ -32,10 +32,10 @@ export function RouteSummary({ route, name, removeDisabled, onRemove }: Props) {
           {name}
         </span>
         <ActionIcon
-          variant="subtle"
+          variant="transparent"
           color="gray"
           size={44}
-          className="shrink-0"
+          className="shrink-0 transition-colors disabled:bg-transparent! not-disabled:text-(--ts-muted)! not-disabled:hover:text-(--mantine-color-error)! not-disabled:focus-visible:text-(--mantine-color-error)!"
           disabled={removeDisabled}
           aria-label={t('remove', { name })}
           onClick={onRemove}

@@ -99,10 +99,15 @@ export function TimeStep() {
         value={seconds(schedule.durationMs)}
         action={(
           <ActionIcon
-            variant="subtle"
+            variant="transparent"
             color="gray"
             size={44}
-            className={clsx('-my-3 self-center', totalLocked ? 'bg-(--ts-soft)! text-(--mantine-color-text)!' : 'text-(--ts-muted)!')}
+            // The icon alone shows; the margins take back the room its touch area adds.
+            className={clsx(
+              '-my-3 -mr-3 self-center transition-colors disabled:bg-transparent!',
+              'not-disabled:hover:text-(--mantine-color-yellow-7)! dark:not-disabled:hover:text-(--mantine-color-yellow-5)!',
+              totalLocked ? 'text-(--mantine-color-text)!' : 'not-disabled:text-(--ts-muted)!',
+            )}
             disabled={totalPicked || !trailSegments.length}
             aria-pressed={totalLocked}
             aria-label={t('time.lockTotal')}
