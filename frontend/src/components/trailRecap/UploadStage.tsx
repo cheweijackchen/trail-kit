@@ -79,48 +79,48 @@ export function UploadStage() {
             </Alert>
           )}
 
-          <FileButton
-            resetRef={resetRef}
-            accept=".fit,.gpx,.zip"
-            onChange={handleFile}
-          >
-            {props => (
-              <>
-                <Button
-                  {...props}
-                  size="lg"
-                  className="h-14! shrink-0 text-white! lg:hidden!"
-                  leftSection={icon}
-                >
-                  {t('choose')}
-                </Button>
-                <UnstyledButton
-                  {...props}
-                  className="group hidden! min-h-55 flex-col items-center justify-center gap-3.5 rounded-2xl! border-2! border-dashed! border-(--mantine-color-default-border)! bg-(--mantine-color-default)! transition-colors duration-200 hover:border-(--mantine-color-yellow-5)! hover:bg-(--mantine-color-yellow-light)! lg:flex!"
-                >
-                  <span className="flex transition duration-200 group-hover:-translate-y-1 group-hover:text-(--mantine-color-yellow-6) motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
-                    {icon}
-                  </span>
-                  <span className="text-lg font-bold">{t('drop')}</span>
-                  <span className="text-sm text-(--mantine-color-dimmed)">{t('formats', { maxSize: MAX_FILE_SIZE_IN_MB })}</span>
-                </UnstyledButton>
-              </>
-            )}
-          </FileButton>
-
-          <div className="flex flex-col items-center gap-1 lg:flex-row lg:flex-wrap lg:justify-between lg:gap-x-5">
-            <Button
-              variant="transparent"
-              className="h-11! px-0! text-(--mantine-color-text)! underline underline-offset-4 transition-colors duration-200 hover:text-(--mantine-color-yellow-7)! dark:hover:text-(--mantine-color-yellow-5)!"
-              onClick={loader.loadDemo}
+          <div className="flex flex-col gap-1 lg:gap-2">
+            <FileButton
+              resetRef={resetRef}
+              accept=".fit,.gpx,.zip"
+              onChange={handleFile}
             >
-              {t('useDemo')}
-            </Button>
+              {props => (
+                <>
+                  <Button
+                    {...props}
+                    size="lg"
+                    className="h-14! shrink-0 text-white! lg:hidden!"
+                    leftSection={icon}
+                  >
+                    {t('choose')}
+                  </Button>
+                  <UnstyledButton
+                    {...props}
+                    className="group hidden! min-h-55 flex-col items-center justify-center gap-3.5 rounded-2xl! border-2! border-dashed! border-(--mantine-color-default-border)! bg-(--mantine-color-default)! transition-colors duration-200 hover:border-(--mantine-color-yellow-5)! hover:bg-(--mantine-color-yellow-light)! lg:flex!"
+                  >
+                    <span className="flex transition duration-200 group-hover:-translate-y-1 group-hover:text-(--mantine-color-yellow-6) motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
+                      {icon}
+                    </span>
+                    <span className="text-lg font-bold">{t('drop')}</span>
+                    <span className="text-sm text-(--mantine-color-dimmed)">{t('formats', { maxSize: MAX_FILE_SIZE_IN_MB })}</span>
+                  </UnstyledButton>
+                </>
+              )}
+            </FileButton>
             <p className="m-0 text-center text-[13px] leading-relaxed text-(--mantine-color-dimmed)">
               <span className="block lg:hidden">{t('formats', { maxSize: MAX_FILE_SIZE_IN_MB })}</span>
               {t('privacy')}
             </p>
           </div>
+
+          <Button
+            variant="transparent"
+            className="h-11! self-center px-0! text-(--mantine-color-text)! underline underline-offset-4 transition-colors duration-200 hover:text-(--mantine-color-yellow-7)! dark:hover:text-(--mantine-color-yellow-5)! lg:self-start"
+            onClick={loader.loadDemo}
+          >
+            {t('useDemo')}
+          </Button>
           <FileSourceGuide className="justify-center lg:justify-start" />
         </div>
       </main>
