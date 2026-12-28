@@ -31,7 +31,6 @@ export function NoteIconSearch({ value, color, iconStyle, onChange }: Props) {
   return (
     <div className="flex flex-col gap-2">
       <TextInput
-        autoFocus
         type="search"
         aria-label={t('iconSearch')}
         placeholder={t('iconSearchHint')}

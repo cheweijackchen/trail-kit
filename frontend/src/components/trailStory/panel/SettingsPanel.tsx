@@ -16,12 +16,14 @@ interface Props {
   onStepChange: (step: TrailStoryStep) => void;
   /** Narrow screens: a low title bar with a close button; the rest of the header scrolls with the content. */
   compact: boolean;
+  /** How much of the panel's bottom the on-screen keyboard covers; only used when `compact`. */
+  keyboardInset?: number;
   /** Only offered when `compact`. */
   onClose: () => void;
   children: React.ReactNode;
 }
 
-export function SettingsPanel({ className, step, description, locked, onStepChange, compact, onClose, children }: Props) {
+export function SettingsPanel({ className, step, description, locked, onStepChange, compact, keyboardInset = 0, onClose, children }: Props) {
   const t = useTranslations('trail-story')
   const scrollRef = useRef<HTMLDivElement>(null)
   const index = TRAIL_STORY_STEPS.indexOf(step)
@@ -34,6 +36,16 @@ export function SettingsPanel({ className, step, description, locked, onStepChan
       scrollRef.current.scrollTop = 0
     }
   }, [step])
+
+  const covered = compact ? keyboardInset : 0
+  // Brings the focused field above the keyboard inside the panel, so the browser does not move the page for it.
+  useEffect(() => {
+    const focused = document.activeElement
+    if (covered > 0 && focused && scrollRef.current?.contains(focused)) {
+      // In the middle: the results of a search come under its field.
+      focused.scrollIntoView({ block: 'center' })
+    }
+  }, [covered])
 
   const nextButton = nextStep && (
     <Button
@@ -103,6 +115,12 @@ export function SettingsPanel({ className, step, description, locked, onStepChan
         ref={scrollRef}
         data-testid="panel-scroll"
         className="min-h-0 flex-1 overflow-y-auto"
+        style={covered > 0
+          ? {
+            paddingBottom: covered,
+            scrollPaddingBottom: covered,
+          }
+          : undefined}
       >
         {compact && (
           <div className="flex flex-col gap-1 px-4 pt-2">
