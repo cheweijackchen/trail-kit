@@ -17,14 +17,12 @@ export function NoteTitleField({ value, onChange }: Props) {
   return (
     <TextInput
       label={t('title')}
-      description={t('optional')}
       placeholder={t('titleHint')}
       maxLength={NOTE_MAX_LENGTH.title}
       classNames={{
         label: 'text-xs!',
         input: 'max-lg:h-11!',
       }}
-      inputWrapperOrder={['label', 'input', 'description', 'error']}
       {...input}
     />
   )

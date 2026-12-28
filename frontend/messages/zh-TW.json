@@ -976,7 +976,6 @@
         "titleHint": "例如：嘉明湖",
         "description": "說明",
         "descriptionHint": "想在這裡說的話",
-        "optional": "選填",
         "position": "路線位置",
         "needRoute": "要先上傳路線，才能放置標註。",
         "pacing": "節奏",

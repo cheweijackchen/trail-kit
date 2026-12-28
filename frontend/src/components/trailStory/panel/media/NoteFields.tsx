@@ -56,14 +56,12 @@ export function NoteFields({ value, position, onChange }: Props) {
       </div>
       <TextInput
         label={t('subtitle')}
-        description={t('optional')}
         placeholder={t('subtitleHint')}
         maxLength={NOTE_MAX_LENGTH.subtitle}
         classNames={{
           label: 'text-xs!',
           input: 'max-lg:h-11!',
         }}
-        inputWrapperOrder={['label', 'input', 'description', 'error']}
         {...subtitleInput}
       />
       <NoteTitleField
@@ -74,11 +72,9 @@ export function NoteFields({ value, position, onChange }: Props) {
         autosize
         minRows={2}
         label={t('description')}
-        description={t('optional')}
         placeholder={t('descriptionHint')}
         maxLength={NOTE_MAX_LENGTH.description}
         classNames={{ label: 'text-xs!' }}
-        inputWrapperOrder={['label', 'input', 'description', 'error']}
         {...descriptionInput}
       />
       {position}

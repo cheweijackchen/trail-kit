@@ -976,7 +976,6 @@
         "titleHint": "e.g. Jiaming Lake",
         "description": "Description",
         "descriptionHint": "What you want to say here",
-        "optional": "Optional",
         "position": "Place on route",
         "needRoute": "Upload a route first to place notes.",
         "pacing": "Pace",
