@@ -50,7 +50,7 @@ export function MapStep({ loadFailed = false, overlayFailed = false }: Props) {
         )}
       </Field>
       <Field label={t('overlays')}>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
           <Switch
             label={t('peakLabels')}
             description={t(hasRoute ? 'peakLabelsNote' : 'appliesWithRoute')}
