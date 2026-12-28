@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { NOTE_ICON_CATEGORIES, NOTE_ICONS, type NoteIcon } from '@/lib/trailStory/noteIcons'
 import type { NoteIconStyle } from '@/lib/trailStory/notes'
 import { NoteIconButton } from './NoteIconButton'
+import { NOTE_ICON_GRID_CLASS } from './noteIconGrid'
 
 interface Props {
   value: string | null;
@@ -62,7 +63,7 @@ export function NoteIconSearch({ value, color, iconStyle, onChange }: Props) {
                 className="flex flex-col gap-1"
               >
                 <span className="text-xs text-(--ts-muted)">{category[lang]}</span>
-                <div className="grid grid-cols-6 gap-1">
+                <div className={NOTE_ICON_GRID_CLASS}>
                   {icons.map(icon => (
                     <NoteIconButton
                       key={icon.id}

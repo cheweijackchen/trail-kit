@@ -8,6 +8,7 @@ import { useId, useState } from 'react'
 import { COMMON_NOTE_ICON_IDS, getNoteIcon } from '@/lib/trailStory/noteIcons'
 import { NOTE_ICON_STYLES, type NoteIconStyle } from '@/lib/trailStory/notes'
 import { NoteIconButton } from './NoteIconButton'
+import { NOTE_ICON_GRID_CLASS } from './noteIconGrid'
 import { NoteIconSearch } from './NoteIconSearch'
 import { NoteIconStyleGlyph } from './NoteIconStyleGlyph'
 import { GlyphPicker } from '../GlyphPicker'
@@ -42,7 +43,7 @@ export function NoteIconPicker({ value, color, iconStyle, styleDisabled, onChang
         <span className="font-semibold">{t('icon')}</span>
         <span className="text-(--ts-muted)">{current ? current[lang] : t('noIcon')}</span>
       </div>
-      <div className="grid grid-cols-6 gap-1">
+      <div className={NOTE_ICON_GRID_CLASS}>
         {[...COMMON_NOTE_ICON_IDS, null, ...extra].map(id => (
           <NoteIconButton
             key={id ?? 'none'}
