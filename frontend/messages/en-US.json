@@ -962,6 +962,7 @@
       "skipped": "{max} photos at most: {count, plural, one {# photo was} other {# photos were}} not added.",
       "notes": {
         "add": "Add note",
+        "cancelAdd": "Cancel adding note",
         "cancel": "Cancel",
         "empty": "No notes yet. Press “Add note” to put some text on the route.",
         "full": "You have {max} notes, the most there can be. Delete one to add more.",
