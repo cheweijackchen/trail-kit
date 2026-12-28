@@ -810,18 +810,21 @@
         "standard": "標準地圖"
       },
       "terrain": "3D 地形",
+      "terrainOff": "關閉",
+      "terrainSwitch": "顯示 3D 地形",
       "exaggeration": "地形誇張度",
       "exaggerationNote": "1.0× 是實際比例，數字越大山看起來越高。",
       "flatNote": "關閉 3D 地形時，地圖是平面。",
       "loadFailed": "部分底圖沒有載入，畫面可能缺圖。請檢查網路，或改用另一種底圖。",
+      "overlays": "地圖標示",
       "peakLabels": "山峰標記",
       "peakLabelsNote": "顯示路線附近山峰的名稱與海拔。",
       "placeNames": "地名",
       "placeNamesBuiltIn": "標準地圖本身就有地名。",
       "appliesWithRoute": "匯入路線後會套用",
       "contourLines": "等高線",
-      "contourLinesNote": "每 100 m 一條線（鏡頭很遠時 250 m），在 500 m 的倍數標示高度。",
-      "contourLinesNoRouteNote": "每 100 m 一條線（鏡頭很遠時 250 m），匯入路線後會標示高度。",
+      "contourLinesNote": "每 100 m 一條線。",
+      "contourLinesNoRouteNote": "每 100 m 一條線，匯入路線後會標示高度。",
       "overlayFailed": "部分地名或等高線沒有載入，畫面上會缺少或不完整。請檢查網路，再把開關關掉重開。"
     },
     "camera": {

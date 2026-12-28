@@ -810,18 +810,21 @@
         "standard": "Standard"
       },
       "terrain": "3D terrain",
+      "terrainOff": "Off",
+      "terrainSwitch": "Show 3D terrain",
       "exaggeration": "Terrain exaggeration",
       "exaggerationNote": "1.0× is true to scale; higher makes the mountains taller.",
       "flatNote": "The map is flat while 3D terrain is off.",
       "loadFailed": "Part of the basemap did not load, so the picture may have gaps. Check your connection or switch to the other basemap.",
+      "overlays": "Map overlays",
       "peakLabels": "Peak markers",
       "peakLabelsNote": "Names and elevations of the peaks around the route.",
       "placeNames": "Place names",
       "placeNamesBuiltIn": "The standard map already shows place names.",
       "appliesWithRoute": "Applies once you add a route.",
       "contourLines": "Contour lines",
-      "contourLinesNote": "A line every 100 m (250 m when zoomed far out), with elevations at every 500 m.",
-      "contourLinesNoRouteNote": "A line every 100 m (250 m when zoomed far out). Elevations appear once you add a route.",
+      "contourLinesNote": "A line every 100 m.",
+      "contourLinesNoRouteNote": "A line every 100 m. Elevations appear once you add a route.",
       "overlayFailed": "Some map names or contour lines did not load, so they are missing or incomplete. Check your connection, then switch them off and on again."
     },
     "camera": {
