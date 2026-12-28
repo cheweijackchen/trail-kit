@@ -282,9 +282,10 @@ export const FACILITIES_MODELS: Readonly<Record<string, readonly ModelShape[]>> 
     // a loaf on a cloth, its cut face to the front
     polygon('-58,-10 -10,-28 60,-14 14,6', 'main'),
     polygon('-58,-10 14,6 14,11 -58,-5', 'dark'),
-    filled('M14 -74L44 -96Q60 -90 56 -74L52 -68V-32L22 -8Z', ART_FACILITIES.crustShade),
-    filled('M-46 -74Q-58 -90 -44 -102L-14 -124Q16 -134 44 -96L14 -74Z', ART_FACILITIES.crust),
-    line('M-22 -104L0 -82M-4 -117L20 -90', ART_FACILITIES.crumb, 7),
+    // the loaf behind the cut face, going back by 34,-20
+    filled('M16 -94L50 -114Q68 -98 49 -84V-24L15 -4H8V-64Z', ART_FACILITIES.crustShade),
+    filled('M-38 -100L-4 -120Q8 -128 20 -125Q38 -129 51 -113L16 -90Z', ART_FACILITIES.crust),
+    line('M2 -107L22 -119', ART_FACILITIES.crumb, 6),
     {
       d: 'M-36 -8V-66Q-56 -76 -44 -92Q-30 -106 -14 -102Q4 -106 16 -92Q30 -76 12 -66V-8Z',
       fill: ART_FACILITIES.crumb,
