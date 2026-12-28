@@ -2,8 +2,9 @@
 
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
+import { useNoteName } from '@/hooks/trailStory/useNoteName'
 import type { NoteTrackModel } from '@/hooks/trailStory/useNoteTrack'
-import { NOTE_SECONDS } from '@/lib/trailStory/notes'
+import { hasNoteText, NOTE_SECONDS } from '@/lib/trailStory/notes'
 import type { NoteTrackItem } from '@/lib/trailStory/noteTrack'
 import type { Box } from '@/lib/trailStory/photoTrack'
 import { NoteBar } from './NoteBar'
@@ -28,6 +29,8 @@ export function NoteBlock({ item, box, hit, selected, place, track, onHover }: P
   const t = useTranslations('trail-story.noteTrack')
   const { preview, disabled } = track
   const { note, hidden } = item
+  const name = useNoteName()(note)
+  const withText = hasNoteText(note)
   const resizing = preview?.id === note.id && preview.mode === 'resize' ? preview : null
   const seconds = resizing?.seconds ?? note.seconds
   // The card may be shorter than asked: stretching adds to what it has.
@@ -53,10 +56,10 @@ export function NoteBlock({ item, box, hit, selected, place, track, onHover }: P
         tabIndex={0}
         aria-pressed={selected}
         aria-disabled={disabled}
-        aria-label={hidden
-          ? t('crowded', { title: note.title })
-          : t('block', {
-            title: note.title,
+        aria-label={hidden && withText
+          ? t('crowded', { title: name })
+          : t(withText ? 'block' : 'markerBlock', {
+            title: name,
             place,
             seconds: note.seconds,
           })}
@@ -78,7 +81,7 @@ export function NoteBlock({ item, box, hit, selected, place, track, onHover }: P
           role="slider"
           tabIndex={0}
           data-note-handle={note.id}
-          aria-label={t('handle', { title: note.title })}
+          aria-label={t('handle', { title: name })}
           aria-disabled={disabled}
           aria-valuemin={NOTE_SECONDS.min}
           aria-valuemax={NOTE_SECONDS.max}

@@ -976,7 +976,6 @@
         "titleHint": "例如：嘉明湖",
         "description": "說明",
         "descriptionHint": "想在這裡說的話",
-        "optional": "選填",
         "position": "路線位置",
         "needRoute": "要先上傳路線，才能放置標註。",
         "pacing": "節奏",
@@ -985,6 +984,7 @@
           "pass": "原速通過"
         },
         "summaries": {
+          "markerOnly": "只顯示標記",
           "slow": "減速通過 {seconds} 秒",
           "pass": "原速通過 {seconds} 秒"
         },
@@ -1007,7 +1007,7 @@
         },
         "missing": "還缺：{fields}",
         "listSeparator": "、",
-        "untitled": "標題",
+        "untitled": "標註",
         "unplacedNote": "{count} 個，不會播放",
         "sequence": "{count} 個依序顯示",
         "crowded": "這裡的標註太密集，文字不會顯示。",
@@ -1039,6 +1039,15 @@
         },
         "slowdownRefused": "這個減速程度會超過 120 秒上限，維持原設定。",
         "lead": "文字提前顯示",
+        "markerStyle": "標記風格",
+        "markerStyles": {
+          "pin": "圖標",
+          "model": "模型",
+          "sticker": "貼紙",
+          "patch": "布章"
+        },
+        "noTextHint": "沒有文字時，只在地圖上顯示標記，不會減速。",
+        "markerStyleHint": "沒有選符號的標註會顯示為圖標。",
         "markerSizeLevel": "標記大小",
         "textSizeLevel": "文字大小",
         "restoredUnplacedLocked": "標註已復原，但總長度已鎖住、路線會太短，改為未放置。",
@@ -1173,6 +1182,7 @@
       "timeline": "標註時間軸",
       "track": "標註",
       "strip": "標註 {count} 個",
+      "markerBlock": "{title}，{place}，只顯示標記",
       "block": "{title}，{place}，顯示 {seconds} 秒",
       "handle": "{title} 的顯示秒數",
       "seconds": "{value} 秒",

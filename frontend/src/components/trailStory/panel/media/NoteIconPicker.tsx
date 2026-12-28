@@ -16,12 +16,14 @@ interface Props {
   value: string | null;
   color: string;
   iconStyle: NoteIconStyle;
+  /** The style only shows in the text card. */
+  styleDisabled?: boolean;
   onChange: (icon: string | null) => void;
   onStyleChange: (iconStyle: NoteIconStyle) => void;
 }
 
 /** The common icons and "none" at hand; all the others behind a search. */
-export function NoteIconPicker({ value, color, iconStyle, onChange, onStyleChange }: Props) {
+export function NoteIconPicker({ value, color, iconStyle, styleDisabled, onChange, onStyleChange }: Props) {
   const t = useTranslations('trail-story.media.notes')
   const lang = useLocale().startsWith('zh') ? 'zh' : 'en'
   const [searching, setSearching] = useState(false)
@@ -88,6 +90,7 @@ export function NoteIconPicker({ value, color, iconStyle, onChange, onStyleChang
             label={t('iconStyle')}
             className="grid-cols-[repeat(3,minmax(0,4rem))]"
             value={iconStyle}
+            disabled={styleDisabled}
             options={NOTE_ICON_STYLES.map(id => ({
               id,
               label: t(`iconStyles.${id}`),

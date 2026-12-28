@@ -21,6 +21,11 @@ const IDLE_COLORS = clsx(
   'dark:[--glyph-bold:var(--mantine-color-dark-4)] dark:[--glyph-night:var(--mantine-color-dark-5)] dark:[--glyph-night-road:var(--mantine-color-dark-3)]',
 )
 
+/** For pictures with colors of their own: a neutral tile, and the border and label say which is picked. */
+const NEUTRAL_TILE = 'border border-solid bg-(--mantine-color-stone-1) dark:bg-(--mantine-color-dark-6)'
+const NEUTRAL_SELECTED = 'border-(--surface-inverse) shadow-[0_0_0_1px_var(--surface-inverse)]'
+const NEUTRAL_IDLE = 'border-(--mantine-color-default-border) group-hover:border-(--mantine-color-dimmed)'
+
 interface Props<Value extends string> {
   /** Accessible name of the group. */
   label: string;
@@ -30,36 +35,51 @@ interface Props<Value extends string> {
   onChange: (value: Value) => void;
   /** Sets the columns, for pictures of another size. */
   className?: string;
+  disabled?: boolean;
+  /** 'accent' shows the picked one in yellow and the others gray; 'neutral' keeps the colors of the pictures. */
+  tone?: 'accent' | 'neutral';
 }
 
 /** One choice among small pictures. */
-export function GlyphPicker<Value extends string>({ label, value, options, onChange, className = 'grid-cols-[repeat(3,minmax(0,6rem))]' }: Props<Value>) {
+export function GlyphPicker<Value extends string>({ label, value, options, onChange, className = 'grid-cols-[repeat(3,minmax(0,6rem))]', disabled, tone = 'accent' }: Props<Value>) {
   return (
     <div
       role="group"
       aria-label={label}
       className={clsx('grid gap-3', className)}
     >
-      {options.map(option => (
-        <UnstyledButton
-          key={option.id}
-          aria-pressed={option.id === value}
-          className="flex! flex-col items-center gap-1.5 text-xs! font-medium!"
-          onClick={() => onChange(option.id)}
-        >
-          <span
+      {options.map((option) => {
+        const selected = option.id === value
+        const neutral = tone === 'neutral'
+        return (
+          <UnstyledButton
+            key={option.id}
+            aria-pressed={selected}
+            disabled={disabled}
             className={clsx(
-              'block aspect-square w-full overflow-hidden rounded-md border border-solid border-(--ts-border) bg-(--ts-surface)',
-              'outline-2 outline-offset-2 outline-solid',
-              option.id === value ? 'outline-(--mantine-color-yellow-5)' : 'outline-transparent',
-              option.id === value ? SELECTED_COLORS : IDLE_COLORS,
+              'group flex! flex-col items-center gap-1.5 text-xs! disabled:cursor-default! disabled:opacity-40',
+              !neutral && 'font-medium!',
+              neutral && (selected ? 'font-bold! text-(--mantine-color-text)!' : 'font-medium! text-(--mantine-color-dimmed)!'),
             )}
+            onClick={() => onChange(option.id)}
           >
-            {option.glyph}
-          </span>
-          {option.label}
-        </UnstyledButton>
-      ))}
+            <span
+              className={clsx(
+                'block aspect-square w-full overflow-hidden rounded-md',
+                neutral
+                  ? [NEUTRAL_TILE, selected ? NEUTRAL_SELECTED : NEUTRAL_IDLE]
+                  : [
+                    'border border-solid border-(--ts-border) bg-(--ts-surface) outline-2 outline-offset-2 outline-solid',
+                    selected ? ['outline-(--mantine-color-yellow-5)', SELECTED_COLORS] : ['outline-transparent', IDLE_COLORS],
+                  ],
+              )}
+            >
+              {option.glyph}
+            </span>
+            {option.label}
+          </UnstyledButton>
+        )
+      })}
     </div>
   )
 }

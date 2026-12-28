@@ -1,36 +1,28 @@
 'use client'
 
-import { IconAdjustmentsHorizontal, IconCopy, IconDownload, IconShare } from '@tabler/icons-react'
+import { IconCopy, IconDownload, IconShare } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { ActionButton } from './ActionButton'
 import type { ImageOutput } from './useImageOutput'
 
 const ICON_SIZE = 18
+const ICON_ONLY_SIZE = 20
 
 interface Props {
   output: ImageOutput;
-  /** Opens the settings; absent = the layout has its own button (desktop). */
-  onAdjust?: () => void;
+  /** One row, with sharing and copying as icons (phones). */
+  singleRow?: boolean;
 }
 
 /** Download, share or copy the image. */
-export function ImageActions({ output, onAdjust }: Props) {
-  const t = useTranslations('trail-recap.preview')
+export function ImageActions({ output, singleRow = false }: Props) {
   const tShare = useTranslations('fit-file-viewer.share')
 
   return (
     <div className="flex w-full flex-wrap gap-2">
-      {onAdjust && (
-        <ActionButton
-          opensAdjust
-          icon={<IconAdjustmentsHorizontal size={ICON_SIZE} />}
-          onClick={onAdjust}
-        >
-          {t('adjust')}
-        </ActionButton>
-      )}
       <ActionButton
         primary
+        singleRow={singleRow}
         icon={<IconDownload size={ICON_SIZE} />}
         loading={output.preparing}
         onClick={output.download}
@@ -39,7 +31,8 @@ export function ImageActions({ output, onAdjust }: Props) {
       </ActionButton>
       {output.canShare && (
         <ActionButton
-          icon={<IconShare size={ICON_SIZE} />}
+          iconOnly={singleRow}
+          icon={<IconShare size={singleRow ? ICON_ONLY_SIZE : ICON_SIZE} />}
           loading={output.preparing}
           onClick={output.share}
         >
@@ -48,7 +41,8 @@ export function ImageActions({ output, onAdjust }: Props) {
       )}
       {output.canCopy && (
         <ActionButton
-          icon={<IconCopy size={ICON_SIZE} />}
+          iconOnly={singleRow}
+          icon={<IconCopy size={singleRow ? ICON_ONLY_SIZE : ICON_SIZE} />}
           loading={output.preparing}
           onClick={output.copy}
         >

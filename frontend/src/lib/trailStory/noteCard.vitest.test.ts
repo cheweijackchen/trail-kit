@@ -322,3 +322,87 @@ describe('icon in lines', () => {
     expect(box.icon!.y + box.icon!.side).toBeLessThan(box.height)
   })
 })
+
+describe('text without a card', () => {
+  function outlines(color: string) {
+    const found = new Map<string, unknown>()
+    const ctx = {
+      save() {},
+      restore() {},
+      beginPath() {},
+      rect() {},
+      clip() {},
+      fillText() {},
+      measureText: (text: string) => ({ width: text.length * 30 }),
+      strokeText(text: string) {
+        found.set(text, this.strokeStyle)
+      },
+      strokeStyle: '',
+    }
+    drawNoteCard(ctx as unknown as VideoContext2D, {
+      note: makeNote('a', null, {
+        title: 'Peak',
+        subtitle: 'Day 2',
+        display: 'place',
+        color,
+      }),
+      alpha: 1,
+      level: 2,
+      options: { fonts: { text: 'sans' } } as ShareVideoOptions,
+      size,
+      marker: {
+        lng: 0,
+        lat: 0,
+        dx: 0,
+        dy: 0,
+        clearance: 10,
+      },
+      locate: () => ({
+        x: size.width / 2,
+        y: size.height / 2,
+      }),
+    })
+    return found
+  }
+
+  it.each(Object.values(NOTE_COLORS))('outlines a %s subtitle in white and the white title in dark', (color) => {
+    expect(outlines(color).get('Day 2')).toBe(NOTE_WHITE)
+    expect(outlines(color).get('Peak')).toBe(NOTE_INK)
+  })
+
+  it('keeps the dark outline on a subtitle that is itself white', () => {
+    expect(outlines('#FFFFFF').get('Day 2')).toBe(NOTE_INK)
+  })
+})
+
+describe('a card without a title', () => {
+  const set = (fields: { subtitle: string; description: string; }, lineIcon: boolean) => placeBottomCard({
+    size,
+    content: {
+      title: '',
+      ...fields,
+    },
+    level: 3,
+    measure,
+    withIcon: true,
+    lineIcon,
+  })
+
+  it.each([
+    ['subtitle', {
+      subtitle: '第 2 天',
+      description: '',
+    }],
+    ['description', {
+      subtitle: '',
+      description: '天使的眼淚',
+    }],
+  ] as const)('has one line for a %s alone, level with the icon', (role, fields) => {
+    for (const lineIcon of [false, true]) {
+      const { lines, icon, height } = set(fields, lineIcon)
+      expect(lines.map(line => line.role)).toEqual([role])
+      expect(lines[0].y).toBeCloseTo(icon!.y + (icon!.side / 2))
+      expect(lines[0].y).toBeCloseTo(height / 2)
+    }
+  })
+})

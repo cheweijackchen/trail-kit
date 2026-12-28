@@ -175,7 +175,8 @@ function setLines(content: NoteCardContent, scale: number, maxWidth: number, { w
     const { weight, lineHeight } = TEXT[role]
     const size = TEXT[role].size * scale
     const width = (text: string) => measure(text, size, weight)
-    const under = stacked && (role === 'description' || (role === 'title' && width(content.title) > room))
+    // A description with nothing over it stays beside the icon: the icon is level with the first line.
+    const under = stacked && ((role === 'description' && lines.length > 0) || (role === 'title' && width(content.title) > room))
     const lineRoom = under ? Math.max(1, maxWidth - (2 * padX)) : room
     let wrapped = content[role].split('\n').flatMap(part => wrapCaption(part, lineRoom, width))
     if (role === 'description' && wrapped.length > maxDescriptionLines) {
@@ -203,8 +204,10 @@ function setLines(content: NoteCardContent, scale: number, maxWidth: number, { w
       widest = Math.max(widest, under ? width(text) - (textX - padX) : width(text))
     }
   }
-  // An icon in lines is centered on the first line of the title, moving the text down where it would stick out on top.
-  const title = lineIcon && withIcon ? lines.find(line => line.role === 'title' && line.x === undefined) : undefined
+  // An icon in lines is centered on the first line of the title (of the text, without one), moving the text down where
+  // it would stick out on top.
+  const beside = lineIcon && withIcon ? lines.filter(line => line.x === undefined) : []
+  const title = beside.find(line => line.role === 'title') ?? (content.title.trim() ? undefined : beside[0])
   const shift = title ? Math.max(0, padY + (side / 2) - title.y) : 0
   const iconY = title ? title.y + shift - (side / 2) : padY
   // A title alone is shorter than the icon: the two are centered on each other.

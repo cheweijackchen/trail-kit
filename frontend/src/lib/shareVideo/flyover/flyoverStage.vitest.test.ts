@@ -329,6 +329,39 @@ describe('flyover stage drawing', () => {
     renderer.dispose?.()
   })
 
+  it.each(['drawStage', 'drawFrame'] as const)('draws the pins that ask for it over the moving point in %s', async (step) => {
+    const { renderer } = await ready()
+    const view = renderer.viewAt!(0)
+    const { ctx, calls } = createRecordingContext(step === 'drawStage' ? STAGE.width : 1080)
+    const order: string[] = []
+    // The moving point is the only thing drawn here with an arc.
+    const marked = () => calls.some(call => call.name === 'arc')
+    const under = pin('under', view.target.lat)
+    const over = {
+      ...pin('over', view.target.lat + 0.001),
+      overPoint: true,
+    }
+    under.draw.mockImplementation(() => order.push(`under, point drawn: ${marked()}`))
+    over.draw.mockImplementation(() => order.push(`over, point drawn: ${marked()}`))
+
+    if (step === 'drawStage') {
+      renderer.drawStage?.(ctx, 0, {
+        ...STAGE,
+        view,
+        pins: [over, under],
+      })
+    } else {
+      renderer.drawFrame(ctx, 0, undefined, [over, under])
+    }
+
+    expect(order).toEqual(['under, point drawn: false', 'over, point drawn: true'])
+    if (step === 'drawStage') {
+      // A click goes to the one on top, though the other is nearer the camera.
+      expect(renderer.stagePinAt?.(0.5, 0.5, 0)).toBe('over')
+    }
+    renderer.dispose?.()
+  })
+
   it('draws the pins of an exported frame, but not on a held picture', async () => {
     const { renderer } = await ready()
     const view = renderer.viewAt!(0)

@@ -59,12 +59,11 @@ describe('trail story notes', () => {
     expect(note(id).subtitle).toHaveLength(20)
   })
 
-  it('needs a title and a place, and holds at most 30', () => {
+  it('needs a place, and holds at most 30', () => {
     const incomplete = {
       ok: false,
       reason: 'incomplete',
     }
-    expect(actions().addNote(draft({ title: '  ' }))).toEqual(incomplete)
     expect(actions().addNote(draft({ position: null }))).toEqual(incomplete)
 
     for (let i = 0; i < NOTE_MAX_COUNT; i++) {
@@ -145,14 +144,16 @@ describe('trail story notes', () => {
     })
   })
 
-  it('refuses a blank title and keeps the note as it was', () => {
-    const id = addNote()
+  it('takes a note with no text, and lets the title be emptied', () => {
+    const blank = actions().addNote(draft({
+      title: '  ',
+      icon: 'tent',
+    }))
+    expect(blank.ok).toBe(true)
 
-    expect(actions().updateNote(id, { title: '  ' })).toEqual({
-      ok: false,
-      reason: 'incomplete',
-    })
-    expect(note(id).title).toBe('Peak')
+    const id = addNote()
+    expect(actions().updateNote(id, { title: '' }).ok).toBe(true)
+    expect(note(id).title).toBe('')
   })
 
   it('keeps the same objects when an update changes nothing', () => {

@@ -2,24 +2,19 @@
 import { canvasScale } from '@/lib/shareVideo/flyover/flyoverOverlayKit'
 import type { VideoContext2D, VideoPin } from '@/lib/shareVideo/types'
 import { frameUnit, type VideoSize } from '@/lib/shareVideo/videoSize'
-import type { TrailNote } from './notes'
+import { getNoteIcon } from './noteIcons'
+import { drawIconMarker } from './noteMarkerDraw'
+import { DESIGN_SHORT_SIDE, getNoteMarkerShape, getNotePinShape, LEVEL_SCALES, type NoteMarkerShape } from './noteMarkerShape'
+import type { NoteMarkerStyle, TrailNote } from './notes'
 import { NOTE_HOLE_EDGE, NOTE_SHADOW_COLOR, NOTE_WHITE } from './noteStyle'
 import { getPinCircle, getRoutePoint } from './photoPins'
 import { groupByPlace, isSamePlace, type PhotoPosition } from './photos'
 import type { TrailSegment } from './segments'
 
-/** Lengths are for a frame with a 1080 short side and scale with it. */
-const DESIGN_SHORT_SIDE = 1080
-/** Of the round head of a pin. */
-const RADIUS = 38
-/** Of the sizes 1..7. */
-const LEVEL_SCALES = [0.72, 0.86, 1, 1.18, 1.38, 1.68, 2.05]
+export { getNotePinShape }
+
 /** Badges on photo markers keep their size up to this level, and grow with the pins past it. */
 const BADGE_GROWS_OVER = 5
-/** From the tip up to the middle of the head, in radii, at the least. */
-const HEIGHT = 1.65
-/** Between the moving point at the tip and the head above it. */
-const POINT_GAP = 2
 /** Of the radius: the white outline, the hole in the head, and its edge. */
 const BORDER = 0.13
 const HOLE = 0.4
@@ -32,15 +27,6 @@ const BADGE_RADIUS = 28
 const BADGE_REACH = 1.4
 const SHADOW_BLUR = 12
 const SHADOW_DROP = 4
-
-/** The head of a pin and how high over its tip it is; the moving point reaches `pointReach` around the tip. */
-export function getNotePinShape(size: VideoSize, level: number, pointReach = 0): { radius: number; height: number; } {
-  const radius = RADIUS * frameUnit(size, DESIGN_SHORT_SIDE) * (LEVEL_SCALES[level - 1] ?? 1)
-  return {
-    radius,
-    height: Math.max(radius * HEIGHT, radius + pointReach + POINT_GAP),
-  }
-}
 
 /** A round head running smoothly into a point at (`x`, `y`). */
 function tracePin(ctx: VideoContext2D, x: number, y: number, radius: number, height: number) {
@@ -156,6 +142,44 @@ export interface NoteMarker {
   clearance: number;
 }
 
+interface MarkerParams {
+  note: TrailNote;
+  style: NoteMarkerStyle;
+  size: VideoSize;
+  level: number;
+  pointReach?: number;
+  alpha: number;
+}
+
+/** The marker of a note standing on the map, in the asked style; a note without an icon takes the pin. */
+function standingMarker({ note, style, size, level, pointReach, alpha }: MarkerParams): { shape: NoteMarkerShape; pin: Omit<VideoPin, 'lng' | 'lat'>; } {
+  const icon = note.icon === null ? undefined : getNoteIcon(note.icon)
+  const shown = icon ? style : 'pin'
+  const shape = getNoteMarkerShape(shown, size, level, pointReach)
+  const draw = (ctx: VideoContext2D, x: number, y: number) => {
+    if (shown === 'pin' || !icon) {
+      drawPin(ctx, x, y, getNotePinShape(size, level, pointReach), note, size)
+      return
+    }
+    drawIconMarker(ctx, x, y, {
+      style: shown,
+      icon,
+      color: note.color,
+      shape,
+    })
+  }
+  return {
+    shape,
+    pin: {
+      id: note.id,
+      draw: (ctx, x, y) => faded(ctx, alpha, () => draw(ctx, x, y)),
+      contains: shape.contains,
+      // A model stands on its place: the moving point passes behind it.
+      ...(shown === 'model' && { overPoint: true }),
+    },
+  }
+}
+
 interface Params {
   notes: readonly TrailNote[];
   /** The photo markers standing now. */
@@ -171,6 +195,8 @@ interface Params {
   pointReach?: number;
   /** The note whose card is up: it stands for its place. */
   activeId?: string;
+  /** Of every marker standing on the map; badges on photo markers look the same with all. */
+  markerStyle?: NoteMarkerStyle;
 }
 
 /** The notes of one place, and where that is on the map. */
@@ -189,7 +215,7 @@ export function getNotePlaces(notes: readonly TrailNote[], segments: readonly Tr
 }
 
 export interface NotePins {
-  /** The pins of the notes, then the photo pins, then the badges on those. */
+  /** The pins of the notes, then the photo pins, then the badges on those. Models are `overPoint`. */
   pins: VideoPin[];
   /** By the id of every note of a place that has a marker, shown or not. */
   markers: ReadonlyMap<string, NoteMarker>;
@@ -201,11 +227,11 @@ export interface NotePins {
  */
 export function arrangeNotePins({
   notes, photoPins, segments, places = getNotePlaces(notes, segments), size, level, alpha, pointReach, activeId,
+  markerStyle = 'pin',
 }: Params): NotePins {
   const notePins: VideoPin[] = []
   const badges: VideoPin[] = []
   const markers = new Map<string, NoteMarker>()
-  const shape = getNotePinShape(size, level, pointReach)
   const grown = Math.max(1, (LEVEL_SCALES[level - 1] ?? 1) / LEVEL_SCALES[BADGE_GROWS_OVER - 1])
   const badge = BADGE_RADIUS * grown * frameUnit(size, DESIGN_SHORT_SIDE)
   const circle = getPinCircle({
@@ -218,6 +244,14 @@ export function arrangeNotePins({
     // Lower right of the photo's circle.
     const dx = circle.radius * Math.SQRT1_2
     const dy = circle.y + (circle.radius * Math.SQRT1_2)
+    const standing = standingMarker({
+      note,
+      style: markerStyle,
+      size,
+      level,
+      pointReach,
+      alpha,
+    })
     if (alpha > 0 && onPhoto) {
       badges.push({
         id: note.id,
@@ -226,14 +260,9 @@ export function arrangeNotePins({
         contains: (x, y, slack) => Math.hypot(x - dx, y - dy) <= Math.max(badge, Math.min(slack, badge * BADGE_REACH)),
       })
     } else if (alpha > 0) {
-      const { radius, height } = shape
       notePins.push({
-        id: note.id,
+        ...standing.pin,
         ...point,
-        draw: (ctx, x, y) => faded(ctx, alpha, () => drawPin(ctx, x, y, shape, note, size)),
-        // The head, and the tail narrowing down to the tip.
-        contains: (x, y, slack) => Math.hypot(x, y + height) <= Math.max(radius, slack)
-          || (y <= 0 && y >= -height && Math.abs(x) <= radius * (-y / height)),
       })
     }
     const marker = {
@@ -246,8 +275,8 @@ export function arrangeNotePins({
         }
         : {
           dx: 0,
-          dy: -shape.height,
-          clearance: shape.radius,
+          dy: -standing.shape.lift,
+          clearance: standing.shape.clearance,
         }),
     }
     items.forEach(item => markers.set(item.id, marker))

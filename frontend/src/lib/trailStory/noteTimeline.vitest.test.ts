@@ -801,3 +801,34 @@ describe('random crowds', () => {
     expectCardsClearOfPhotos(schedule)
   })
 })
+
+describe('notes without all their texts', () => {
+  const blank = makeNote('blank', at(0.5), {
+    title: '',
+    icon: 'tent',
+  })
+
+  it('gives a note without text no card, no slowdown and no time', () => {
+    const schedule = build([blank])
+    expect(schedule.cards ?? []).toEqual([])
+    expect(schedule.slows ?? []).toEqual([])
+    expect(schedule.hiddenNoteIds ?? []).toEqual([])
+    expect(schedule.durationMs).toBe(DURATION_MS)
+    expect(toContentMs(schedule, 12_345)).toBe(12_345)
+  })
+
+  it('leaves the others as they are without it', () => {
+    const other = makeNote('other', at(0.5))
+    const [alone, both] = [build([other]), build([blank, other])]
+    expect(both).toEqual(alone)
+  })
+
+  it.each(['subtitle', 'description'] as const)('gives a note with only a %s its card', (field) => {
+    const schedule = build([makeNote('a', at(0.5), {
+      title: '',
+      [field]: 'Water',
+    })])
+    expect(schedule.cards!.map(card => card.note.id)).toEqual(['a'])
+    expect(schedule.durationMs).toBeGreaterThan(DURATION_MS)
+  })
+})

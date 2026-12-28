@@ -21,6 +21,7 @@ import { Link, usePathname } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
 import classes from './AppHeader.module.scss'
 import { DrawerToolGroup } from './DrawerToolGroup'
+import { NAV_SEGMENT_CLASSES } from './navSegments'
 import { TOOL_GROUPS } from './toolGroups'
 
 interface Props {
@@ -121,6 +122,7 @@ export function AppNavDrawer({ opened, onClose }: Props) {
                     </Text>
                     <SegmentedControl
                       fullWidth
+                      classNames={NAV_SEGMENT_CLASSES}
                       value={locale}
                       data={[
                         {
@@ -149,11 +151,12 @@ export function AppNavDrawer({ opened, onClose }: Props) {
                       </Text>
                       <SegmentedControl
                         fullWidth
+                        classNames={NAV_SEGMENT_CLASSES}
                         value={computedColorScheme}
                         data={[
                           {
                             label: (
-                              <Center>
+                              <Center className="gap-1.5">
                                 <IconSun size={14} />
                                 {t('header.theme.light')}
                               </Center>
@@ -162,7 +165,7 @@ export function AppNavDrawer({ opened, onClose }: Props) {
                           },
                           {
                             label: (
-                              <Center>
+                              <Center className="gap-1.5">
                                 <IconMoon size={14} />
                                 {t('header.theme.dark')}
                               </Center>

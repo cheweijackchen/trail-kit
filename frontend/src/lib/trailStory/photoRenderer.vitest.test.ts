@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createRecordingContext, OVERLAY_TEST_OPTIONS, OVERLAY_TEST_SIZE } from '@/lib/shareVideo/flyover/overlayTestContext'
 import type { VideoContext2D, VideoForeground, VideoFrameRenderer, VideoPin, VideoStage } from '@/lib/shareVideo/types'
-import { DEFAULT_NOTE_FIELDS, type TrailNote } from './notes'
+import { DEFAULT_NOTE_FIELDS, DEFAULT_NOTE_SETTINGS, type TrailNote } from './notes'
 import { withPhotos } from './photoRenderer'
 import { makePhoto, makePhotoSegment } from './photoTestData'
 import { emptyPhotoSchedule, type PhotoSchedule } from './photoTimeline'
@@ -198,6 +198,28 @@ describe('withPhotos with notes', () => {
 
     expect(calls.map(call => call.pins.map(pin => pin.id))).toEqual([['note-1'], ['note-1']])
     expect(calls.map(call => !!call.foreground)).toEqual([false, true])
+  })
+
+  it('stands the notes on the map in the marker style of the settings', () => {
+    const { calls, renderer } = record()
+    const iconNotes = {
+      ...notes,
+      notes: [{
+        ...note,
+        icon: 'mountain',
+      }],
+    }
+    withPhotos(renderer, emptyPhotoSchedule(10_000), iconNotes).drawFrame({} as VideoContext2D, 0)
+    withPhotos(renderer, emptyPhotoSchedule(10_000), {
+      ...iconNotes,
+      noteSettings: {
+        ...DEFAULT_NOTE_SETTINGS,
+        markerStyle: 'model',
+      },
+    }).drawFrame({} as VideoContext2D, 0)
+
+    // The board of the model reaches under the place, where a pin has nothing.
+    expect(calls.map(call => call.pins[0].contains(0, 10, 0))).toEqual([false, true])
   })
 
   it('takes the side from the camera, the same whatever was drawn before', () => {

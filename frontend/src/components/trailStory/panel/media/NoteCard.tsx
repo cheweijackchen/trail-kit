@@ -5,8 +5,9 @@ import { IconChevronDown } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef } from 'react'
+import { useNoteName } from '@/hooks/trailStory/useNoteName'
 import type { TrailStoryMedia } from '@/hooks/trailStory/useTrailStoryMedia'
-import type { TrailNote } from '@/lib/trailStory/notes'
+import { hasNoteText, type TrailNote } from '@/lib/trailStory/notes'
 import { CARD_ICON_CLASS } from './cardIcon'
 import { NoteBadge } from './NoteBadge'
 import { NoteFields } from './NoteFields'
@@ -30,7 +31,8 @@ export function NoteCard({ note, index, mileage, media, mapReady, onDelete }: Pr
   const placed = note.position !== null
   const cardRef = useRef<HTMLLIElement>(null)
   const focusRef = useRef<HTMLButtonElement>(null)
-  const summary = t(`notes.summaries.${note.pacing}`, { seconds: note.seconds })
+  const name = useNoteName()(note)
+  const summary = hasNoteText(note) ? t(`notes.summaries.${note.pacing}`, { seconds: note.seconds }) : t('notes.summaries.markerOnly')
   const choosing = media.choice?.itemId === note.id
 
   // When picked by its marker, and when it asks which pass. A frame later: a panel that has just been opened scrolls to
@@ -72,7 +74,7 @@ export function NoteCard({ note, index, mileage, media, mapReady, onDelete }: Pr
     >
       <div className="flex items-start gap-1">
         <UnstyledButton
-          aria-label={t(placed ? 'jumpTo' : 'select', { name: note.title })}
+          aria-label={t(placed ? 'jumpTo' : 'select', { name })}
           className="flex! min-w-0 flex-1 items-center gap-2"
           onClick={() => (placed ? media.showNote(note.id) : media.toggleNote(note.id))}
         >
@@ -82,14 +84,14 @@ export function NoteCard({ note, index, mileage, media, mapReady, onDelete }: Pr
             iconStyle={note.iconStyle}
           />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-sm font-semibold">{note.title}</span>
+            <span className="truncate text-sm font-semibold">{name}</span>
             <span className="text-xs text-(--ts-muted)">{mileage ? `${mileage}・${summary}` : summary}</span>
           </span>
         </UnstyledButton>
         <div className="-mt-1 -mr-1 flex shrink-0 gap-2">
           {open && (
             <PhotoDeleteButton
-              name={note.title}
+              name={name}
               onDelete={onDelete}
             />
           )}
@@ -101,7 +103,7 @@ export function NoteCard({ note, index, mileage, media, mapReady, onDelete }: Pr
             size={32}
             className={CARD_ICON_CLASS}
             aria-expanded={open}
-            aria-label={t('settings', { name: note.title })}
+            aria-label={t('settings', { name })}
             onClick={() => media.toggleNote(note.id)}
           >
             <IconChevronDown
@@ -112,7 +114,7 @@ export function NoteCard({ note, index, mileage, media, mapReady, onDelete }: Pr
           </ActionIcon>
         </div>
       </div>
-      {placed && !media.hasCard(note.id) && (
+      {placed && hasNoteText(note) && !media.hasCard(note.id) && (
         <div className="text-xs leading-relaxed text-(--mantine-color-error)">{t('notes.crowded')}</div>
       )}
       {media.notice?.itemId === note.id && (media.notice.kind === 'stopLimit' || media.notice.kind === 'lockLimit') && (
@@ -125,12 +127,11 @@ export function NoteCard({ note, index, mileage, media, mapReady, onDelete }: Pr
       )}
       {open && (
         <NoteFields
-          keepsTitle
           value={note}
           position={(
             <PhotoPlaceControls
               item={note}
-              name={note.title}
+              name={name}
               needRoute={t('notes.needRoute')}
               media={media}
               mapReady={mapReady}

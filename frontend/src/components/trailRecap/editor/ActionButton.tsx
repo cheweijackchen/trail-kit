@@ -1,29 +1,53 @@
-import { Button } from '@mantine/core'
+import { ActionIcon, Button } from '@mantine/core'
 import clsx from 'clsx'
 import type { ReactNode } from 'react'
 import { FOCUS_RING } from '../focusRing'
+import { ICON_BUTTON } from '../iconButton'
 
 interface Props {
   primary?: boolean;
   icon?: ReactNode;
   loading?: boolean;
   disabled?: boolean;
-  /** Opens the settings, so the focus comes back to it when they close. */
-  opensAdjust?: boolean;
+  /** All buttons share one row (phones), so the main one takes what the others leave. */
+  singleRow?: boolean;
+  /** A square button showing the icon only; the text becomes its accessible name. */
+  iconOnly?: boolean;
   onClick: () => void;
-  children: ReactNode;
+  children: string;
 }
 
-/** A button of the preview's action area: the one main action in yellow, the others plain and side by side. */
-export function ActionButton({ primary = false, icon, loading, disabled, opensAdjust, onClick, children }: Props) {
+/** A button of the preview's action area: the one main action in yellow, the others plain. */
+export function ActionButton({ primary = false, icon, loading, disabled, singleRow = false, iconOnly = false, onClick, children }: Props) {
+  if (iconOnly) {
+    return (
+      <ActionIcon
+        variant="default"
+        size={44}
+        loading={loading}
+        disabled={disabled}
+        aria-label={children}
+        className={ICON_BUTTON}
+        onClick={onClick}
+      >
+        {icon}
+      </ActionIcon>
+    )
+  }
+
   return (
     <Button
       variant={primary ? 'filled' : 'default'}
       leftSection={icon}
       loading={loading}
       disabled={disabled}
-      data-opens-adjust={opensAdjust || undefined}
-      className={clsx('h-11! min-w-0 flex-1 px-2!', primary && 'basis-full', primary && !disabled && 'text-white!', FOCUS_RING)}
+      className={clsx(
+        'h-11! px-2!',
+        // In one row the text is never cut off: what does not fit moves to the next line.
+        singleRow ? ['flex-auto', primary && 'grow-999!'] : ['min-w-0 flex-1', primary && 'basis-full'],
+        primary && !disabled && 'text-white!',
+        FOCUS_RING,
+      )}
       onClick={onClick}
     >
       {children}

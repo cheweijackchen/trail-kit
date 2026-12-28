@@ -1,0 +1,21 @@
+// Icon-only buttons answer the pointer with their icon alone: the background stays as it is at rest.
+// !important, because Mantine's own hover rules are just as specific.
+.iconButton:not(:disabled, [data-disabled], [data-loading]) {
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--ai-bg) !important;
+      color: light-dark(var(--mantine-color-yellow-7), var(--mantine-color-yellow-5)) !important;
+    }
+  }
+
+  &:active {
+    background-color: var(--ai-bg) !important;
+  }
+
+  // Mantine shows its hover look on :active where nothing can hover.
+  @media (hover: none) {
+    &:active {
+      color: var(--ai-color) !important;
+    }
+  }
+}

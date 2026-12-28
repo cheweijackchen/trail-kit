@@ -91,13 +91,7 @@ export function TrailStoryApp() {
   const [draftHeld, setDraftHeld] = useState(false)
   // It shows on the notes tab, and with the panel closed to look at the map.
   const draftShown = !draftHeld && mediaKind === 'notes' && (activeStep === 'media' || activeStep === null)
-  const untitled = t('media.notes.untitled')
-  const previewDraft = useMemo(() => (draftShown && noteDraft
-    ? {
-      ...noteDraft,
-      title: noteDraft.title.trim() ? noteDraft.title : untitled,
-    }
-    : null), [draftShown, noteDraft, untitled])
+  const previewDraft = draftShown ? noteDraft : null
   const { data, template, renderer, videoRenderer, previewRenderer, schedule, idleRenderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage, videoNames, previewDraft)
   // The length of the video itself: the route plus what the photos and notes add.
   const videoDurationMs = durationMs + (schedule ? schedule.durationMs - schedule.contentDurationMs : 0)
