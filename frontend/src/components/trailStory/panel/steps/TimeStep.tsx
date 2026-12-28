@@ -13,6 +13,7 @@ import { getRouteBoundsMs } from '@/lib/trailStory/totalLength'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { Field } from '../Field'
 import { SettingsAccordion } from '../SettingsAccordion'
+import { getLockIconClass } from '../time/lockIcon'
 import { PacingSettings } from '../time/PacingSettings'
 import { TimelinePartRow } from '../time/TimelinePartRow'
 import { TravelRow } from '../time/TravelRow'
@@ -102,12 +103,7 @@ export function TimeStep() {
             variant="transparent"
             color="gray"
             size={44}
-            // The icon alone shows; the margins take back the room its touch area adds.
-            className={clsx(
-              '-my-3 -mr-3 self-center transition-colors disabled:bg-transparent!',
-              'not-disabled:hover:text-(--mantine-color-yellow-7)! dark:not-disabled:hover:text-(--mantine-color-yellow-5)!',
-              totalLocked ? 'text-(--mantine-color-text)!' : 'not-disabled:text-(--ts-muted)!',
-            )}
+            className={clsx('-my-3 -mr-3 self-center', getLockIconClass(totalLocked))}
             disabled={totalPicked || !trailSegments.length}
             aria-pressed={totalLocked}
             aria-label={t('time.lockTotal')}

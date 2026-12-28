@@ -100,8 +100,8 @@ export function TravelRow({ timeline }: Props) {
               )
             })}
           </ul>
-          {totalLocked && freeCount === 1 && <div className="pt-2 pr-12 text-xs leading-relaxed text-(--ts-muted)">{t('time.lastFreeRoute')}</div>}
-          <div className="flex justify-between gap-2 py-2 pr-12 text-xs text-(--ts-muted)">
+          {totalLocked && freeCount === 1 && <div className="pt-2 pr-9 text-xs leading-relaxed text-(--ts-muted)">{t('time.lastFreeRoute')}</div>}
+          <div className="flex justify-between gap-2 py-2 pr-9 text-xs text-(--ts-muted)">
             <span>{t('time.transitions')}</span>
             <span className="font-mono">{seconds(transitionTenths)}</span>
           </div>
