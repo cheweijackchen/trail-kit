@@ -6,7 +6,7 @@ import { frameUnit, type VideoSize } from '@/lib/shareVideo/videoSize'
 import { type MeasureNoteText, type NoteAnchor, type NoteCardBox, chooseBesideSide, placeBesideCard, placeScreenCard } from './noteCardLayout'
 import { drawNoteIcon } from './noteIconDraw'
 import { getNoteIcon } from './noteIcons'
-import type { TrailNote } from './notes'
+import { hasNoteText, type TrailNote } from './notes'
 import {
   getNoteIconColor, getSubtitleOutline, NOTE_CARD_FILL, NOTE_DESCRIPTION_COLOR, NOTE_INK, NOTE_SHADOW_COLOR, NOTE_WHITE,
 } from './noteStyle'
@@ -88,7 +88,7 @@ function paint(ctx: VideoContext2D, box: NoteCardBox, note: TrailNote, options: 
 
 /** Draws the text card of a note where its display says; returns where, or null when there is nothing to draw. */
 export function drawNoteCard(ctx: VideoContext2D, { note, alpha, level, options, size, marker, path = [], locate, occupied }: Params): NoteCardBox | null {
-  if (alpha <= 0) {
+  if (alpha <= 0 || !hasNoteText(note)) {
     return null
   }
   ctx.save()

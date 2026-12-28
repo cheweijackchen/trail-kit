@@ -242,6 +242,9 @@ export function useTrailStoryRenderer(
   const markerSizeLevel = useTrailStoryStore(s => (s.notes.some(note => note.position)
     ? s.noteSettings.markerSizeLevel
     : DEFAULT_NOTE_SETTINGS.markerSizeLevel))
+  const markerStyle = useTrailStoryStore(s => (s.notes.some(note => note.position)
+    ? s.noteSettings.markerStyle
+    : DEFAULT_NOTE_SETTINGS.markerStyle))
   const textSizeLevel = useTrailStoryStore(s => (s.notes.some(note => note.position)
     ? s.noteSettings.textSizeLevel
     : DEFAULT_NOTE_SETTINGS.textSizeLevel))
@@ -253,6 +256,7 @@ export function useTrailStoryRenderer(
     notes,
     noteSettings: {
       markerSizeLevel,
+      markerStyle,
       textSizeLevel,
     },
     travelEndMs: getTrailTimeline(current.segments, content.renderer.durationMs, current.timelineParts).travels.at(-1)?.endMs,
@@ -262,7 +266,7 @@ export function useTrailStoryRenderer(
       timelineParts: current.timelineParts,
       travelPacing: current.travelPacing,
     }).positionToContentMs,
-  }, [content, current.segments, current.timelineParts, current.travelPacing, keepPins, captionPlacement, notes, markerSizeLevel, textSizeLevel])
+  }, [content, current.segments, current.timelineParts, current.travelPacing, keepPins, captionPlacement, notes, markerSizeLevel, markerStyle, textSizeLevel])
   const videoRenderer = useMemo(() => content && video && withPhotos(content.renderer, schedule, video), [content, video, schedule])
 
   // The draft is not in the store's notes: it changes the preview without touching the video being made.
@@ -278,9 +282,10 @@ export function useTrailStoryRenderer(
       position,
     }
   }, [noteDraft])
-  // The draft takes the sizes picked, also before any note is placed, when the video still has the defaults.
+  // The draft takes the sizes and marker style picked, also before any note is placed, when the video still has the defaults.
   const draftSettings = useTrailStoryStore(useShallow(s => ({
     markerSizeLevel: s.noteSettings.markerSizeLevel,
+    markerStyle: s.noteSettings.markerStyle,
     textSizeLevel: s.noteSettings.textSizeLevel,
   })))
   const previewRenderer = useMemo(() => (

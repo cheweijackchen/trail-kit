@@ -36,6 +36,13 @@ export const NOTE_SLOWDOWN_RATES = {
 } as const
 export type NoteSlowdown = keyof typeof NOTE_SLOWDOWN_RATES
 
+/**
+ * How a note stands on the map: a map pin, a small model, a cut-out sticker or a sewn patch. A note without an icon is
+ * always a pin.
+ */
+export const NOTE_MARKER_STYLES = ['pin', 'model', 'sticker', 'patch'] as const
+export type NoteMarkerStyle = typeof NOTE_MARKER_STYLES[number]
+
 /** Where the color goes: a square behind the icon, or the lines of the icon itself. */
 export const NOTE_ICON_STYLES = ['filled', 'outline'] as const
 export type NoteIconStyle = typeof NOTE_ICON_STYLES[number]
@@ -87,6 +94,11 @@ export interface TrailNote extends Placeable {
   color: string;
 }
 
+/** Without any text a note is only its marker on the map: no card, no slowdown, no time. */
+export function hasNoteText({ subtitle, title, description }: Pick<TrailNote, 'subtitle' | 'title' | 'description'>): boolean {
+  return [subtitle, title, description].some(text => !!text.trim())
+}
+
 export type NoteFields = Omit<TrailNote, 'id' | 'position'>
 export type NotePatch = Partial<NoteFields>
 export type NoteDraft = NotePatch & { position: PhotoPosition | null; }
@@ -112,6 +124,7 @@ export interface NoteSettings {
   slowdown: NoteSlowdown;
   leadSeconds: number;
   markerSizeLevel: number;
+  markerStyle: NoteMarkerStyle;
   textSizeLevel: number;
 }
 
@@ -119,6 +132,7 @@ export const DEFAULT_NOTE_SETTINGS: NoteSettings = {
   slowdown: 'medium',
   leadSeconds: NOTE_LEAD_SECONDS.default,
   markerSizeLevel: NOTE_MARKER_SIZE_LEVELS.default,
+  markerStyle: 'pin',
   textSizeLevel: NOTE_TEXT_SIZE_LEVELS.default,
 }
 
@@ -172,13 +186,14 @@ export function sanitizeNoteSettings(settings: NoteSettings): NoteSettings {
     slowdown: Object.hasOwn(NOTE_SLOWDOWN_RATES, settings.slowdown) ? settings.slowdown : DEFAULT_NOTE_SETTINGS.slowdown,
     leadSeconds: clampStep(settings.leadSeconds, NOTE_LEAD_SECONDS),
     markerSizeLevel: level(settings.markerSizeLevel, NOTE_MARKER_SIZE_LEVELS),
+    markerStyle: NOTE_MARKER_STYLES.includes(settings.markerStyle) ? settings.markerStyle : DEFAULT_NOTE_SETTINGS.markerStyle,
     textSizeLevel: level(settings.textSizeLevel, NOTE_TEXT_SIZE_LEVELS),
   }
 }
 
 /**
  * Seconds counted against the limit the photos and notes share: the stops of the placed photos and, for every placed
- * note that slows the video, the most it can add. It does not depend on where anything is.
+ * note with text that slows the video, the most it can add. It does not depend on where anything is.
  */
 export function getExtraSeconds(
   photos: readonly TrailPhoto[],
@@ -187,7 +202,7 @@ export function getExtraSeconds(
 ): number {
   const lost = 1 - getSlowdownRate(slowdown)
   return photos.reduce((total, photo) => total + (photo.position ? photo.seconds : 0), 0)
-    + notes.reduce((total, note) => total + (note.position && note.pacing === 'slow' ? note.seconds * lost : 0), 0)
+    + notes.reduce((total, note) => total + (note.position && note.pacing === 'slow' && hasNoteText(note) ? note.seconds * lost : 0), 0)
 }
 
 export function exceedsExtraLimit(

@@ -374,3 +374,35 @@ describe('text without a card', () => {
     expect(outlines('#FFFFFF').get('Day 2')).toBe(NOTE_INK)
   })
 })
+
+describe('a card without a title', () => {
+  const set = (fields: { subtitle: string; description: string; }, lineIcon: boolean) => placeBottomCard({
+    size,
+    content: {
+      title: '',
+      ...fields,
+    },
+    level: 3,
+    measure,
+    withIcon: true,
+    lineIcon,
+  })
+
+  it.each([
+    ['subtitle', {
+      subtitle: '第 2 天',
+      description: '',
+    }],
+    ['description', {
+      subtitle: '',
+      description: '天使的眼淚',
+    }],
+  ] as const)('has one line for a %s alone, level with the icon', (role, fields) => {
+    for (const lineIcon of [false, true]) {
+      const { lines, icon, height } = set(fields, lineIcon)
+      expect(lines.map(line => line.role)).toEqual([role])
+      expect(lines[0].y).toBeCloseTo(icon!.y + (icon!.side / 2))
+      expect(lines[0].y).toBeCloseTo(height / 2)
+    }
+  })
+})

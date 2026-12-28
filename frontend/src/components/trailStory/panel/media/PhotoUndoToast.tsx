@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
+import { useNoteName } from '@/hooks/trailStory/useNoteName'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { UndoOffer } from './UndoOffer'
 
@@ -25,6 +26,7 @@ export function PhotoUndoToast({ locked, focusRequest, noteFocusRequest = 0, onR
   const removed = useTrailStoryStore.use.removedPhotos()
   const removedNotes = useTrailStoryStore.use.removedNotes()
   const { restorePhoto, discardRemovedPhotos, restoreNote, discardRemovedNotes } = useTrailStoryActions()
+  const nameOf = useNoteName()
   const last = removed.at(-1)?.photo
   const lastNote = removedNotes.at(-1)?.note
   /** The last restore ran into the locked total rather than the shared limit. */
@@ -59,7 +61,7 @@ export function PhotoUndoToast({ locked, focusRequest, noteFocusRequest = 0, onR
       />
       <UndoOffer
         item={lastNote}
-        name={lastNote?.title ?? ''}
+        name={lastNote ? nameOf(lastNote) : ''}
         unplacedMessage={t(lockedOut ? 'notes.restoredUnplacedLocked' : 'notes.restoredUnplaced')}
         duration={PHOTO_UNDO_MS}
         locked={locked}

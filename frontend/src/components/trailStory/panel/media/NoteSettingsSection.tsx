@@ -6,13 +6,16 @@ import { useId, useState } from 'react'
 import {
   NOTE_LEAD_SECONDS,
   NOTE_MARKER_SIZE_LEVELS,
+  NOTE_MARKER_STYLES,
   NOTE_SLOWDOWN_RATES,
   NOTE_TEXT_SIZE_LEVELS,
   type NoteSlowdown,
 } from '@/lib/trailStory/notes'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
+import { NoteMarkerGlyph } from './NoteMarkerGlyph'
 import { SecondsStepper } from './SecondsStepper'
 import { Field } from '../Field'
+import { GlyphPicker } from '../GlyphPicker'
 import { INVERSE_SEGMENT_CLASSES } from '../inverseSegments'
 import { LevelSlider } from '../LevelSlider'
 import { SettingsAccordion } from '../SettingsAccordion'
@@ -90,6 +93,22 @@ export function NoteSettingsSection() {
               value={settings.leadSeconds}
               onChange={leadSeconds => updateNoteSettings({ leadSeconds })}
             />
+          </div>
+          <div className="flex flex-col gap-2">
+            <span className="text-[13px] font-semibold">{t('markerStyle')}</span>
+            <GlyphPicker
+              label={t('markerStyle')}
+              className="grid-cols-[repeat(4,minmax(0,3.5rem))]"
+              tone="neutral"
+              value={settings.markerStyle}
+              options={NOTE_MARKER_STYLES.map(id => ({
+                id,
+                label: t(`markerStyles.${id}`),
+                glyph: <NoteMarkerGlyph id={id} />,
+              }))}
+              onChange={markerStyle => updateNoteSettings({ markerStyle })}
+            />
+            <span className="text-xs leading-relaxed text-(--mantine-color-dimmed)">{t('markerStyleHint')}</span>
           </div>
           {SIZES.map(([key, range]) => {
             const level = key === 'textSizeLevel' ? t(`textSizes.${settings[key]}`) : t(`markerSizes.${settings[key]}`)

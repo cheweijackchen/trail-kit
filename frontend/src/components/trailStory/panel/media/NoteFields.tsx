@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useId } from 'react'
 import { useComposedInput } from '@/hooks/useComposedInput'
 import {
+  hasNoteText,
   NOTE_DISPLAYS,
   NOTE_MAX_LENGTH,
   NOTE_PACINGS,
@@ -25,15 +26,16 @@ interface Props {
   value: Fields;
   /** Where the note is on the route, and the ways of changing that. */
   position: React.ReactNode;
-  /** The note is already in the video: its title cannot be emptied. */
-  keepsTitle?: boolean;
   onChange: (patch: NotePatch) => void;
 }
 
 /** Every field of a note, for writing a new one and for editing one. */
-export function NoteFields({ value, position, keepsTitle = false, onChange }: Props) {
+export function NoteFields({ value, position, onChange }: Props) {
   const t = useTranslations('trail-story.media.notes')
   const pacingId = useId()
+  const noTextId = useId()
+  /** What only shapes the text card waits for some text; its values are kept. */
+  const noText = !hasNoteText(value)
   const subtitleInput = useComposedInput(value.subtitle, subtitle => onChange({ subtitle }))
   const descriptionInput = useComposedInput(value.description, description => onChange({ description }))
 
@@ -44,6 +46,7 @@ export function NoteFields({ value, position, keepsTitle = false, onChange }: Pr
         <GlyphPicker
           label={t('display')}
           value={value.display}
+          disabled={noText}
           options={NOTE_DISPLAYS.map(id => ({
             id,
             label: t(`displays.${id}`),
@@ -66,7 +69,6 @@ export function NoteFields({ value, position, keepsTitle = false, onChange }: Pr
       />
       <NoteTitleField
         value={value.title}
-        keepsTitle={keepsTitle}
         onChange={title => onChange({ title })}
       />
       <Textarea
@@ -82,6 +84,14 @@ export function NoteFields({ value, position, keepsTitle = false, onChange }: Pr
       />
       {position}
       <div className="flex flex-col gap-1.5">
+        {noText && (
+          <span
+            id={noTextId}
+            className="text-xs leading-relaxed text-(--ts-muted)"
+          >
+            {t('noTextHint')}
+          </span>
+        )}
         <span
           id={pacingId}
           className="text-xs font-semibold"
@@ -91,6 +101,8 @@ export function NoteFields({ value, position, keepsTitle = false, onChange }: Pr
         <SegmentedControl
           fullWidth
           aria-labelledby={pacingId}
+          aria-describedby={noText ? noTextId : undefined}
+          disabled={noText}
           value={value.pacing}
           data={NOTE_PACINGS.map(id => ({
             value: id,
@@ -110,6 +122,7 @@ export function NoteFields({ value, position, keepsTitle = false, onChange }: Pr
             label={t('seconds')}
             range={NOTE_SECONDS}
             value={value.seconds}
+            disabled={noText}
             onChange={seconds => onChange({ seconds })}
           />
         </div>
@@ -118,6 +131,7 @@ export function NoteFields({ value, position, keepsTitle = false, onChange }: Pr
         value={value.icon}
         color={value.color}
         iconStyle={value.iconStyle}
+        styleDisabled={noText}
         onChange={icon => onChange({ icon })}
         onStyleChange={iconStyle => onChange({ iconStyle })}
       />

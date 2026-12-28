@@ -985,6 +985,7 @@
           "pass": "Full speed"
         },
         "summaries": {
+          "markerOnly": "Marker only",
           "slow": "slow down, {seconds} s",
           "pass": "full speed, {seconds} s"
         },
@@ -1007,7 +1008,7 @@
         },
         "missing": "Still needed: {fields}",
         "listSeparator": ", ",
-        "untitled": "Title",
+        "untitled": "Note",
         "unplacedNote": "{count, plural, one {# note, not played} other {# notes, not played}}",
         "sequence": "{count} notes in turn",
         "crowded": "Notes are too close together here: this text will not show.",
@@ -1039,6 +1040,15 @@
         },
         "slowdownRefused": "That slowdown would pass the 120-second limit, so it was not changed.",
         "lead": "Text comes up early by",
+        "markerStyle": "Marker style",
+        "markerStyles": {
+          "pin": "Pin",
+          "model": "Model",
+          "sticker": "Sticker",
+          "patch": "Patch"
+        },
+        "noTextHint": "Without text only the marker shows on the map, and the video does not slow down.",
+        "markerStyleHint": "Notes without an icon are shown as pins.",
         "markerSizeLevel": "Marker size",
         "textSizeLevel": "Text size",
         "restoredUnplacedLocked": "Note restored, but not placed: the total length is locked and the route would be too short.",
@@ -1173,6 +1183,7 @@
       "timeline": "Note timeline",
       "track": "Notes",
       "strip": "Notes: {count}",
+      "markerBlock": "{title}, {place}, marker only",
       "block": "{title}, {place}, shown for {seconds} s",
       "handle": "Display time of {title}",
       "seconds": "{value} s",

@@ -61,6 +61,17 @@ export const COMMON_NOTE_ICON_IDS: readonly string[] = [
   'map-pin', 'alert-triangle', 'coffee', 'camera', 'tree',
 ]
 
+/**
+ * Icons of lines that don't close up: filling them would paint patches that are not part of the drawing, so markers
+ * only stroke them.
+ */
+export const OPEN_NOTE_ICON_IDS: ReadonlySet<string> = new Set([
+  'sunrise', 'bed', 'bath', 'shopping-cart', 'signature', 'ripple',
+  'wind', 'snowflake', 'umbrella', 'rainbow', 'stairs-up', 'stairs-down',
+  'building-bridge', 'arrow-fork', 'arrow-back-up', 'signal-4g', 'route', 'bike',
+  'motorbike', 'walk', 'helicopter', 'cactus', 'music', 'number-1',
+])
+
 export const NOTE_ICONS: readonly NoteIcon[] = [
   {
     id: 'mountain',

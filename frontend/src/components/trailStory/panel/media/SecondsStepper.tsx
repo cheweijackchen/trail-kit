@@ -15,12 +15,13 @@ interface Props {
   value: number;
   /** Absent = the display time of a photo. */
   range?: { min: number; max: number; step: number; };
+  disabled?: boolean;
   /** False when the time is refused. */
   onChange: (seconds: number) => unknown;
 }
 
 /** A display time with − / + around a field that can be typed into. */
-export function SecondsStepper({ label, value, range = PHOTO_SECONDS, onChange }: Props) {
+export function SecondsStepper({ label, value, range = PHOTO_SECONDS, disabled, onChange }: Props) {
   const t = useTranslations('trail-story.media')
   /** What is being typed; null shows the stored value. */
   const [draft, setDraft] = useState<number | string | null>(null)
@@ -59,7 +60,7 @@ export function SecondsStepper({ label, value, range = PHOTO_SECONDS, onChange }
         color="gray"
         className={BUTTON_CLASS}
         aria-label={t('secondsDown')}
-        disabled={value <= min}
+        disabled={disabled || value <= min}
         onClick={() => handleStep(-step)}
       >
         <IconMinus
@@ -69,6 +70,7 @@ export function SecondsStepper({ label, value, range = PHOTO_SECONDS, onChange }
       </ActionIcon>
       <NumberInput
         hideControls
+        disabled={disabled}
         aria-label={label}
         variant="unstyled"
         inputMode="decimal"
@@ -97,7 +99,7 @@ export function SecondsStepper({ label, value, range = PHOTO_SECONDS, onChange }
         color="gray"
         className={BUTTON_CLASS}
         aria-label={t('secondsUp')}
-        disabled={value >= max}
+        disabled={disabled || value >= max}
         onClick={() => handleStep(step)}
       >
         <IconPlus
