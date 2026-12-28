@@ -7,12 +7,13 @@ import { useTranslations } from 'next-intl'
 import { CustomColorSwatch } from '@/components/colorSwatch/CustomColorSwatch'
 import { SWATCH_FOCUS } from '@/components/colorSwatch/swatchClassNames'
 import { SwatchRing } from '@/components/colorSwatch/SwatchRing'
-import { ROUTE_PALETTE_IDS } from '@/lib/colorPalettes'
+import { ROUTE_PALETTE_IDS, ROUTE_PRESET_COLORS } from '@/lib/colorPalettes'
 import { getShareColorVariable } from '@/lib/shareImage/resolveStyle'
 import type { ShareColor } from '@/lib/shareImage/types'
 import { Field } from '../Field'
 
 const SWATCH_SIZE = 30
+const PRESETS = Object.entries(ROUTE_PRESET_COLORS) as [keyof typeof ROUTE_PRESET_COLORS, string][]
 // The pseudo-element widens the click target to 42px; two neighbors only just touch at a gap of 6px.
 const SWATCH_BUTTON = clsx('cursor-pointer disabled:cursor-default before:absolute before:-inset-[6px]', SWATCH_FOCUS)
 
@@ -38,17 +39,19 @@ function swatchColor(color: ShareColor) {
   return color.kind === 'custom' ? color.value : getShareColorVariable(color.id)
 }
 
-/** The brand color and a custom one for a route line. */
+/** A custom color, the brand color and a few retro ones for a route line. */
 export function RouteColorField({ color, inherited, disabled = false, onChange, children }: Props) {
   const t = useTranslations('trail-story.style')
   const brandActive = !inherited?.active && color.kind === 'preset' && color.id === 'brand'
+  const customValue = !inherited?.active && color.kind === 'custom' ? color.value : null
+  const preset = PRESETS.find(([, value]) => value.toLowerCase() === customValue?.toLowerCase())
 
   return (
     <Field
       label={t('color')}
       value={inherited?.active ? inherited.label : undefined}
     >
-      <div className="flex gap-1.5">
+      <div className="flex flex-wrap gap-x-1.5 gap-y-3">
         {inherited && (
           <SwatchRing selected={inherited.active}>
             <ColorSwatch
@@ -79,7 +82,7 @@ export function RouteColorField({ color, inherited, disabled = false, onChange, 
           applyOnDragEnd
           palettes={ROUTE_PALETTE_IDS}
           color={color}
-          selected={!inherited?.active && color.kind === 'custom'}
+          selected={customValue !== null && !preset}
           label={t('colors.custom')}
           size={SWATCH_SIZE}
           disabled={disabled}
@@ -107,6 +110,29 @@ export function RouteColorField({ color, inherited, disabled = false, onChange, 
             })}
           />
         </SwatchRing>
+        {PRESETS.map(([id, value]) => (
+          <SwatchRing
+            key={id}
+            selected={preset?.[0] === id}
+          >
+            <ColorSwatch
+              withShadow
+              component="button"
+              className={SWATCH_BUTTON}
+              type="button"
+              size={SWATCH_SIZE}
+              color={value}
+              disabled={disabled}
+              aria-label={t(`colors.${id}`)}
+              aria-pressed={preset?.[0] === id}
+              title={t(`colors.${id}`)}
+              onClick={() => onChange({
+                kind: 'custom',
+                value,
+              })}
+            />
+          </SwatchRing>
+        ))}
       </div>
       {children}
     </Field>

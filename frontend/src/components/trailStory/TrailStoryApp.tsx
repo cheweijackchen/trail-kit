@@ -20,6 +20,7 @@ import { useTrailStoryMedia } from '@/hooks/trailStory/useTrailStoryMedia'
 import { useTrailStoryPlayer } from '@/hooks/trailStory/useTrailStoryPlayer'
 import { useTrailStoryRenderer } from '@/hooks/trailStory/useTrailStoryRenderer'
 import { useTrailStoryRouteLoader } from '@/hooks/trailStory/useTrailStoryRouteLoader'
+import { useKeyboardInset } from '@/hooks/useKeyboardInset'
 import { FRAME_SIZES } from '@/lib/shareVideo/videoSize'
 import { IDLE_FRAME_SIZE } from '@/lib/trailStory/idleStageRenderer'
 import { NOTE_DRAFT_ID } from '@/lib/trailStory/notes'
@@ -56,6 +57,8 @@ export function TrailStoryApp() {
   const [menuOpened, menu] = useDisclosure(false)
   const [guideDismissed, setGuideDismissed] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const workspaceRef = useRef<HTMLDivElement>(null)
+  const keyboardInset = useKeyboardInset(workspaceRef)
 
   const segments = useTrailStoryStore.use.segments()
   const hasRoute = segments.length > 0
@@ -497,11 +500,15 @@ export function TrailStoryApp() {
         />
 
         <div
+          ref={workspaceRef}
           className={clsx(
             'relative flex min-h-0 min-w-0 flex-1',
+            // The sheet grows by the keyboard and runs on behind it. With the focused field still covered, Android Chrome
+            // pans the whole page past its bottom edge and leaves a blank strip under the steps (see useKeyboardInset).
             // Leaves room for the floating playbar (72px and an 8px gap on both sides) and the tab on it (28px).
-            sheetOpen ? '[--sheet-h:min(380px,60%,100%_-_116px)]' : '[--sheet-h:0px]',
+            sheetOpen ? '[--sheet-h:min(380px_+_var(--keyboard-h),60%_+_var(--keyboard-h),100%_-_116px)]' : '[--sheet-h:0px]',
           )}
+          style={{ '--keyboard-h': `${keyboardInset}px` } as React.CSSProperties}
         >
           {panelStep && (
             <SettingsPanel
@@ -510,6 +517,7 @@ export function TrailStoryApp() {
               description={exportDescription}
               locked={making}
               compact={!isDesktop}
+              keyboardInset={keyboardInset}
               onStepChange={setActiveStep}
               onClose={handleClosePanel}
             >

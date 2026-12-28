@@ -591,7 +591,7 @@
       },
       "style": {
         "name": "Style",
-        "description": "Pick a template and adjust what is on screen",
+        "description": "Pick a template and adjust the look",
         "tip": "Pick a template first, then open the items below to adjust the route, marker, font and stats."
       },
       "map": {
@@ -601,7 +601,7 @@
       },
       "camera": {
         "name": "Camera",
-        "description": "Choose how the camera follows the route",
+        "description": "Choose how the camera moves",
         "tip": "Auto trails the route and rises when a ridge is in the way. To see the shape of the route, use the overhead follow."
       },
       "media": {
@@ -706,6 +706,9 @@
       "color": "Track color",
       "colors": {
         "brand": "Yellow",
+        "red": "Red",
+        "orange": "Orange",
+        "lime": "Lime",
         "custom": "Custom color"
       },
       "width": "Line width",
@@ -962,6 +965,7 @@
       "skipped": "{max} photos at most: {count, plural, one {# photo was} other {# photos were}} not added.",
       "notes": {
         "add": "Add note",
+        "cancelAdd": "Cancel adding note",
         "cancel": "Cancel",
         "empty": "No notes yet. Press “Add note” to put some text on the route.",
         "full": "You have {max} notes, the most there can be. Delete one to add more.",

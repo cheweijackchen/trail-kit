@@ -43,8 +43,9 @@ export function NoteSettingsSection() {
         title={t('settings')}
         summary=""
       >
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
+        {/* Tablets: two columns, the marker style beside the timing, the two sizes side by side. */}
+        <div className="flex flex-col gap-4 md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:grid-rows-[auto_1fr] md:max-lg:items-start md:max-lg:gap-x-6">
+          <div className="flex min-w-0 flex-col gap-2">
             <span
               id={slowdownId}
               className="text-[13px] font-semibold"
@@ -94,7 +95,7 @@ export function NoteSettingsSection() {
               onChange={leadSeconds => updateNoteSettings({ leadSeconds })}
             />
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2 md:max-lg:col-start-2 md:max-lg:row-span-2 md:max-lg:row-start-1">
             <span className="text-[13px] font-semibold">{t('markerStyle')}</span>
             <GlyphPicker
               label={t('markerStyle')}

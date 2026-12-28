@@ -29,6 +29,11 @@ interface Props {
 }
 
 const ITEM_CLASS = 'min-h-11'
+/** Narrow to look at; on touch screens an unseen margin makes it 44px wide (the button must not clip it). */
+const ROW_BUTTON_CLASS = clsx(
+  'h-11! w-7! min-w-7! shrink-0 overflow-visible! enabled:hover:text-(--mantine-color-text)!',
+  'pointer-coarse:after:absolute pointer-coarse:after:inset-y-0',
+)
 
 /** One segment of the list, unfolded for the settings of its own: dragged by its handle only, so the rest of the row still scrolls the panel. */
 export function SegmentItem({
@@ -57,15 +62,14 @@ export function SegmentItem({
         transition,
       }}
     >
-      <div className="flex items-center gap-1 py-1 pr-1">
+      <div className="flex items-center gap-1 p-1">
         <ActionIcon
           {...attributes}
           {...listeners}
           ref={setActivatorNodeRef}
-          variant="subtle"
+          variant="transparent"
           color="gray"
-          size={44}
-          className="shrink-0 cursor-grab! touch-none!"
+          className={clsx(ROW_BUTTON_CLASS, 'cursor-grab! touch-none! pointer-coarse:after:-left-3.5 pointer-coarse:after:-right-1')}
           disabled={disabled}
           aria-label={t('dragHandle', { name })}
         >
@@ -113,10 +117,9 @@ export function SegmentItem({
         >
           <Menu.Target>
             <ActionIcon
-              variant="subtle"
+              variant="transparent"
               color="gray"
-              size={44}
-              className="shrink-0"
+              className={clsx(ROW_BUTTON_CLASS, 'pointer-coarse:after:-left-1 pointer-coarse:after:-right-3.5')}
               disabled={disabled}
               aria-label={t('more', { name })}
             >

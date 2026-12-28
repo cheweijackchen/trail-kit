@@ -248,6 +248,9 @@ export function useTrailStoryRenderer(
   const textSizeLevel = useTrailStoryStore(s => (s.notes.some(note => note.position)
     ? s.noteSettings.textSizeLevel
     : DEFAULT_NOTE_SETTINGS.textSizeLevel))
+  const travels = useMemo(() => (content
+    ? getTrailTimeline(current.segments, content.renderer.durationMs, current.timelineParts).travels
+    : []), [content, current.segments, current.timelineParts])
   const video = useMemo(() => content && {
     ...content,
     segments: current.segments,
@@ -259,14 +262,15 @@ export function useTrailStoryRenderer(
       markerStyle,
       textSizeLevel,
     },
-    travelEndMs: getTrailTimeline(current.segments, content.renderer.durationMs, current.timelineParts).travels.at(-1)?.endMs,
+    travelStartMs: travels[0]?.startMs,
+    travelEndMs: travels.at(-1)?.endMs,
     getPlaceMs: createRouteClock({
       segments: current.segments,
       durationMs: content.renderer.durationMs,
       timelineParts: current.timelineParts,
       travelPacing: current.travelPacing,
     }).positionToContentMs,
-  }, [content, current.segments, current.timelineParts, current.travelPacing, keepPins, captionPlacement, notes, markerSizeLevel, markerStyle, textSizeLevel])
+  }, [content, travels, current.segments, current.timelineParts, current.travelPacing, keepPins, captionPlacement, notes, markerSizeLevel, markerStyle, textSizeLevel])
   const videoRenderer = useMemo(() => content && video && withPhotos(content.renderer, schedule, video), [content, video, schedule])
 
   // The draft is not in the store's notes: it changes the preview without touching the video being made.

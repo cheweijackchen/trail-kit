@@ -84,6 +84,25 @@ describe('route color field', () => {
     expect(screen.getByRole('button', { name: 'Follow the route' }).getAttribute('aria-pressed')).toBe('true')
   })
 
+  it('offers retro colors, and marks the picked one instead of the custom swatch', () => {
+    const { onChange } = renderField()
+    fireEvent.click(screen.getByRole('button', { name: 'Red' }))
+    expect(onChange).toHaveBeenCalledWith({
+      kind: 'custom',
+      value: '#C8553D',
+    })
+    cleanup()
+
+    const { swatch } = renderField({
+      color: {
+        kind: 'custom',
+        value: '#c8553d',
+      },
+    })
+    expect(screen.getByRole('button', { name: 'Red' }).getAttribute('aria-pressed')).toBe('true')
+    expect(swatch.getAttribute('aria-pressed')).toBe('false')
+  })
+
   it('applies a valid hex color only', async () => {
     const { swatch, onChange } = renderField()
     fireEvent.click(swatch)

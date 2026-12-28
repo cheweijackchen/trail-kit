@@ -41,12 +41,14 @@ export function SegmentSettings({ id, segment, name, trackColor, disabled, onRen
   return (
     <div
       id={id}
-      className="flex flex-col gap-5 border-0 border-t border-solid border-(--ts-border) p-3"
+      className="flex flex-col gap-5 border-0 border-t border-solid border-(--ts-border) p-3 md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:items-start md:max-lg:gap-x-6"
     >
       <TextInput
         label={t('route.renameTitle')}
         description={t('route.renameHint')}
         disabled={disabled}
+        // Tablets: level with the label of the color beside it.
+        classNames={{ label: 'md:max-lg:block! md:max-lg:text-[13px]!' }}
         value={draft}
         onChange={event => setDraft(event.currentTarget.value)}
         onBlur={handleNameDone}
@@ -57,17 +59,19 @@ export function SegmentSettings({ id, segment, name, trackColor, disabled, onRen
           }
         }}
       />
-      <RouteColorField
-        color={color ?? trackColor}
-        inherited={{
-          color: trackColor,
-          label: t('route.followTrack'),
-          active: color === null,
-          onSelect: () => onChange({ color: null }),
-        }}
-        disabled={disabled}
-        onChange={next => onChange({ color: next })}
-      />
+      <div className="min-w-0">
+        <RouteColorField
+          color={color ?? trackColor}
+          inherited={{
+            color: trackColor,
+            label: t('route.followTrack'),
+            active: color === null,
+            onSelect: () => onChange({ color: null }),
+          }}
+          disabled={disabled}
+          onChange={next => onChange({ color: next })}
+        />
+      </div>
     </div>
   )
 }

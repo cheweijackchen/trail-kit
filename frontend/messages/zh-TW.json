@@ -706,6 +706,9 @@
       "color": "軌跡顏色",
       "colors": {
         "brand": "黃色",
+        "red": "紅色",
+        "orange": "橘色",
+        "lime": "黃綠色",
         "custom": "自訂顏色"
       },
       "width": "線條粗細",
@@ -962,6 +965,7 @@
       "skipped": "照片最多 {max} 張，有 {count} 張沒有加入。",
       "notes": {
         "add": "新增標註",
+        "cancelAdd": "取消新增標註",
         "cancel": "取消",
         "empty": "還沒有標註。按「新增標註」，在路線上加一段文字。",
         "full": "已達 {max} 個上限，刪除標註後才能再新增。",
@@ -970,7 +974,7 @@
           "screen": "畫面上方",
           "place": "地點旁邊"
         },
-        "subtitle": "小標題",
+        "subtitle": "副標題",
         "subtitleHint": "例如：第 2 天",
         "title": "標題",
         "titleHint": "例如：嘉明湖",

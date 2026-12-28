@@ -38,7 +38,7 @@ export function PhotoCaptionField({ value, onChange }: Props) {
         </span>
       )}
       classNames={{
-        label: 'w-full! text-xs! font-semibold!',
+        label: 'w-full! text-xs! font-semibold! md:max-lg:block!',
         input: 'text-[13px]!',
       }}
       placeholder={t(placement === 'below' ? 'captionPlaceholderBelow' : 'captionPlaceholder')}

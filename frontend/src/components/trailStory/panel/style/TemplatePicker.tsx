@@ -16,7 +16,7 @@ export function TemplatePicker({ selected }: { selected: string; }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="text-[13px] font-semibold">{t('template')}</div>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-3 sm:max-lg:grid-cols-6">
         {TRAIL_STORY_TEMPLATE_IDS.map(id => (
           <UnstyledButton
             key={id}

@@ -94,75 +94,82 @@ export function TimeStep() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <Field
-        label={t('time.total')}
-        value={seconds(schedule.durationMs)}
-        action={(
-          <ActionIcon
-            variant="transparent"
-            color="gray"
-            size={44}
-            className={clsx('-my-3 -mr-3 self-center', getLockIconClass(totalLocked))}
-            disabled={totalPicked || !trailSegments.length}
-            aria-pressed={totalLocked}
-            aria-label={t('time.lockTotal')}
-            onClick={() => setTotalLocked(!totalLocked)}
-          >
-            <LockIcon
-              aria-hidden
-              size={18}
-              stroke={1.8}
-            />
-          </ActionIcon>
-        )}
-      >
-        <Slider
-          thumbLabel={t('time.total')}
-          min={Math.round((bounds.minMs + extraMs) / 1000)}
-          max={Math.round((bounds.maxMs + extraMs) / 1000)}
-          step={1}
-          label={null}
-          disabled={totalPicked}
-          value={Math.round((lockedTotalMs ?? schedule.durationMs) / 1000)}
-          onChange={value => setTotalMs(value * 1000)}
-        />
-        {extraMs > 50 && (
-          <div className="text-xs font-medium">
-            {t('time.composition', {
-              route: inSeconds(schedule.contentDurationMs),
-              extra: inSeconds(extraMs),
-            })}
-          </div>
-        )}
-        <div className="text-xs leading-relaxed text-(--ts-muted)">
-          {t(totalPicked ? 'time.totalPicked' : totalLocked ? 'time.totalLocked' : 'time.totalHint')}
-        </div>
-      </Field>
-
-      <Field label={t('time.sections')}>
-        <ul className="m-0 flex list-none flex-col gap-0.5 overflow-hidden rounded-md p-0">
-          {BEFORE_TRAVEL.map(renderPart)}
-          <TravelRow timeline={timeline} />
-          {AFTER_TRAVEL.map(renderPart)}
-        </ul>
-        {shortened && <div className="text-xs leading-relaxed text-(--ts-muted)">{t('time.shortened')}</div>}
-        <div className="text-xs leading-relaxed text-(--ts-muted)">{t('time.sectionsHint')}</div>
-        {trailSegments.length > 1 && <div className="text-xs leading-relaxed text-(--ts-muted)">{t('time.routesHint')}</div>}
-        <Button
-          variant="default"
-          size="xs"
-          className="self-start"
-          disabled={isDefault}
-          onClick={() => updateSettings({ timelineParts: DEFAULT_TIMELINE_PARTS })}
+    // Tablets: two columns. The second row takes the slack, so the left items stay together.
+    <div className="flex flex-col gap-6 md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:items-start md:max-lg:grid-rows-[auto_1fr]">
+      <div className="min-w-0">
+        <Field
+          label={t('time.total')}
+          value={seconds(schedule.durationMs)}
+          action={(
+            <ActionIcon
+              variant="transparent"
+              color="gray"
+              size={44}
+              className={clsx('-my-3 -mr-3 self-center', getLockIconClass(totalLocked))}
+              disabled={totalPicked || !trailSegments.length}
+              aria-pressed={totalLocked}
+              aria-label={t('time.lockTotal')}
+              onClick={() => setTotalLocked(!totalLocked)}
+            >
+              <LockIcon
+                aria-hidden
+                size={18}
+                stroke={1.8}
+              />
+            </ActionIcon>
+          )}
         >
-          {t('time.reset')}
-        </Button>
-      </Field>
+          <Slider
+            thumbLabel={t('time.total')}
+            min={Math.round((bounds.minMs + extraMs) / 1000)}
+            max={Math.round((bounds.maxMs + extraMs) / 1000)}
+            step={1}
+            label={null}
+            disabled={totalPicked}
+            value={Math.round((lockedTotalMs ?? schedule.durationMs) / 1000)}
+            onChange={value => setTotalMs(value * 1000)}
+          />
+          {extraMs > 50 && (
+            <div className="text-xs font-medium">
+              {t('time.composition', {
+                route: inSeconds(schedule.contentDurationMs),
+                extra: inSeconds(extraMs),
+              })}
+            </div>
+          )}
+          <div className="text-xs leading-relaxed text-(--ts-muted)">
+            {t(totalPicked ? 'time.totalPicked' : totalLocked ? 'time.totalLocked' : 'time.totalHint')}
+          </div>
+        </Field>
+      </div>
 
-      <SettingsAccordion>
-        <PacingSettings />
-      </SettingsAccordion>
+      <div className="min-w-0 md:max-lg:col-start-2 md:max-lg:row-span-2 md:max-lg:row-start-1">
+        <Field label={t('time.sections')}>
+          <ul className="m-0 flex list-none flex-col gap-0.5 overflow-hidden rounded-md p-0">
+            {BEFORE_TRAVEL.map(renderPart)}
+            <TravelRow timeline={timeline} />
+            {AFTER_TRAVEL.map(renderPart)}
+          </ul>
+          {shortened && <div className="text-xs leading-relaxed text-(--ts-muted)">{t('time.shortened')}</div>}
+          <div className="text-xs leading-relaxed text-(--ts-muted)">{t('time.sectionsHint')}</div>
+          {trailSegments.length > 1 && <div className="text-xs leading-relaxed text-(--ts-muted)">{t('time.routesHint')}</div>}
+          <Button
+            variant="default"
+            size="xs"
+            className="self-start"
+            disabled={isDefault}
+            onClick={() => updateSettings({ timelineParts: DEFAULT_TIMELINE_PARTS })}
+          >
+            {t('time.reset')}
+          </Button>
+        </Field>
+      </div>
+
+      <div className="min-w-0">
+        <SettingsAccordion>
+          <PacingSettings />
+        </SettingsAccordion>
+      </div>
     </div>
   )
 }
