@@ -204,7 +204,8 @@ describe('NotePanel', () => {
     expect(screen.getByText(hint)).toBeTruthy()
     expect(fullSpeed().disabled).toBe(true)
     expect(button('0.5 s more').disabled).toBe(true)
-    expect(button('By the place').disabled).toBe(true)
+    // Picked before the text is written.
+    expect(button('By the place').disabled).toBe(false)
     expect(button('Line').disabled).toBe(true)
 
     fireEvent.change(screen.getByRole('textbox', { name: /^Subtitle/ }), { target: { value: 'Day 2' } })

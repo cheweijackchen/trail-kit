@@ -34,7 +34,7 @@ export function NoteFields({ value, position, onChange }: Props) {
   const t = useTranslations('trail-story.media.notes')
   const pacingId = useId()
   const noTextId = useId()
-  /** What only shapes the text card waits for some text; its values are kept. */
+  /** What only shapes the text card waits for some text; its values are kept. Not the display: it comes before the text. */
   const noText = !hasNoteText(value)
   const subtitleInput = useComposedInput(value.subtitle, subtitle => onChange({ subtitle }))
   const descriptionInput = useComposedInput(value.description, description => onChange({ description }))
@@ -46,7 +46,6 @@ export function NoteFields({ value, position, onChange }: Props) {
         <GlyphPicker
           label={t('display')}
           value={value.display}
-          disabled={noText}
           options={NOTE_DISPLAYS.map(id => ({
             id,
             label: t(`displays.${id}`),
