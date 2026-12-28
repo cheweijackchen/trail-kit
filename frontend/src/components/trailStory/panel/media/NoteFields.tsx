@@ -84,14 +84,6 @@ export function NoteFields({ value, position, onChange }: Props) {
       </div>
       <div className="min-w-0">{position}</div>
       <div className="flex flex-col gap-1.5 md:max-lg:col-span-2 md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:gap-x-6">
-        {noText && (
-          <span
-            id={noTextId}
-            className="text-xs leading-relaxed text-(--ts-muted) md:max-lg:col-span-2"
-          >
-            {t('noTextHint')}
-          </span>
-        )}
         <div className="flex min-w-0 flex-col gap-1.5">
           <span
             id={pacingId}
@@ -117,6 +109,14 @@ export function NoteFields({ value, position, onChange }: Props) {
             }}
             onChange={pacing => onChange({ pacing: pacing as NotePacing })}
           />
+          {noText && (
+            <span
+              id={noTextId}
+              className="text-xs leading-relaxed text-(--ts-muted)"
+            >
+              {t('noTextHint')}
+            </span>
+          )}
         </div>
         <div className="flex items-center justify-between gap-2 text-xs font-semibold md:max-lg:flex-col md:max-lg:items-start md:max-lg:justify-start md:max-lg:gap-1.5">
           <span>{t('seconds')}</span>
