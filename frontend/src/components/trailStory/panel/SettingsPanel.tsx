@@ -14,7 +14,7 @@ interface Props {
   /** While a video is being made the other steps cannot be opened. */
   locked: boolean;
   onStepChange: (step: TrailStoryStep) => void;
-  /** Narrow screens: a low title bar with a close button; the rest of the header scrolls with the content. */
+  /** Narrow screens: a low title bar with the description and a close button; the stepper and "Next" scroll with the content. */
   compact: boolean;
   /** How much of the panel's bottom the on-screen keyboard covers; only used when `compact`. */
   keyboardInset?: number;
@@ -59,18 +59,16 @@ export function SettingsPanel({ className, step, description, locked, onStepChan
       {t('next')}
     </Button>
   )
-  const descriptionText = (
-    <div className="min-w-0 flex-1 text-[13px] text-(--ts-muted)">{description ?? t(`steps.${step}.description`)}</div>
-  )
+  const descriptionText = description ?? t(`steps.${step}.description`)
   const stepper = (
-    <div className="grid grid-cols-7 gap-1">
+    <div className={clsx('grid grid-cols-7 gap-1', compact && 'max-w-80 min-w-0 flex-1')}>
       {TRAIL_STORY_STEPS.map((item, i) => (
         <UnstyledButton
           key={item}
           aria-label={t('stepperItem', { step: t(`steps.${item}.name`) })}
           aria-current={item === step ? 'step' : undefined}
           disabled={locked && item !== step}
-          className="flex! h-6 items-center"
+          className={clsx('flex! items-center', compact ? 'h-9' : 'h-6')}
           onClick={() => onStepChange(item)}
         >
           <span className={clsx('h-1 w-full rounded-full', i <= index ? 'bg-(--mantine-color-yellow-5)' : 'bg-(--ts-unplayed)')} />
@@ -86,12 +84,20 @@ export function SettingsPanel({ className, step, description, locked, onStepChan
     >
       {compact
         ? (
-          <div className="flex h-10 shrink-0 items-center gap-2 border-0 border-b border-solid border-(--ts-border) pr-1 pl-4">
-            <h2 className="m-0 flex min-w-0 flex-1 items-baseline gap-2 text-sm font-bold">
-              <span className="font-mono font-medium text-(--ts-muted)">{position}</span>
-              {' '}
-              <span className="truncate">{t(`steps.${step}.name`)}</span>
-            </h2>
+          <div className="flex h-10 shrink-0 items-center gap-1 border-0 border-b border-solid border-(--ts-border) pr-1 pl-4">
+            <div className="flex min-w-0 flex-1 items-baseline gap-2">
+              <h2 className="m-0 flex shrink-0 items-baseline gap-2 text-sm font-bold">
+                <span className="font-mono font-medium text-(--ts-muted)">{position}</span>
+                {' '}
+                {t(`steps.${step}.name`)}
+              </h2>
+              <div
+                title={descriptionText}
+                className="min-w-0 flex-1 truncate text-xs text-(--ts-muted)"
+              >
+                {descriptionText}
+              </div>
+            </div>
             <CloseButton
               size={36}
               iconSize={18}
@@ -107,7 +113,7 @@ export function SettingsPanel({ className, step, description, locked, onStepChan
               <h2 className="m-0 min-w-0 flex-1 text-xl font-bold">{t(`steps.${step}.name`)}</h2>
               {nextButton}
             </div>
-            {descriptionText}
+            <div className="text-[13px] text-(--ts-muted)">{descriptionText}</div>
             {stepper}
           </div>
         )}
@@ -123,15 +129,12 @@ export function SettingsPanel({ className, step, description, locked, onStepChan
           : undefined}
       >
         {compact && (
-          <div className="flex flex-col gap-1 px-4 pt-2">
-            <div className="flex min-h-9 items-center gap-2">
-              {descriptionText}
-              {nextButton}
-            </div>
+          <div className="flex min-h-9 items-center justify-between gap-4 px-4 pt-1">
             {stepper}
+            {nextButton}
           </div>
         )}
-        <div className={clsx('px-4 pb-6', compact ? 'pt-3' : 'pt-5')}>{children}</div>
+        <div className={clsx('px-4 pb-6', compact ? 'pt-2' : 'pt-5')}>{children}</div>
       </div>
     </section>
   )
