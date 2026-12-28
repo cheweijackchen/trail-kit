@@ -1,6 +1,8 @@
 'use client'
 
-import { Button, Paper } from '@mantine/core'
+import { ActionIcon, Button, Paper } from '@mantine/core'
+import { IconX } from '@tabler/icons-react'
+import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
 import { useLengthLimit } from '@/hooks/trailStory/useLengthLimit'
@@ -8,6 +10,7 @@ import { useNoteName } from '@/hooks/trailStory/useNoteName'
 import type { TrailStoryMedia } from '@/hooks/trailStory/useTrailStoryMedia'
 import { NOTE_DRAFT_ID, type NoteForm } from '@/lib/trailStory/notes'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
+import { CARD_ICON_CLASS } from './cardIcon'
 import { NoteFields } from './NoteFields'
 import { PhotoPlaceControls } from './PhotoPlaceControls'
 import { INVERSE_BUTTON_CLASS } from '../inverseButton'
@@ -50,12 +53,27 @@ export function NoteAddForm({ draft, media, mapReady, onCancel }: Props) {
       aria-labelledby={titleId}
       className="flex! flex-col gap-3 bg-(--ts-inset)!"
     >
-      <h3
-        id={titleId}
-        className="m-0 text-[13px] font-bold"
-      >
-        {t('notes.add')}
-      </h3>
+      <div className="-my-1 -mr-1 flex items-center justify-between gap-2">
+        <h3
+          id={titleId}
+          className="m-0 text-[13px] font-bold"
+        >
+          {t('notes.add')}
+        </h3>
+        <ActionIcon
+          variant="transparent"
+          color="gray"
+          size={32}
+          className={clsx(CARD_ICON_CLASS, 'hover:text-(--ts-muted)!')}
+          aria-label={t('notes.cancelAdd')}
+          onClick={onCancel}
+        >
+          <IconX
+            aria-hidden
+            size={17}
+          />
+        </ActionIcon>
+      </div>
       <NoteFields
         value={draft}
         position={(

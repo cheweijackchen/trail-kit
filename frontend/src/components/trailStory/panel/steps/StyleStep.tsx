@@ -43,41 +43,49 @@ export function StyleStep() {
           onChange={event => updateSettings({ showSegmentNames: event.currentTarget.checked })}
         />
       )}
-      <SettingsAccordion multiple>
-        <SettingsItem
-          value="track"
-          title={t('track')}
-          summary={t(`widthLevels.${trackWidthLevel}`)}
-        >
-          <TrackSettings />
-        </SettingsItem>
-        <SettingsItem
-          value="marker"
-          title={t('marker')}
-          summary={t(`markerStyles.${markerStyle}`)}
-        >
-          <MarkerSettings />
-        </SettingsItem>
-        <SettingsItem
-          value="font"
-          title={t('font')}
-          summary={t(`fonts.${fontFamily}`)}
-        >
-          <FontSettings />
-        </SettingsItem>
-        <SettingsItem
-          value="stats"
-          title={t('stats')}
-          summary={usesStats ? undefined : t('statsUnused')}
-          disabled={!usesStats}
-        >
-          {usesStats && (
-            <StatsSettings
-              template={template}
-              hasLabels={hasLabels}
-            />
-          )}
-        </SettingsItem>
+      {/* Tablets: two columns that open independently. The gap stands in for the items' margin between the two halves. */}
+      <SettingsAccordion
+        multiple
+        className="flex flex-col gap-(--mantine-spacing-2xs) md:max-lg:flex-row md:max-lg:items-start md:max-lg:gap-6"
+      >
+        <div className="min-w-0 md:max-lg:flex-1">
+          <SettingsItem
+            value="track"
+            title={t('track')}
+            summary={t(`widthLevels.${trackWidthLevel}`)}
+          >
+            <TrackSettings />
+          </SettingsItem>
+          <SettingsItem
+            value="marker"
+            title={t('marker')}
+            summary={t(`markerStyles.${markerStyle}`)}
+          >
+            <MarkerSettings />
+          </SettingsItem>
+        </div>
+        <div className="min-w-0 md:max-lg:flex-1">
+          <SettingsItem
+            value="font"
+            title={t('font')}
+            summary={t(`fonts.${fontFamily}`)}
+          >
+            <FontSettings />
+          </SettingsItem>
+          <SettingsItem
+            value="stats"
+            title={t('stats')}
+            summary={usesStats ? undefined : t('statsUnused')}
+            disabled={!usesStats}
+          >
+            {usesStats && (
+              <StatsSettings
+                template={template}
+                hasLabels={hasLabels}
+              />
+            )}
+          </SettingsItem>
+        </div>
       </SettingsAccordion>
     </div>
   )

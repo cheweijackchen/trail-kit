@@ -20,7 +20,7 @@ export function NoteTitleField({ value, onChange }: Props) {
       placeholder={t('titleHint')}
       maxLength={NOTE_MAX_LENGTH.title}
       classNames={{
-        label: 'text-xs!',
+        label: 'text-xs! md:max-lg:mb-1.5! md:max-lg:block!',
         input: 'max-lg:h-11!',
       }}
       {...input}

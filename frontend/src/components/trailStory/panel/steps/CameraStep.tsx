@@ -36,7 +36,8 @@ export function CameraStep({ addViewDisabled, onAddView }: Props) {
   const pitchText = `${overhead ? FLYOVER_PITCH.flat : cameraPitchDeg}°`
 
   return (
-    <div className="flex flex-col gap-6">
+    // Tablets: two columns.
+    <div className="flex flex-col gap-6 md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:items-start">
       <Field label={t('control')}>
         <SegmentedControl
           fullWidth
@@ -73,7 +74,8 @@ export function CameraStep({ addViewDisabled, onAddView }: Props) {
           </Button>
         </Field>
       )}
-      <SettingsAccordion>
+      {/* Tablets: one item per column. Opening one closes the other, as in one column. */}
+      <SettingsAccordion className="md:max-lg:col-span-2 md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:items-start md:max-lg:gap-x-6 md:max-lg:[&>*]:mt-0!">
         <SettingsItem
           value="distance"
           title={t('distance')}

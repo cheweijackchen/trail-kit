@@ -25,13 +25,14 @@ export function PhotoSecondsBar({ error, onApplyAll }: Props) {
       p="sm"
       role="group"
       aria-labelledby={titleId}
-      className="flex! flex-col gap-2"
+      className="flex! flex-col gap-2 md:max-lg:grid! md:max-lg:grid-cols-2 md:max-lg:gap-x-6"
     >
-      <div className="flex flex-wrap items-baseline gap-x-2 text-[13px] font-semibold">
+      <div className="flex flex-wrap items-baseline gap-x-2 text-[13px] font-semibold md:max-lg:col-span-2">
         <span id={titleId}>{t('defaultSeconds')}</span>
         <span className="text-xs font-normal text-(--ts-muted)">{t('defaultSecondsHint')}</span>
       </div>
-      <div className="flex gap-2">
+      {/* On tablets in the left column only: across the panel the button would be far too long. */}
+      <div className="flex min-w-0 gap-2">
         <SecondsStepper
           label={t('defaultSeconds')}
           value={photoSeconds}
@@ -47,7 +48,7 @@ export function PhotoSecondsBar({ error, onApplyAll }: Props) {
       {error && (
         <div
           role="alert"
-          className="text-xs leading-relaxed text-(--mantine-color-error)"
+          className="text-xs leading-relaxed text-(--mantine-color-error) md:max-lg:col-span-2"
         >
           {error}
         </div>

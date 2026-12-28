@@ -164,7 +164,7 @@ describe('NotePanel', () => {
     expect(submit().disabled).toBe(true)
   })
 
-  it('keeps the draft over tab changes, and drops it on cancel', () => {
+  it.each(['Cancel', 'Cancel adding note'])('keeps the draft over tab changes, and drops it on "%s"', (cancel) => {
     setup()
     fireEvent.click(button('Add note'))
     fireEvent.change(titleField(), { target: { value: 'Half written' } })
@@ -174,7 +174,7 @@ describe('NotePanel', () => {
     expect(titleField().value).toBe('Half written')
     fireEvent.change(titleField(), { target: { value: '' } })
     expect(titleField().value).toBe('')
-    fireEvent.click(button('Cancel'))
+    fireEvent.click(button(cancel))
     expect(state().noteDraft).toBeNull()
     expect(state().notes).toHaveLength(0)
   })

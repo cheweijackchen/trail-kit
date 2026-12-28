@@ -4,7 +4,7 @@ import type { ShareVideoOptions, VideoContext2D } from '@/lib/shareVideo/types'
 import { drawNoteCard } from './noteCardDraw'
 import { chooseBesideSide, type MeasureNoteText, placeBesideCard, placeBottomCard, placeTopCard } from './noteCardLayout'
 import { NOTE_COLORS } from './notes'
-import { getContrast, getNoteCardAlpha, getNoteIconColor, getNoteMarkerAlpha, NOTE_INK, NOTE_WHITE } from './noteStyle'
+import { getContrast, getMarkerEntryAlpha, getNoteCardAlpha, getNoteIconColor, getNoteMarkerAlpha, NOTE_INK, NOTE_WHITE } from './noteStyle'
 import { makeNote } from './photoTestData'
 
 const size = {
@@ -234,6 +234,11 @@ describe('note colors', () => {
 describe('note fades', () => {
   it('fades a card in and out within its time', () => {
     expect([0, 150, 1000, 1850, 2000].map(ms => getNoteCardAlpha(ms, 2000))).toEqual([0, 0.5, 1, 0.5, 0])
+  })
+
+  it('brings the markers up once the opening is over, or has them from the start without one', () => {
+    expect([0, 1000, 1250, 1500, 9000].map(ms => getMarkerEntryAlpha(ms, 1000))).toEqual([0, 0, 0.5, 1, 1])
+    expect(getMarkerEntryAlpha(0, 0)).toBe(1)
   })
 
   it('fades the markers from the start of the ending', () => {

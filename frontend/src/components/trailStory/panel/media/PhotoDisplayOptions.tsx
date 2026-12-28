@@ -21,15 +21,15 @@ export function PhotoDisplayOptions() {
       p="sm"
       role="group"
       aria-labelledby={titleId}
-      className="flex! flex-col gap-2.5"
+      className="flex! flex-col gap-2.5 md:max-lg:grid! md:max-lg:grid-cols-2 md:max-lg:items-end md:max-lg:gap-x-6"
     >
       <div
         id={titleId}
-        className="text-[13px] font-semibold"
+        className="text-[13px] font-semibold md:max-lg:col-span-2"
       >
         {t('display')}
       </div>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex min-w-0 flex-col gap-1.5">
         <span
           id={placementId}
           className="text-xs"
@@ -51,7 +51,10 @@ export function PhotoDisplayOptions() {
           onChange={value => setCaptionPlacement(value as CaptionPlacement)}
         />
       </div>
-      <KeepPhotoPinsSwitch />
+      {/* As tall as the control beside it, so that the two are level. */}
+      <div className="min-w-0 md:max-lg:flex md:max-lg:h-13 md:max-lg:items-center">
+        <KeepPhotoPinsSwitch />
+      </div>
     </Paper>
   )
 }

@@ -200,6 +200,35 @@ describe('withPhotos with notes', () => {
     expect(calls.map(call => !!call.foreground)).toEqual([false, true])
   })
 
+  it('keeps the opening free of the markers of photos and notes, but for a draft', () => {
+    const { calls, renderer } = record()
+    const both = {
+      ...notes,
+      notes: [{
+        ...note,
+        position: {
+          ...position,
+          share: 0.8,
+        },
+      }],
+      keepPins: true,
+      travelStartMs: 2000,
+    }
+    const wrapped = withPhotos(renderer, schedule, both)
+    const pinsAt = (video: VideoFrameRenderer, tMs: number) => {
+      video.drawFrame({} as VideoContext2D, tMs)
+      return calls.at(-1)!.pins.map(pin => pin.id)
+    }
+
+    expect([0, 1999].map(tMs => pinsAt(wrapped, tMs))).toEqual([[], []])
+    expect(pinsAt(wrapped, 2100)).toEqual(['note-1', 'a'])
+    expect(pinsAt(wrapped, 12_000)).toEqual(['note-1', 'a'])
+    expect(pinsAt(withPhotos(renderer, schedule, {
+      ...both,
+      draft: note,
+    }), 0)).toContain('note-1')
+  })
+
   it('stands the notes on the map in the marker style of the settings', () => {
     const { calls, renderer } = record()
     const iconNotes = {

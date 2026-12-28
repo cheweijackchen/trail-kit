@@ -12,7 +12,7 @@ export const NOTE_HOLE_EDGE = 'rgba(43, 39, 36, 0.45)'
 
 /** Both are part of the card's display time. */
 export const NOTE_CARD_FADE_MS = 300
-/** How long the markers take to go once the last travel is over. */
+/** How long the markers take to come once the first travel begins, and to go once the last one is over. */
 export const NOTE_MARKER_FADE_MS = 500
 
 /** The edge of the frame the 'screen' cards are set at; not something the user picks. */
@@ -109,6 +109,11 @@ export function getNoteSwatchStyle(color: string, iconStyle: NoteIconStyle, icon
 /** Opacity of a card `elapsedMs` into its `durationMs`. */
 export function getNoteCardAlpha(elapsedMs: number, durationMs: number): number {
   return Math.min(1, Math.max(0, Math.min(elapsedMs, durationMs - elapsedMs) / NOTE_CARD_FADE_MS))
+}
+
+/** Opacity of the markers of photos and notes at `videoMs`: none in the opening, which ends at `startMs`. */
+export function getMarkerEntryAlpha(videoMs: number, startMs: number): number {
+  return startMs <= 0 ? 1 : Math.min(1, Math.max(0, (videoMs - startMs) / NOTE_MARKER_FADE_MS))
 }
 
 /** Opacity of the markers at `videoMs`, when they begin to go at `fadeStartMs`. */
