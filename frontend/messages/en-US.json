@@ -706,6 +706,9 @@
       "color": "Track color",
       "colors": {
         "brand": "Yellow",
+        "red": "Red",
+        "orange": "Orange",
+        "lime": "Lime",
         "custom": "Custom color"
       },
       "width": "Line width",

@@ -13,6 +13,13 @@ export const COLOR_PALETTES = {
 
 export type PaletteId = keyof typeof COLOR_PALETTES
 
+/** Beside the brand yellow for a route, so without the retro one; as many as fit in one row. */
+export const ROUTE_PRESET_COLORS = {
+  red: COLOR_PALETTES.retro[0],
+  orange: COLOR_PALETTES.retro[1],
+  lime: COLOR_PALETTES.retro[3],
+} as const
+
 export const ROUTE_PALETTE_IDS = ['vivid', 'deepMacaron', 'retro', 'macaron', 'earth'] as const satisfies readonly PaletteId[]
 
 export const NOTE_PALETTE_IDS = ['vivid', 'macaron', 'deepMacaron', 'retro', 'earth'] as const satisfies readonly PaletteId[]

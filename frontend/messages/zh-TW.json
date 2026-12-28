@@ -706,6 +706,9 @@
       "color": "軌跡顏色",
       "colors": {
         "brand": "黃色",
+        "red": "紅色",
+        "orange": "橘色",
+        "lime": "黃綠色",
         "custom": "自訂顏色"
       },
       "width": "線條粗細",
