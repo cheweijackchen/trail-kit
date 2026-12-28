@@ -1,163 +1,93 @@
 'use client'
 
-import { Container, Text } from '@mantine/core'
+import { Container } from '@mantine/core'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
+import { TOOL_GROUPS } from './toolGroups'
 
-interface NavColumn {
-  key: string;
-  links: { key: string; href?: string; }[];
-}
-
-const navColumns: NavColumn[] = [
-  {
-    key: 'tools',
-    links: [
-      {
-        key: 'peaksTracker',
-        href: '/peaks'
-      },
-      {
-        key: 'fitFileViewer',
-        href: '/fit-file-viewer'
-      },
-      {
-        key: 'trailStory',
-        href: '/trail-story'
-      },
-      {
-        key: 'trailRecap',
-        href: '/trail-recap'
-      },
-    ],
-  },
-  {
-    key: 'resources',
-    links: [
-      {
-        key: 'documentation'
-      },
-      {
-        key: 'blog'
-      },
-      {
-        key: 'changelog'
-      },
-      {
-        key: 'github',
-        href: 'https://github.com/cheweijackchen/trail-kit'
-      },
-    ],
-  },
-  {
-    key: 'community',
-    links: [
-      {
-        key: 'discord'
-      },
-      {
-        key: 'contribute'
-      },
-      {
-        key: 'featureRequests'
-      },
-      {
-        key: 'privacyPolicy'
-      },
-    ],
-  },
-]
+const GITHUB_URL = 'https://github.com/cheweijackchen/trail-kit'
 
 export function AppFooter() {
   const t = useTranslations('landing')
 
+  const columns = [
+    ...TOOL_GROUPS.map(group => ({
+      key: group.key,
+      title: t(`header.groups.${group.key}`),
+      links: group.tools.map(tool => ({
+        href: tool.href as string,
+        label: t(`header.toolsDropdown.${tool.key}.title`),
+      })),
+    })),
+    {
+      key: 'resources',
+      title: t('footer.resources'),
+      links: [
+        {
+          href: '/about',
+          label: t('header.about'),
+        },
+        {
+          href: GITHUB_URL,
+          label: 'GitHub',
+        },
+      ],
+    },
+  ]
+
   return (
-    <footer className="app-footer bg-(--mantine-color-dark-9)">
+    <footer className="app-footer bg-(--landing-ground-deep) text-(--mantine-color-stone-0)">
       <Container
         size="xl"
-        className="py-12 pb-8"
+        className="pt-16 pb-8"
       >
-        <div className="flex justify-between gap-16 max-md:flex-col">
-          <div className="flex flex-col gap-3 max-w-[300px]">
+        <div className="flex flex-wrap justify-between gap-12">
+          <div className="max-w-[320px]">
             <Link
               href="/"
-              className="flex items-center gap-2.5 no-underline w-fit"
+              className="flex w-fit items-center gap-2.5 text-lg font-bold text-(--mantine-color-stone-0) no-underline"
             >
               <Image
                 src="/logo.webp"
-                alt="TrailKit"
-                width={80}
-                height={24}
-                className="h-6 w-auto invert"
+                alt=""
+                width={100}
+                height={32}
+                className="h-7 w-auto invert"
               />
-              <Text
-                fw={700}
-                size="lg"
-                c="white"
-              >
-                {t('header.brand')}
-              </Text>
+              {t('header.brand')}
             </Link>
-
-            <Text
-              c="white"
-              size="xs"
-              className="leading-relaxed max-w-[280px]"
-            >
+            <p className="m-0 mt-5 text-[15px] leading-[1.8] text-(--mantine-color-stone-5)">
               {t('footer.tagline')}
-            </Text>
+            </p>
           </div>
 
-          <div className="flex gap-16 max-sm:flex-col max-sm:gap-8">
-            {navColumns.map(col => (
+          <div className="grid grid-cols-2 gap-x-18 gap-y-8 sm:flex">
+            {columns.map(column => (
               <div
-                key={col.key}
-                className="flex flex-col gap-3.5"
+                key={column.key}
+                className="flex flex-col"
               >
-                <Text
-                  c="white"
-                  size="xs"
-                  fw={600}
-                  className="tracking-wide"
-                >
-                  {t(`footer.nav.${col.key}.title`)}
-                </Text>
-
-                {col.links.map(link => (
-                  link.href
-                    ? (
-                      <Link
-                        key={link.key}
-                        href={link.href}
-                        className="no-underline text-sm text-white"
-                      >
-                        {t(`footer.nav.${col.key}.links.${link.key}`)}
-                      </Link>
-                    )
-                    : (
-                      <span
-                        key={link.key}
-                        className="cursor-default text-sm text-white/50"
-                      >
-                        {t(`footer.nav.${col.key}.links.${link.key}`)}
-                      </span>
-                    )
+                <span className="mb-2.5 text-sm text-(--mantine-color-stone-5)">
+                  {column.title}
+                </span>
+                {column.links.map(link => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="text-[15px] leading-8 text-(--mantine-color-stone-0) no-underline underline-offset-6 hover:underline"
+                  >
+                    {link.label}
+                  </Link>
                 ))}
               </div>
             ))}
           </div>
         </div>
 
-        <div className="my-10 h-px bg-white/7" />
-
-        <Text
-          size="xs"
-          ta="center"
-          c="white"
-        >
+        <p className="m-0 mt-14 border-t border-(--mantine-color-stone-9) pt-6 text-sm text-(--mantine-color-stone-5)">
           {t('footer.copyright')}
-        </Text>
+        </p>
       </Container>
     </footer>
   )

@@ -1,91 +1,46 @@
 'use client'
 
-import { Badge, Button, Container, Text, Title } from '@mantine/core'
-import { IconArrowRight, IconCompass } from '@tabler/icons-react'
+import { Container } from '@mantine/core'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import heroImage from '@/assets/hero.webp'
-import { Link } from '@/i18n/navigation'
+import { LandingActionLink } from './LandingActionLink'
+import classes from './LandingHero.module.scss'
 
 export function LandingHero() {
-  const t = useTranslations('landing')
+  const t = useTranslations('landing.hero')
 
   return (
-    <section className="relative h-[620px] overflow-hidden flex items-center justify-center max-md:h-[520px]">
-      <Image
-        fill
-        priority
-        src={heroImage}
-        alt="Mountain hiking trail landscape"
-        className="object-cover"
-      />
-
-      <div
-        className="absolute inset-0"
-      />
+    // As tall as the screen, so the title and the button are visible together without scrolling.
+    <section className="relative flex min-h-(--hero-height) flex-col [--hero-height:clamp(620px,100svh,850px)] lg:[--hero-height:clamp(620px,100svh,1040px)]">
+      {/* Below lg the photo ends above the description, so the text never covers the hiker. */}
+      <div className="absolute inset-x-0 top-0 h-[calc(var(--hero-height)-240px)] overflow-hidden lg:h-full">
+        <Image
+          fill
+          priority
+          src={heroImage}
+          alt=""
+          sizes="(max-width: 768px) 235vw, 100vw"
+          className="object-cover object-bottom"
+        />
+        <div className={`absolute inset-0 ${classes.shade}`} />
+      </div>
 
       <Container
         size="xl"
-        className="relative z-10 flex flex-col items-center gap-7 text-center"
+        className="relative flex w-full flex-1 flex-col justify-between gap-12 pt-22 pb-[clamp(20px,5vw,72px)] lg:pt-26"
       >
-        <Badge
-          variant="light"
-          size="lg"
-          radius="xl"
-          leftSection={<IconCompass size={16} />}
-          styles={{
-            root: { textTransform: 'none' },
-          }}
-        >
-          {t('hero.badge')}
-        </Badge>
+        <h1 className="m-0 text-[clamp(48px,7vw,100px)] leading-[1.14] font-semibold tracking-[-0.01em] whitespace-pre-line text-balance">
+          {t('title')}
+        </h1>
 
-        <Title
-          order={2}
-          c="white"
-          className="max-w-[900px] max-md:text-[40px]! text-[64px]!"
-          style={{
-            letterSpacing: -1,
-          }}
-        >
-          {t('hero.title')}
-        </Title>
-
-        <Text
-          c="gray.2"
-          className="max-w-[700px] text-lg! md:text-xl!"
-          style={{ lineHeight: 1.5 }}
-        >
-          {t('hero.description')}
-        </Text>
-
-        <div className="flex gap-4 max-sm:flex-col max-sm:w-full">
-          <Button
-            component={Link}
-            href="/tools"
-            color="yellow"
-            size="lg"
-            radius="xl"
-            rightSection={<IconArrowRight size={18} />}
-          >
-            {t('hero.ctaPrimary')}
-          </Button>
-          {/* <Button
-            component={Link}
-            href="/"
-            variant="default"
-            size="lg"
-            radius="xl"
-            styles={{
-              root: {
-                'backgroundColor': 'transparent',
-                'borderColor': 'white',
-                'color': 'white',
-              },
-            }}
-          >
-            {t('hero.ctaSecondary')}
-          </Button> */}
+        <div className="w-full max-w-[420px] lg:self-end">
+          <p className="m-0 mb-6 text-[17px] leading-[1.8]">
+            {t('description')}
+          </p>
+          <LandingActionLink href="/tools">
+            {t('ctaPrimary')}
+          </LandingActionLink>
         </div>
       </Container>
     </section>
