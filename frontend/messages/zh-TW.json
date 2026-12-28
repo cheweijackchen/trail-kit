@@ -860,10 +860,10 @@
       "handle": "{name} 的顯示秒數",
       "seconds": "{value} 秒",
       "km": "{value} 公里",
-      "overLimit": "照片停留合計最多 120 秒，沒有加長",
-      "overLimitWithNotes": "照片停留與標註減速合計最多 120 秒，沒有加長",
-      "lockLimit": "總長度已鎖住，路線會太短，沒有加長",
-      "lockLimitMove": "總長度已鎖住，移過去路線會太短，沒有移動"
+      "overLimit": "照片停留合計最多 120 秒，沒有加長。",
+      "overLimitWithNotes": "照片停留與標註減速合計最多 120 秒，沒有加長。",
+      "lockLimit": "總長度已鎖住，路線會太短，沒有加長。",
+      "lockLimitMove": "總長度已鎖住，移過去路線會太短，沒有移動。"
     },
     "cameraViews": {
       "tab": "鏡頭視角",
@@ -874,9 +874,9 @@
       "addNearby": "加在最近空位",
       "addFull": "沒有空位，請把影片加長",
       "addPlaying": "暫停後可加入",
-      "hintMouse": "視角 {index}：拖曳旋轉、滾輪縮放",
-      "hintTouch": "視角 {index}：拖曳旋轉、雙指縮放",
-      "hintRaised": "視角 {index}：山擋住移動點，鏡頭已自動抬高",
+      "hintMouse": "視角 {index}：拖曳旋轉、滾輪縮放。",
+      "hintTouch": "視角 {index}：拖曳旋轉、雙指縮放。",
+      "hintRaised": "視角 {index}：山擋住移動點，鏡頭已自動抬高。",
       "delete": "刪除",
       "done": "完成",
       "intro": "開場",
@@ -896,7 +896,7 @@
       "guideCompact": "按「加入視角」開始",
       "highest": "最高點",
       "suggestion": "建議視角：{name}，{time} 秒，按下加入",
-      "suggestionFull": "建議視角：{name}，{time} 秒。沒有空位，請把影片加長"
+      "suggestionFull": "建議視角：{name}，{time} 秒。沒有空位，請把影片加長。"
     },
     "media": {
       "kindLabel": "媒體類型",
@@ -947,16 +947,16 @@
       "choose": "路線經過這裡不只一次，要放在哪一次？",
       "errors": {
         "stopLimit": "照片停留與標註減速合計最多 120 秒，請先縮短秒數或移除部分照片、標註。",
-        "badCoordinate": "請輸入「緯度, 經度」，例如 24.47550, 121.21350",
-        "tooFar": "離路線約 {km} 公里，請確認經緯度",
+        "badCoordinate": "請輸入「緯度, 經度」，例如 24.47550, 121.21350。",
+        "tooFar": "離路線約 {km} 公里，請確認經緯度。",
         "lockLimit": "總長度已鎖住，路線會短於最短長度。請解鎖總長度，或減少照片與標註的秒數。"
       },
       "pick": {
-        "prompt": "點一下路線，放置照片",
+        "prompt": "點一下路線，放置照片。",
         "cancel": "取消放置",
-        "tooFar": "離路線太遠，請點靠近路線的地方",
-        "notReady": "地圖還在載入，請稍後再試",
-        "notePrompt": "點一下路線，放置標註"
+        "tooFar": "離路線太遠，請點靠近路線的地方。",
+        "notReady": "地圖還在載入，請稍後再試。",
+        "notePrompt": "點一下路線，放置標註。"
       },
       "caption": "文字註記",
       "captionPlaceholder": "選填，會顯示在照片上",
@@ -986,7 +986,7 @@
           "s": "調整下緣",
           "se": "調整右下角"
         },
-        "hint": "拖曳四角或四邊改大小，拖框內移動；也可用方向鍵",
+        "hint": "拖曳四角或四邊改大小，拖框內移動；也可用方向鍵。",
         "reset": "重設",
         "cancel": "取消",
         "apply": "套用"
@@ -1219,7 +1219,7 @@
       "handle": "{title} 的顯示秒數",
       "seconds": "{value} 秒",
       "added": "+{value} 秒",
-      "crowded": "{title}：太密集，文字不會顯示"
+      "crowded": "{title}：太密集，文字不會顯示。"
     }
   },
   "trail-recap": {

@@ -298,7 +298,7 @@ describe('CameraDock photo track', () => {
     drag(handle('last.jpg'), 0, 500)()
 
     expect(photo('last.jpg').seconds).toBe(1)
-    expect(screen.getByText('Photos can stop the video for 120 s at most')).toBeTruthy()
+    expect(screen.getByText('Photos can stop the video for 120 s at most.')).toBeTruthy()
   })
 
   it('moves with the arrow keys on a block and changes the time on its handle', () => {

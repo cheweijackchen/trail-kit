@@ -860,10 +860,10 @@
       "handle": "Display time of {name}",
       "seconds": "{value} s",
       "km": "{value} km",
-      "overLimit": "Photos can stop the video for 120 s at most",
-      "overLimitWithNotes": "Photos and notes can add 120 s at most",
-      "lockLimit": "Total length is locked and the route would be too short: not made longer",
-      "lockLimitMove": "Total length is locked and the route would be too short: not moved"
+      "overLimit": "Photos can stop the video for 120 s at most.",
+      "overLimitWithNotes": "Photos and notes can add 120 s at most.",
+      "lockLimit": "Total length is locked and the route would be too short: not made longer.",
+      "lockLimitMove": "Total length is locked and the route would be too short: not moved."
     },
     "cameraViews": {
       "tab": "Camera views",
@@ -874,9 +874,9 @@
       "addNearby": "Add nearby",
       "addFull": "No room: lengthen the video",
       "addPlaying": "Pause to add",
-      "hintMouse": "View {index}: drag to turn, scroll to zoom",
-      "hintTouch": "View {index}: drag to turn, pinch to zoom",
-      "hintRaised": "View {index}: raised to see past terrain",
+      "hintMouse": "View {index}: drag to turn, scroll to zoom.",
+      "hintTouch": "View {index}: drag to turn, pinch to zoom.",
+      "hintRaised": "View {index}: raised to see past terrain.",
       "delete": "Delete",
       "done": "Done",
       "intro": "Intro",
@@ -896,7 +896,7 @@
       "guideCompact": "Press Add view to start",
       "highest": "Highest point",
       "suggestion": "Suggested view: {name} at {time}s, press to add",
-      "suggestionFull": "Suggested view: {name} at {time}s. No room: lengthen the video"
+      "suggestionFull": "Suggested view: {name} at {time}s. No room: lengthen the video."
     },
     "media": {
       "kindLabel": "Media type",
@@ -947,16 +947,16 @@
       "choose": "The route passes here more than once. Which one?",
       "errors": {
         "stopLimit": "Photo stops and note slowdowns can add 120 seconds at most. Shorten or remove some first.",
-        "badCoordinate": "Enter “latitude, longitude”, e.g. 24.47550, 121.21350",
+        "badCoordinate": "Enter “latitude, longitude”, e.g. 24.47550, 121.21350.",
         "tooFar": "That is about {km} km from the route. Please check the coordinate.",
         "lockLimit": "The total length is locked and the route would get too short. Unlock it, or give photos and notes less time."
       },
       "pick": {
-        "prompt": "Click the route to place the photo",
+        "prompt": "Click the route to place the photo.",
         "cancel": "Cancel placing",
         "tooFar": "Too far from the route. Click closer to it.",
         "notReady": "The map is still loading. Try again shortly.",
-        "notePrompt": "Click the route to place the note"
+        "notePrompt": "Click the route to place the note."
       },
       "caption": "Caption",
       "captionPlaceholder": "Optional, shown on the photo",
@@ -1219,7 +1219,7 @@
       "handle": "Display time of {title}",
       "seconds": "{value} s",
       "added": "+{value} s",
-      "crowded": "{title}: too crowded, the text will not show"
+      "crowded": "{title}: too crowded, the text will not show."
     }
   },
   "trail-recap": {
