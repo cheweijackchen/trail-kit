@@ -11,9 +11,10 @@ export function LandingHero() {
   const t = useTranslations('landing.hero')
 
   return (
-    <section className="relative flex min-h-[850px] flex-col lg:min-h-[clamp(860px,66.7vw,1040px)]">
+    // As tall as the screen, so the title and the button are visible together without scrolling.
+    <section className="relative flex min-h-(--hero-height) flex-col [--hero-height:clamp(620px,100svh,850px)] lg:[--hero-height:clamp(620px,100svh,1040px)]">
       {/* Below lg the photo ends above the description, so the text never covers the hiker. */}
-      <div className="absolute inset-x-0 top-0 h-[610px] overflow-hidden lg:h-full">
+      <div className="absolute inset-x-0 top-0 h-[calc(var(--hero-height)-240px)] overflow-hidden lg:h-full">
         <Image
           fill
           priority
@@ -27,7 +28,7 @@ export function LandingHero() {
 
       <Container
         size="xl"
-        className="relative flex w-full flex-1 flex-col justify-between gap-12 pt-30 pb-[clamp(0px,5.5vw,80px)] md:pt-36"
+        className="relative flex w-full flex-1 flex-col justify-between gap-12 pt-22 pb-[clamp(20px,5vw,72px)] lg:pt-26"
       >
         <h1 className="m-0 text-[clamp(48px,7vw,100px)] leading-[1.14] font-semibold tracking-[-0.01em] whitespace-pre-line text-balance">
           {t('title')}
