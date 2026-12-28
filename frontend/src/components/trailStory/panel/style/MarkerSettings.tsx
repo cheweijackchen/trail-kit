@@ -1,6 +1,7 @@
 'use client'
 
 import { SegmentedControl } from '@mantine/core'
+import { IconCircleFilled, IconNavigationFilled } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import type { FlyoverMarkerStyle } from '@/lib/shareVideo/types'
 import { clampLevel } from '@/lib/trailStory/settings'
@@ -9,7 +10,17 @@ import { Field } from '../Field'
 import { INVERSE_SEGMENT_CLASSES } from '../inverseSegments'
 import { LevelSlider } from '../LevelSlider'
 
-const STYLES: FlyoverMarkerStyle[] = ['dot', 'arrow']
+/** As the markers look in the video. */
+const STYLES: { value: FlyoverMarkerStyle; Icon: typeof IconCircleFilled; }[] = [
+  {
+    value: 'dot',
+    Icon: IconCircleFilled,
+  },
+  {
+    value: 'arrow',
+    Icon: IconNavigationFilled,
+  },
+]
 
 export function MarkerSettings() {
   const t = useTranslations('trail-story.style')
@@ -23,9 +34,17 @@ export function MarkerSettings() {
         fullWidth
         aria-label={t('marker')}
         value={markerStyle}
-        data={STYLES.map(value => ({
+        data={STYLES.map(({ value, Icon }) => ({
           value,
-          label: t(`markerStyles.${value}`),
+          label: (
+            <span className="flex items-center justify-center gap-1.5">
+              <Icon
+                aria-hidden
+                size={14}
+              />
+              {t(`markerStyles.${value}`)}
+            </span>
+          ),
         }))}
         classNames={INVERSE_SEGMENT_CLASSES}
         onChange={value => updateSettings({ markerStyle: value as FlyoverMarkerStyle })}
