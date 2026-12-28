@@ -1,5 +1,5 @@
 import {
-  FLYOVER_BLACKOUT, FLYOVER_FLIGHT_HIGHLIGHT, FLYOVER_FLIGHT_MARGIN, FLYOVER_FLIGHT_PITCH, FLYOVER_TRANSITION_CLEARANCE_M, FLYOVER_TRANSITION_MARKER_FADE,
+  FLYOVER_BLACKOUT, FLYOVER_FLIGHT_MARGIN, FLYOVER_FLIGHT_PITCH, FLYOVER_TRANSITION_CLEARANCE_M, FLYOVER_TRANSITION_MARKER_FADE,
   FLYOVER_TRANSITION_MAX_DISTANCE_M, FLYOVER_TRANSITION_MAX_LIFT_M, type FlyoverTransitionKind, MAP_VERTICAL_FOV_RAD,
 } from './constants'
 import type { ElevationSampler } from './demSampler'
@@ -209,12 +209,6 @@ export function createTransition({ kind, index, from, to, aspect, groundAt }: Pa
         index: arrived ? index + 1 : index,
         inTransition: true,
         blackout: kind === 'fade' ? clamp01(Math.min(u / blackStart, (1 - u) / (1 - blackEnd))) : 0,
-        ...(kind === 'fly' && {
-          upcoming: {
-            index: index + 1,
-            strength: easeInOutCubic(clamp01(Math.min(u / FLYOVER_FLIGHT_HIGHLIGHT.fadeIn, (1 - u) / FLYOVER_FLIGHT_HIGHLIGHT.fadeOut))),
-          },
-        }),
       },
     }
   }

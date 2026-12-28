@@ -1,12 +1,11 @@
 import type { JumpToOptions, LayerSpecification, Map as MapLibreMap, SkySpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl'
-import { FLYOVER_FLIGHT_HIGHLIGHT, FLYOVER_LINE_REFERENCE_HEIGHT as REFERENCE_HEIGHT_PX, FLYOVER_SKY, MAP_VERTICAL_FOV_RAD } from './constants'
+import { FLYOVER_LINE_REFERENCE_HEIGHT as REFERENCE_HEIGHT_PX, FLYOVER_SKY, MAP_VERTICAL_FOV_RAD } from './constants'
 import { BASE_PREFIX, type VectorBaseStyle } from './flyoverBaseMap'
 import type { FlyoverFrame } from './flyoverCamera'
 import {
   CONTOUR_INDEX_WIDTH, CONTOUR_LINE_WIDTH, contourLayers, contourPaint, contourSource, LAYER_CONTOUR_LINE, loadContourTiles,
   SOURCE_CONTOUR,
 } from './flyoverContours'
-import { lerp } from './geo'
 import { type FlyoverCameraPose, lineWidthScale, toCameraPose } from './mapCamera'
 import { watchMapErrors } from './mapErrors'
 import { settleMap } from './mapSettle'
@@ -82,11 +81,6 @@ export interface FlyoverRouteStyle {
   widthScale: number;
   /** false hides the faint full route, leaving only the travelled part. */
   showRemaining: boolean;
-}
-
-const NO_UPCOMING = {
-  index: 0,
-  strength: 0,
 }
 
 const DEFAULT_ROUTE_STYLE: FlyoverRouteStyle = {
@@ -454,8 +448,6 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   const routeCount = params.withoutRoute ? 0 : (params.routes?.length ?? 1)
   /** Travelled share last given to each route's progress line. */
   const lastProgress: number[] = []
-  /** The route that stands out during a flight; strength 0 = none. */
-  let upcoming = NO_UPCOMING
   let altitudeScale = 1
   const disposal = new AbortController()
   let colors = params.colors
@@ -542,30 +534,15 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     map.setLayoutProperty(LAYER_CONTOUR_LINE, 'visibility', contoursVisible ? 'visible' : 'none')
   }
 
-  const highlightOf = (index: number) => (index === upcoming.index ? upcoming.strength : 0)
-
   function applyBaseOpacity(index: number) {
-    const plain = routeStyle.showRemaining ? BASE_LINE_OPACITY : 0
-    map.setPaintProperty(forRoute(LAYER_BASE, index), 'line-opacity', lerp(plain, FLYOVER_FLIGHT_HIGHLIGHT.opacity, highlightOf(index)))
-  }
-
-  /** Makes the route a flight heads for stand out, and puts back the one that did before. */
-  function applyUpcoming({ segment }: FlyoverFrame) {
-    const previous = upcoming
-    const next = segment?.upcoming ?? NO_UPCOMING
-    if (routeCount === 0 || (next.strength === previous.strength && (next.index === previous.index || next.strength === 0))) {
-      return
-    }
-    upcoming = next
-    applyLineWidths()
-    new Set([previous.index, next.index]).forEach(applyBaseOpacity)
+    map.setPaintProperty(forRoute(LAYER_BASE, index), 'line-opacity', routeStyle.showRemaining ? BASE_LINE_OPACITY : 0)
   }
 
   function applyLineWidths() {
     applyContourSizes()
     const scale = (lineHeight / REFERENCE_HEIGHT_PX) * altitudeScale * routeStyle.widthScale / pixelRatio
     for (let i = 0; i < routeCount; i++) {
-      map.setPaintProperty(forRoute(LAYER_BASE, i), 'line-width', BASE_LINE_WIDTH * scale * lerp(1, FLYOVER_FLIGHT_HIGHLIGHT.widthScale, highlightOf(i)))
+      map.setPaintProperty(forRoute(LAYER_BASE, i), 'line-width', BASE_LINE_WIDTH * scale)
       map.setPaintProperty(forRoute(LAYER_PROGRESS, i), 'line-width', PROGRESS_LINE_WIDTH * scale)
     }
   }
@@ -691,7 +668,6 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       altitudeScale = nextAltitudeScale
       applyLineWidths()
     }
-    applyUpcoming(frame)
     applyProgress(frame)
     map.redraw()
     // After the redraw, which is what requests the new tiles.
