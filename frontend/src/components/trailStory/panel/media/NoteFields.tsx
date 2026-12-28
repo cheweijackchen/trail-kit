@@ -44,6 +44,7 @@ export function NoteFields({ value, position, onChange }: Props) {
       <div className="flex flex-col gap-1.5">
         <span className="text-xs font-semibold">{t('display')}</span>
         <GlyphPicker
+          tone="neutral"
           label={t('display')}
           value={value.display}
           options={NOTE_DISPLAYS.map(id => ({
