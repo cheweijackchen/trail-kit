@@ -8,7 +8,7 @@ import { drawNoteIcon } from './noteIconDraw'
 import { getNoteIcon } from './noteIcons'
 import type { TrailNote } from './notes'
 import {
-  getNoteIconColor, NOTE_CARD_FILL, NOTE_DESCRIPTION_COLOR, NOTE_INK, NOTE_SHADOW_COLOR, NOTE_WHITE,
+  getNoteIconColor, getSubtitleOutline, NOTE_CARD_FILL, NOTE_DESCRIPTION_COLOR, NOTE_INK, NOTE_SHADOW_COLOR, NOTE_WHITE,
 } from './noteStyle'
 
 /** Of the icon's square. */
@@ -16,7 +16,7 @@ const ICON_RADIUS = 0.25
 const ICON_SIZE = 0.64
 /** The lines of an icon leave a margin in its grid: drawn this much larger, they fill their box. */
 const LINE_ICON_SIZE = 1.2
-/** Of the text's size: the dark outline that lets text without a card read on any map, and its shadow. */
+/** Of the text's size: the outline that lets text without a card read on any map, and its shadow. */
 const OUTLINE = 0.16
 const SHADOW = 0.25
 const DESIGN_SHORT_SIDE = 1080
@@ -74,7 +74,7 @@ function paint(ctx: VideoContext2D, box: NoteCardBox, note: TrailNote, options: 
     const maxWidth = line.width ?? textWidth
     if (plain) {
       ctx.save()
-      ctx.strokeStyle = NOTE_INK
+      ctx.strokeStyle = line.role === 'subtitle' ? getSubtitleOutline(note.color) : NOTE_INK
       ctx.lineWidth = line.size * OUTLINE
       ctx.lineJoin = 'round'
       ctx.shadowColor = NOTE_SHADOW_COLOR

@@ -39,6 +39,14 @@ export function getNoteIconColor(fill: string): string {
   return getContrast(fill, NOTE_INK) >= getContrast(fill, NOTE_WHITE) ? NOTE_INK : NOTE_WHITE
 }
 
+/** Under this contrast a color can't be told from a white outline. */
+const MIN_WHITE_OUTLINE_CONTRAST = 1.25
+
+/** The outline of a subtitle without a card: white, which brings its color out on any map. */
+export function getSubtitleOutline(color: string): string {
+  return getContrast(color, NOTE_WHITE) >= MIN_WHITE_OUTLINE_CONTRAST ? NOTE_WHITE : NOTE_INK
+}
+
 /** How a note's icon is shown in the panel; without an icon the color is always behind. */
 export function getNoteSwatchStyle(color: string, iconStyle: NoteIconStyle, icon: string | null): { backgroundColor: string; color: string; } {
   // Lines of a light color need the card's dark surface to be seen.
